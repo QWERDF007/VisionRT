@@ -64,7 +64,9 @@ void cancellationWindowContract()
     tail.nameEn           = "test.cancellation.tail";
     tail.kind         = ToolKind::PythonFunction;
     tail.entry.symbol = "tail";
-    tail.inputs       = gate.outputs;
+    tail.inputs       = {
+        {1, "Value", {Type::Int}}
+    };
     write(root + "/tools-package/tools/custom/gate.json", QByteArray::fromStdString(emitNormalizedToolJson(gate)));
     write(root + "/tools-package/tools/custom/tail.json", QByteArray::fromStdString(emitNormalizedToolJson(tail)));
     write(script, R"(
@@ -101,7 +103,7 @@ class Gate:
 
 def tail(inputs):
     record('tail')
-    return {'outputs': {2: inputs[2], 0: 0, 1: ''}, 'detail': ''}
+    return {'outputs': {2: inputs[1], 0: 0, 1: ''}, 'detail': ''}
 )");
     ToolRegistry definitions;
     definitions.registerPackage(readToolsPackage(std::filesystem::path(root.toStdU16String()) / "tools-package"));
@@ -109,7 +111,7 @@ def tail(inputs):
     const auto    flow   = editor.project().flows.front().id;
     const auto    parent = editor.addNode(flow, *definitions.find(gate.nameEn), {0, 0});
     const auto    child  = editor.addNode(flow, *definitions.find(tail.nameEn), {2, 2});
-    editor.bindFreeInput(flow, {parent, 2}, {child, 2});
+    editor.bindFreeInput(flow, {parent, 2}, {child, 1});
     auto project = editor.project();
     project.path = std::filesystem::path(root.toStdU16String()) / "cancellation.vrtapp";
     ProjectStorage(definitions).save(project);
@@ -167,12 +169,9 @@ def tail(inputs):
         require(QTest::qWaitFor(
                     [&]
                     {
-                        bool stoppingVisible = false;
-                        for (auto *item : window->findChildren<QQuickItem *>())
-                            stoppingVisible = stoppingVisible
-                                           || (item->isVisible() && item->property("text").toString() == "Stopping");
-                        return stoppingVisible && app.runState() == RuntimeState::Stopping
-                            && loop->property("text").toString() == "等待本轮结束" && !loop->isEnabled();
+                        return app.runState() == RuntimeState::Stopping && app.runStateText() == "Stopping"
+                            && loop->isVisible() && loop->property("text").toString() == "等待本轮结束"
+                            && !loop->isEnabled();
                     },
                     1000),
                 "Stop did not reach the visible toolbar state");

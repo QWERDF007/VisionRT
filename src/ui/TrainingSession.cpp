@@ -43,18 +43,20 @@ void TrainingSession::begin(Begin start)
     for (const auto &p : start_.trainParams) parameters_[p.id] = copyProjectLiteral(p.defaultValue);
     for (const auto &[id, value] : start_.parameters) parameters_[id] = copyProjectLiteral(value);
     start_.parameters = parameters_;
-    for (const auto &spec : start_.spec.datasets)
+    for (const auto &p : start_.trainParams)
     {
+        if (p.type.type != Type::TrainingSet)
+            continue;
         Dataset d;
-        if (const auto found = parameters_.find(spec.parameter); found != parameters_.end())
+        if (const auto found = parameters_.find(p.id); found != parameters_.end())
             if (const auto *set = std::get_if<DataRef<TrainingSet>>(&found->second))
                 d = draft(set->get());
-        const auto roi = std::ranges::find_if(spec.fields, [](const PortDefinition &field) {
+        const auto roi = std::ranges::find_if(p.fields, [](const PortDefinition &field) {
             return isShapeType(field.type.type);
         });
-        if (roi != spec.fields.end()) d.roi = roi->id;
-        datasets_.emplace(spec.parameter, std::move(d));
-        if (!dataset_) dataset_ = spec.parameter;
+        if (roi != p.fields.end()) d.roi = roi->id;
+        datasets_.emplace(p.id, std::move(d));
+        if (!dataset_) dataset_ = p.id;
     }
 }
 
@@ -90,11 +92,19 @@ const TrainingSession::Dataset *TrainingSession::data() const
 {
     return dataset_ ? &datasets_.at(*dataset_) : nullptr;
 }
-const TrainingDatasetSpec *TrainingSession::datasetSpec() const
+const PortDefinition *TrainingSession::datasetPort() const
 {
     if (!dataset_) return nullptr;
-    const auto found = std::ranges::find(start_.spec.datasets, *dataset_, &TrainingDatasetSpec::parameter);
-    return &*found;
+    const auto found = std::ranges::find(start_.trainParams, *dataset_, &PortDefinition::id);
+    return found == start_.trainParams.end() ? nullptr : &*found;
+}
+std::vector<const PortDefinition *> TrainingSession::datasetPorts() const
+{
+    std::vector<const PortDefinition *> ports;
+    for (const auto &p : start_.trainParams)
+        if (p.type.type == Type::TrainingSet)
+            ports.push_back(&p);
+    return ports;
 }
 bool TrainingSession::selectDataset(PortId parameter)
 {
@@ -105,8 +115,8 @@ bool TrainingSession::selectDataset(PortId parameter)
 const std::vector<PortDefinition> &TrainingSession::recordParameters() const
 {
     static const std::vector<PortDefinition> empty;
-    const auto *spec = datasetSpec();
-    return spec ? spec->fields : empty;
+    const auto *port = datasetPort();
+    return port ? port->fields : empty;
 }
 const PortDefinition *TrainingSession::field(PortId id) const
 {
@@ -154,8 +164,9 @@ void TrainingSession::pruneImages(Dataset &d)
 std::optional<int> TrainingSession::addRecord(const cv::Mat &pixels, ColorOrder order, const QString &source)
 {
     auto *d = data();
-    if (!d) return std::nullopt;
-    const int maximum = datasetSpec()->maxRecords;
+    const auto *port = datasetPort();
+    if (!d || !port) return std::nullopt;
+    const int maximum = port->maxRecords;
     if (maximum > 1 && static_cast<int>(d->records.size()) >= maximum)
     {
         error_ = QStringLiteral("训练记录已达到声明的上限");
@@ -329,11 +340,13 @@ bool TrainingSession::savable() const
     try
     {
         validateToolValues(start_.trainParams, parameters());
-        for (const auto &spec : start_.spec.datasets)
+        for (const auto &port : start_.trainParams)
         {
-            const auto &d = datasets_.at(spec.parameter);
-            if (spec.maxRecords > 0 && static_cast<int>(d.records.size()) > spec.maxRecords) return false;
-            for (const auto &r : d.records) validateToolValues(spec.fields, r.fields);
+            if (port.type.type != Type::TrainingSet)
+                continue;
+            const auto &d = datasets_.at(port.id);
+            if (port.maxRecords > 0 && static_cast<int>(d.records.size()) > port.maxRecords) return false;
+            for (const auto &r : d.records) validateToolValues(port.fields, r.fields);
         }
     }
     catch (const ContractError &) { return false; }

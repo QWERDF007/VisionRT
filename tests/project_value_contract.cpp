@@ -29,9 +29,9 @@ const NodeDefinition &node(const ProjectEditor &editor, NodeId id)
 
 // Writes one element of the stored array. The handle is shared by every copy, so this is exactly
 // how a later draft edit would reach the committed literal.
-std::int64_t &numberAt(const PortValue &value, std::size_t index)
+std::int32_t &numberAt(const PortValue &value, std::size_t index)
 {
-    return std::get<Array>(value).elements<std::int64_t>()[index];
+    return std::get<Array>(value).elements<std::int32_t>()[index];
 }
 
 ToolDefinition configuredTool()
@@ -42,11 +42,11 @@ ToolDefinition configuredTool()
     tool.version     = "1";
     tool.kind        = ToolKind::Cpp;
     tool.inputs.push_back({1, "数值",
-        {Type::Array, DType::Int64,   2},
-        Array::fromNested(NestedVector<std::int64_t, 2>{     {2, 9},           {}, {7}}
+        {Type::Array, DType::Int, 2},
+        Array::fromNested(NestedVector<std::int32_t, 2>{     {2, 9},           {}, {7}}
         )
     });
-    tool.initParams.push_back({0, "区域", {Type::Rectangle}, Rectangle::fromEncoded(ROI{{{2., 1., 2., 3., 4., 0.}}})});
+    tool.initParams.push_back({1, "区域", {Type::Rectangle}, Rectangle::fromEncoded(ROI{{{2., 1., 2., 3., 4., 0.}}})});
     return tool;
 }
 
@@ -60,10 +60,10 @@ void defaultsBelongToEachNode()
     require(numberAt(tool.inputs.front().defaultValue, 0) == 2, "node edit changed declaration default");
     require(numberAt(node(editor, second).inputs.at(1).literal, 0) == 2,
             "node defaults share Array storage");
-    editor.setLiteral("flow_1", first, 0, Rectangle::fromNested({{{91, 2, 3, 4, 0}}}), PortStage::Init);
+    editor.setLiteral("flow_1", first, 1, Rectangle::fromNested({{{91, 2, 3, 4, 0}}}), PortStage::Init);
     require(std::get<visionrt::Rectangle>(tool.initParams.front().defaultValue).get()[0][0][1] == 1.,
             "node edit changed ROI default");
-    require(std::get<visionrt::Rectangle>(node(editor, second).initParams.at(0).literal).get()[0][0][1] == 1.,
+    require(std::get<visionrt::Rectangle>(node(editor, second).initParams.at(1).literal).get()[0][0][1] == 1.,
             "node defaults share ROI storage");
 }
 
@@ -89,8 +89,8 @@ void copiedConfigurationIsIndependent()
     numberAt(flow.nodes.front().inputs.at(1).literal, 0) = 68;
     require(numberAt(node(editor, source).inputs.at(1).literal, 0) == 83,
             "flow copy shares source configuration storage");
-    editor.setLiteral(flowId, flow.nodes.front().id, 0, Rectangle::fromNested({{{95, 2, 3, 4, 0}}}), PortStage::Init);
-    require(std::get<visionrt::Rectangle>(node(editor, source).initParams.at(0).literal).get()[0][0][1] == 1.,
+    editor.setLiteral(flowId, flow.nodes.front().id, 1, Rectangle::fromNested({{{95, 2, 3, 4, 0}}}), PortStage::Init);
+    require(std::get<visionrt::Rectangle>(node(editor, source).initParams.at(1).literal).get()[0][0][1] == 1.,
             "flow copy shares source ROI configuration storage");
 }
 
@@ -98,15 +98,15 @@ void submittedDraftsDoNotRemainLive()
 {
     ProjectEditor editor;
     const auto    id    = editor.addNode("flow_1", configuredTool(), {});
-    PortValue     draft = Array::fromNested(NestedVector<std::int64_t, 2>{{31}, {}});
+    PortValue     draft = Array::fromNested(NestedVector<std::int32_t, 2>{{31}, {}});
     require(editor.setLiteral("flow_1", id, 1, draft), "changed draft not submitted");
     numberAt(draft, 0) = 84;
     require(numberAt(node(editor, id).inputs.at(1).literal, 0) == 31,
             "later draft edit changed committed literal");
     PortValue regions = Rectangle::fromNested({{{2, 4, 7, 8, 0}}});
-    require(editor.setLiteral("flow_1", id, 0, regions, PortStage::Init), "changed ROI draft not submitted");
+    require(editor.setLiteral("flow_1", id, 1, regions, PortStage::Init), "changed ROI draft not submitted");
     regions = Rectangle::fromNested({{{97, 2, 3, 4, 0}}});
-    require(std::get<visionrt::Rectangle>(node(editor, id).initParams.at(0).literal).get()[0][0][1] == 2.,
+    require(std::get<visionrt::Rectangle>(node(editor, id).initParams.at(1).literal).get()[0][0][1] == 2.,
             "later ROI draft edit changed committed initialization");
     editor.markSaved();
     const auto revision = node(editor, id).executionRevision;
@@ -150,8 +150,8 @@ void reconciledDefaultsAreIndependent()
             "reconciliation changed registry defaults");
     require(numberAt(nodes[1].inputs.at(1).literal, 0) == 2, "reconciled nodes share Array defaults");
     ProjectEditor restoredEditor(restored.project);
-    restoredEditor.setLiteral("flow_1", nodes[0].id, 0, Rectangle::fromNested({{{79, 2, 3, 4, 0}}}), PortStage::Init);
-    require(std::get<visionrt::Rectangle>(nodes[1].initParams.at(0).literal).get()[0][0][1] == 1.,
+    restoredEditor.setLiteral("flow_1", nodes[0].id, 1, Rectangle::fromNested({{{79, 2, 3, 4, 0}}}), PortStage::Init);
+    require(std::get<visionrt::Rectangle>(nodes[1].initParams.at(1).literal).get()[0][0][1] == 1.,
             "reconciled nodes share ROI defaults");
 }
 
@@ -194,15 +194,9 @@ Array sampleArray(const TypeSpec &type)
 {
     switch (*type.dtype)
     {
-    case DType::UInt8:
-        return sampleArrayOfRank<std::uint8_t>(type.rank);
-    case DType::Int32:
+    case DType::Int:
         return sampleArrayOfRank<std::int32_t>(type.rank);
-    case DType::Int64:
-        return sampleArrayOfRank<std::int64_t>(type.rank);
-    case DType::Float32:
-        return sampleArrayOfRank<float>(type.rank);
-    case DType::Float64:
+    case DType::Double:
         return sampleArrayOfRank<double>(type.rank);
     case DType::Bool:
         return sampleArrayOfRank<bool>(type.rank);
@@ -221,7 +215,7 @@ void allValuesSurviveRealProjectFiles()
     tool.nameZh = "工程类型矩阵";
     tool.version     = "1";
     tool.kind        = ToolKind::Cpp;
-    require(Array::supportedTypes().size() == 28, "incomplete Array signature matrix");
+    require(Array::supportedTypes().size() == 16, "incomplete Array signature matrix");
     // The matrix tool numbers its inputs in declaration order; the note keeps the type visible.
     PortId nextInput = 1;
     for (const auto &type : Array::supportedTypes())
@@ -261,9 +255,9 @@ void allValuesSurviveRealProjectFiles()
     const auto literal = entry(1)["value"].toObject();
     require(literal.contains("values") && (literal.contains("shape") || literal.contains("offsets")),
             "saved Array must state its own shape or ragged offsets");
-    require(entry(29)["value"].toArray().size() == 3, "saved ROI groups lost");
-    require(entry(34)["value"].toArray().isEmpty(), "empty Image value lost");
-    require(entry(35)["value"].toInt() == 0, "type default not saved");
+    require(entry(17)["value"].toArray().size() == 3, "saved ROI groups lost");
+    require(entry(22)["value"].toArray().isEmpty(), "empty Image value lost");
+    require(entry(23)["value"].toInt() == 0, "type default not saved");
     const auto  reopened = storage.load(project.path);
     const auto &restored = reopened.project.flows.front().nodes.front();
     for (const auto &port : registry.find(tool.nameEn)->inputs)
@@ -272,11 +266,11 @@ void allValuesSurviveRealProjectFiles()
         require(equalValues(restored.inputs.at(port.id).literal, port.defaultValue), "project nested literal changed");
     }
     const auto selected = std::find_if(tool.inputs.begin(), tool.inputs.end(), [](const auto &port)
-                                       { return port.type == TypeSpec{Type::Array, DType::Int64, 2}; });
-    require(selected != tool.inputs.end(), "Int64 rank2 fixture missing");
+                                       { return port.type == TypeSpec{Type::Array, DType::Int, 2}; });
+    require(selected != tool.inputs.end(), "Int rank2 fixture missing");
     numberAt(restored.inputs.at(selected->id).literal, 0) = 77;
     require(numberAt(project.flows.front().nodes.front().inputs.at(selected->id).literal, 0)
-                == std::numeric_limits<std::int64_t>::min(),
+                == std::numeric_limits<std::int32_t>::min(),
             "reopened project shares source containers");
 }
 }

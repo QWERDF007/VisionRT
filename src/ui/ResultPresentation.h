@@ -79,6 +79,11 @@ public:
     // The training view owns the viewport while it is open. Result polling keeps filling the output
     // table, but must not replace the reference picture or the rectangles the user is editing.
     void setSuspended(bool value);
+    void setImageDisplaySuppressed(bool value);
+    bool imageDisplaySuppressed() const noexcept
+    {
+        return imageDisplaySuppressed_;
+    }
 
     void setGeneration(std::uint64_t generation) noexcept
     {
@@ -207,6 +212,8 @@ private:
     // port that already carries images, so switching nodes never lands on an empty canvas.
     void                     ensureImageSelection(const NodeDefinition &node, const ResultSlot::Snapshot &snapshot);
     void                     clearThumbnails();
+    bool                     hasImageDisplay() const;
+    void                     clearImageDisplay();
 
     struct ThumbnailBatchKey
     {
@@ -259,7 +266,8 @@ private:
     RegionGroup                          displayOutputs_;
     std::vector<GeometryOverlay> displayGeometry_;
     std::optional<RoiEditTarget>         displayRoiTarget_;
-    bool                                 suspended_ = false;
+    bool                                 suspended_              = false;
+    bool                                 imageDisplaySuppressed_ = false;
     QPointer<ImageViewport>              viewport_;
     std::vector<QPointer<ImageViewport>> thumbnails_;
     std::vector<QPointer<ImageViewport>> displayTargets_;

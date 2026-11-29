@@ -14,7 +14,7 @@
 
 namespace visionrt {
 
-enum class ErrorCode : std::int64_t
+enum class ErrorCode : std::int32_t
 {
 #define VISIONRT_ERROR(name, code, message) name = code,
 #include "core/Errors.def"
@@ -25,9 +25,9 @@ VISIONRT_CORE_API std::string_view defaultMessage(ErrorCode code) noexcept;
 
 // The integer a status carries. Diagnostics keep using the same numbers, so an existing consumer
 // that compares codes still works.
-constexpr std::int64_t hostCode(ErrorCode code) noexcept
+constexpr std::int32_t hostCode(ErrorCode code) noexcept
 {
-    return static_cast<std::int64_t>(code);
+    return static_cast<std::int32_t>(code);
 }
 
 // A failure a caller can branch on: a stable code, the sentence a user should read, and the
@@ -35,7 +35,7 @@ constexpr std::int64_t hostCode(ErrorCode code) noexcept
 // without knowing the enum; `kind()` names that same value for a switch.
 struct ErrorInfo
 {
-    std::int64_t code = 0;
+    std::int32_t code = 0;
     std::string  message;
     std::string  detail;
 

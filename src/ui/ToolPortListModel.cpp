@@ -168,9 +168,9 @@ QVariant ToolPortListModel::data(const QModelIndex &index, int role) const
     case IsFixedRole:
         return false;
     case MinRole:
-        return port.minimum ? ValueJson::text(*port.minimum, port.type) : QString();
+        return port.minimum ? ValueJson::text(*port.minimum, isShapeType(port.type.type) ? TypeSpec{Type::Int} : port.type) : QString();
     case MaxRole:
-        return port.maximum ? ValueJson::text(*port.maximum, port.type) : QString();
+        return port.maximum ? ValueJson::text(*port.maximum, isShapeType(port.type.type) ? TypeSpec{Type::Int} : port.type) : QString();
     case StepRole:
         return port.step ? ValueJson::text(*port.step, port.type) : QString();
     case DecimalsRole:

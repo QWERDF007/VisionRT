@@ -53,7 +53,7 @@ ToolDefinition definitionFor(const std::filesystem::path &root, std::string id, 
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })",
                                                        root / "tools" / folder / "tool.json",
                                                        {
@@ -70,7 +70,7 @@ std::int64_t execute(IToolInstance &instance)
 {
     const auto result = instance.execute({});
     assert(testview::status(result).code == 0);
-    return std::get<std::int64_t>(result.outputs.at(2));
+    return std::get<std::int32_t>(result.outputs.at(2));
 }
 
 // The expected code is part of the contract: "the implementation is gone" and "the runtime closed
@@ -124,30 +124,30 @@ void trainingLifecycle(PythonRuntime &runtime, const std::filesystem::path &root
     write(root / "python/custom/math/trainer.py", R"(
 direction = None
 def initialize(parameters):
-    assert parameters[0][0].shape == (2, 3)
+    assert parameters[1][0].shape == (2, 3)
     return {"code":0, "message":"", "detail":""}
 def execute(inputs):
     return {"outputs":{0:0, 1:"", 2:1, 3:direction}, "detail":""}
 def train(parameters):
     global direction
-    direction = parameters[0]
-    assert len(parameters[1]["records"]) == 0
+    direction = parameters[1]
+    assert len(parameters[2]["records"]) == 0
     return {"outputs":{0:0, 1:"", 2:1, 3:direction}, "detail":""}
 execute.initialize = initialize
 execute.train = train
 )");
     auto definition = definitionFor(root, "python.trainer", "trainer.py");
-    definition.initParams = {{0, "图像", {Type::Image}}};
-    definition.trainParams = {{0, "方向", {Type::Direction}}, {1, "数据", {Type::TrainingSet}}};
+    definition.initParams = {{1, "图像", {Type::Image}}};
+    definition.trainParams = {{1, "方向", {Type::Direction}}, {2, "数据", {Type::TrainingSet}}};
     definition.outputs.push_back({3, "方向", {Type::Direction}});
     normalizeToolDefinition(definition);
     validateToolDefinition(definition);
     runtime.refresh(std::span(&definition, 1));
     auto tool = runtime.factory(definition)();
     const auto direction = Direction::fromNested({{{10, 20, 30, 90}}});
-    const auto trained = tool->train({{0, direction}, {1, DataRef<TrainingSet>(TrainingSet{})}});
+    const auto trained = tool->train({{1, direction}, {2, DataRef<TrainingSet>(TrainingSet{})}});
     assert(testview::status(trained) && std::get<Direction>(trained.outputs.at(3)) == direction);
-    assert(tool->initialize({{0, DataRef<Image>(Image{cv::Mat(2, 3, CV_8UC1, cv::Scalar(5))})}}));
+    assert(tool->initialize({{1, DataRef<Image>(Image{cv::Mat(2, 3, CV_8UC1, cv::Scalar(5))})}}));
     assert(testview::status(tool->execute({})));
 }
 
@@ -569,7 +569,7 @@ try
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })",
                                                        root / "tools/custom/math/tool.json",
                                                        {
@@ -589,7 +589,7 @@ try
                                  assert(std::filesystem::exists(code / "imported.txt"));
                                  const auto result = instance->execute({});
                                  assert(testview::status(result).code == 0);
-                                 assert(std::get<std::int64_t>(result.outputs.at(2)) == 23);
+                                 assert(std::get<std::int32_t>(result.outputs.at(2)) == 23);
                                  assert(instance->release().code == 0);
                                  instance.reset();
         sharedPackages(runtime, root);

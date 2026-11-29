@@ -19,12 +19,12 @@ const std::string *stringParameter(const NodeDefinition &node, PortId id)
     return std::get_if<std::string>(&found->second.literal);
 }
 
-const std::int64_t *numberParameter(const NodeDefinition &node, PortId id)
+const std::int32_t *numberParameter(const NodeDefinition &node, PortId id)
 {
     const auto found = node.initParams.find(id);
     if (found == node.initParams.end() || found->second.mode != BindingMode::Literal)
         return nullptr;
-    return std::get_if<std::int64_t>(&found->second.literal);
+    return std::get_if<std::int32_t>(&found->second.literal);
 }
 
 std::string receiverLabel(const FlowDefinition &flow, const NodeDefinition &node)
@@ -145,7 +145,7 @@ std::optional<ToolStatus> validateReceiverPlan(const FrozenRun &frozen)
 
 ReceiveOutcome NodeReader::receive(const ReceiveRequest &request, ReceiveCursor &cursor)
 {
-    const auto failure = [](ReceiveDisposition disposition, std::int64_t code, std::string message)
+    const auto failure = [](ReceiveDisposition disposition, std::int32_t code, std::string message)
     {
         ReceiveOutcome outcome;
         outcome.disposition  = disposition;

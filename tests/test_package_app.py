@@ -97,7 +97,7 @@ class ToolsDeploymentContract(unittest.TestCase):
         (self.source / "bin/plugin.dll").write_bytes(b"metadata-only module")
         (self.source / "bin/runtime.dll").write_bytes(b"runtime dependency")
         self.definition = {
-            "schema_version": 4,
+            "schema_version": 5,
             "name_en": "test.plugin", "name_zh": "部署测试",
             "version": "1.0.0", "implementation": {"kind": "cpp"},
         }

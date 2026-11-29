@@ -137,6 +137,16 @@ void ResultPresentation::setSuspended(bool value)
     }
 }
 
+void ResultPresentation::setImageDisplaySuppressed(bool value)
+{
+    imageDisplaySuppressed_ = value;
+    if (imageDisplaySuppressed_)
+    {
+        clearImageDisplay();
+        host_.resultsChanged();
+    }
+}
+
 const ResultSlot::Snapshot *ResultPresentation::snapshot(NodeId node) const
 {
     const auto found = snapshots_.find(node);
@@ -152,7 +162,7 @@ ResultSlot::Snapshot ResultPresentation::sharedSnapshot(NodeId node) const
 std::optional<NodeDiagnostic> ResultPresentation::status(const NodeDefinition &node) const
 {
     const auto currentResult = displaySnapshot(node);
-    if (currentResult && currentResult->invocation == ProducedBy::Train)
+    if (currentResult && currentResult->training)
         return NodeDiagnostic{node.id, node.toolId, currentResult->phase, currentResult->status};
     if (const auto *diagnostic = instance(node.id))
         return *diagnostic;
@@ -312,7 +322,15 @@ void ResultPresentation::clearThumbnails()
     }
 }
 
-void ResultPresentation::clearDisplay()
+bool ResultPresentation::hasImageDisplay() const
+{
+    return (viewport_ && viewport_->hasImage()) || count_ != 0 || index_ != 0
+        || imageSelection_.has_value() || thumbnailVersion_ != 0 || !displayTargets_.empty()
+        || !displayInputs_.empty() || !displayOutputs_.empty() || !displayGeometry_.empty()
+        || displayRoiTarget_.has_value();
+}
+
+void ResultPresentation::clearImageDisplay()
 {
     converter_.invalidate(generation_);
     clearThumbnails();
@@ -321,6 +339,7 @@ void ResultPresentation::clearDisplay()
         ++displayRequest_;
         viewport_->clearImage(displayRequest_);
         viewport_->setOverlays({}, {});
+        viewport_->setGeometryOverlays({});
         viewport_->endRoiEdit();
     }
     displayInputTargets_.clear();
@@ -329,11 +348,16 @@ void ResultPresentation::clearDisplay()
     displayGeometry_.clear();
     displayRoiTarget_.reset();
     displayTargets_.clear();
-    outputs_.clear();
     imageSelection_.reset();
-    selectionNode_.reset();
     index_ = 0;
     count_ = 0;
+}
+
+void ResultPresentation::clearDisplay()
+{
+    clearImageDisplay();
+    outputs_.clear();
+    selectionNode_.reset();
     displayed_.reset();
 }
 
@@ -350,101 +374,95 @@ void ResultPresentation::clear()
 
 void ResultPresentation::updateResults()
 {
-    if (!readsAllowed())
-    {
-        const auto *node   = host_.selectedNode();
-        const auto  nodeId = node ? std::optional<NodeId>{node->id} : std::nullopt;
-        if (nodeId != displayed_)
-        {
-            displayed_ = nodeId;
-            outputs_.clear();
-            // Results are not readable yet; when they are, this node starts its view again rather
-            // than keeping a selection whose value no longer exists.
-            imageSelection_.reset();
-            selectionNode_.reset();
-            index_ = 0;
-            if (viewport_)
-            {
-                viewport_->clearImage(displayRequest_);
-                viewport_->setOverlays({}, {});
-                viewport_->endRoiEdit();
-            }
-            host_.resultsChanged();
-        }
+    if (host_.closing())
         return;
-    }
-    const auto *node   = host_.selectedNode();
-    const auto  nodeId = node ? std::optional<NodeId>{node->id} : std::nullopt;
-    displayed_         = nodeId;
-    const auto *tool   = host_.effectiveTool();
+    const auto *node        = host_.selectedNode();
+    const auto  nodeId      = node ? std::optional<NodeId>{node->id} : std::nullopt;
+    const bool  nodeChanged = nodeId != displayed_;
+    displayed_              = nodeId;
+    const auto *tool        = host_.effectiveTool();
     if (!node)
     {
         outputs_.clear();
-        imageSelection_.reset();
         selectionNode_.reset();
-        index_ = 0;
+        if (hasImageDisplay())
+            clearImageDisplay();
+        host_.resultsChanged();
+        return;
     }
-    else
+    const auto                                    snapshot = displaySnapshot(*node);
+    std::map<PortId, std::vector<OutputRelation>> relations;
+    if (const auto *current = host_.currentFlow())
     {
-        const auto                                    snapshot = displaySnapshot(*node);
-        std::map<PortId, std::vector<OutputRelation>> relations;
-        if (const auto *current = host_.currentFlow())
+        struct Entry
         {
-            struct Entry
-            {
-                const NodeDefinition *target = nullptr;
-                PortStage             stage  = PortStage::Inputs;
-                PortId                port   = 0;
-            };
-            std::map<PortId, std::vector<Entry>> grouped;
-            for (const auto &relation : portRelations(*current).active)
-            {
-                if (relation.source.node != node->id)
-                    continue;
-                const auto found = std::ranges::find(current->nodes, relation.target.node, &NodeDefinition::id);
-                if (found != current->nodes.end())
-                    grouped[relation.source.port].push_back({&*found, relation.target.stage, relation.target.port});
-            }
-            for (auto &[sourcePort, entries] : grouped)
-            {
-                std::sort(entries.begin(), entries.end(),
-                          [](const Entry &a, const Entry &b)
-                          {
-                              if (a.target->position.y != b.target->position.y)
-                                  return a.target->position.y < b.target->position.y;
-                              if (a.target->position.x != b.target->position.x)
-                                  return a.target->position.x < b.target->position.x;
-                              if (a.target->id != b.target->id)
-                                  return a.target->id < b.target->id;
-                              if (a.stage != b.stage)
-                                  return static_cast<int>(a.stage) < static_cast<int>(b.stage);
-                              return a.port < b.port;
-                          });
-                auto &list = relations[sourcePort];
-                list.reserve(entries.size());
-                for (const auto &entry : entries)
-                    list.push_back({QString::number(entry.target->id), entry.port,
-                                    text(entry.target->title()) + QLatin1Char('-')
-                                        + host_.inputPortName(*entry.target, entry.stage, entry.port),
-                                    entry.stage});
-            }
+            const NodeDefinition *target = nullptr;
+            PortStage             stage  = PortStage::Inputs;
+            PortId                port   = 0;
+        };
+        std::map<PortId, std::vector<Entry>> grouped;
+        for (const auto &relation : portRelations(*current).active)
+        {
+            if (relation.source.node != node->id)
+                continue;
+            const auto found = std::ranges::find(current->nodes, relation.target.node, &NodeDefinition::id);
+            if (found != current->nodes.end())
+                grouped[relation.source.port].push_back({&*found, relation.target.stage, relation.target.port});
         }
-        // An output name may only look actionable when a legal and still free downstream input
-        // exists. The answer comes from the same candidate/validate rule the binding menu uses.
-        const std::map<PortId, bool> *connectable = nullptr;
-        if (const auto *flow = host_.currentFlow())
-            connectable = host_.refreshConnectable(*flow, *node);
-        outputs_.setResult(tool, snapshot, relations, connectable, &node->signatures.outputs,
-                           lifecycleShared(node->id), status(*node));
-        // A node opens on a real image rather than an empty canvas; an explicit choice survives
-        // while its port is still offered.
-        if (selectionNode_ != std::optional<NodeId>{node->id})
+        for (auto &[sourcePort, entries] : grouped)
+        {
+            std::sort(entries.begin(), entries.end(),
+                      [](const Entry &a, const Entry &b)
+                      {
+                          if (a.target->position.y != b.target->position.y)
+                              return a.target->position.y < b.target->position.y;
+                          if (a.target->position.x != b.target->position.x)
+                              return a.target->position.x < b.target->position.x;
+                          if (a.target->id != b.target->id)
+                              return a.target->id < b.target->id;
+                          if (a.stage != b.stage)
+                              return static_cast<int>(a.stage) < static_cast<int>(b.stage);
+                          return a.port < b.port;
+                      });
+            auto &list = relations[sourcePort];
+            list.reserve(entries.size());
+            for (const auto &entry : entries)
+                list.push_back({QString::number(entry.target->id), entry.port,
+                                text(entry.target->title()) + QLatin1Char('-')
+                                    + host_.inputPortName(*entry.target, entry.stage, entry.port),
+                                entry.stage});
+        }
+    }
+    const std::map<PortId, bool> *connectable = nullptr;
+    if (const auto *flow = host_.currentFlow())
+        connectable = host_.refreshConnectable(*flow, *node);
+    outputs_.setResult(tool, snapshot, relations, connectable, &node->signatures.outputs,
+                       lifecycleShared(node->id), status(*node));
+    if (imageDisplaySuppressed_)
+    {
+        selectionNode_ = node->id;
+        if (hasImageDisplay())
+            clearImageDisplay();
+        host_.resultsChanged();
+        return;
+    }
+    if (!readsAllowed())
+    {
+        if (nodeChanged || selectionNode_ != nodeId)
         {
             selectionNode_ = node->id;
-            imageSelection_.reset();
+            if (hasImageDisplay())
+                clearImageDisplay();
         }
-        ensureImageSelection(*node, snapshot);
+        host_.resultsChanged();
+        return;
     }
+    if (selectionNode_ != std::optional<NodeId>{node->id})
+    {
+        selectionNode_ = node->id;
+        imageSelection_.reset();
+    }
+    ensureImageSelection(*node, snapshot);
     updateDisplay();
     host_.resultsChanged();
 }
@@ -513,6 +531,12 @@ void ResultPresentation::updateDisplay()
 {
     if (suspended_ || !readsAllowed())
         return;
+    if (imageDisplaySuppressed_ && !roi_.active())
+    {
+        if (hasImageDisplay())
+            clearImageDisplay();
+        return;
+    }
     if (roi_.active())
     {
         const auto     *node        = host_.selectedNode();

@@ -64,16 +64,19 @@ try
         QUrl::fromLocalFile(QStringLiteral(VISIONRT_SOURCE_DIR "/src/ui/qml/SelectTypeEditor.qml")));
     std::unique_ptr<QObject> typeEditor(typeComponent.create());
     if (!typeEditor) throw std::runtime_error(typeComponent.errorString().toStdString());
-    const auto dtypes = typeEditor->property("dtypeList").value<QJSValue>().toVariant().toList();
+    const auto rawDtypes = typeEditor->property("dtypeList");
+    const auto dtypes    = rawDtypes.metaType() == QMetaType::fromType<QJSValue>()
+                               ? rawDtypes.value<QJSValue>().toVariant().toList()
+                               : rawDtypes.toList();
     QSet<QString> dtypeLabels;
-    require(dtypes.size() == 7, "the array element type selector lost supported choices");
+    require(dtypes.size() == 4, "the array element type selector lost supported choices");
     for (const auto &entry : dtypes)
     {
         const auto label = entry.toMap().value("label").toString();
         require(!label.isEmpty() && !label.contains(QStringLiteral("位")), "the type selector still displays bit widths");
         dtypeLabels.insert(label);
     }
-    require(dtypeLabels.size() == 7, "different array element types have indistinguishable choices");
+    require(dtypeLabels.size() == 4, "different array element types have indistinguishable choices");
     QQmlComponent component(&engine,
                             QUrl::fromLocalFile(QStringLiteral(VISIONRT_SOURCE_DIR "/src/ui/qml/ExpressionEditor.qml")));
     std::unique_ptr<QObject> editor(component.create());
@@ -114,7 +117,7 @@ try
                               Q_ARG(QVariant, static_cast<int>(Type::Array)));
     auto row = programRows().at(0).toMap();
     require(row.value("type").toInt() == static_cast<int>(Type::Array), "the row did not switch to Array");
-    require(row.value("dtype").toInt() == static_cast<int>(DType::Float64) && row.value("rank").toInt() == 1,
+    require(row.value("dtype").toInt() == static_cast<int>(DType::Double) && row.value("rank").toInt() == 1,
             "switching to Array must write a legal dtype and rank into the draft");
     edit(0, "expression", QStringLiteral("[1.5, 2.5]"));
     require(commit(), "a row that only switched to Array must still be applicable");
@@ -122,7 +125,7 @@ try
     auto program = config.value("program").toList();
     require(program.size() == 1, "the committed program lost its row");
     auto committedRow = program.at(0).toMap();
-    require(committedRow.value("type").toInt() == static_cast<int>(Type::Array) && committedRow.value("dtype").toInt() == static_cast<int>(DType::Float64)
+    require(committedRow.value("type").toInt() == static_cast<int>(Type::Array) && committedRow.value("dtype").toInt() == static_cast<int>(DType::Double)
                 && committedRow.value("rank").toInt() == 1,
             "the committed configuration does not match the displayed type");
     require(config.value("nextPortId").toULongLong() == 3, "nextPortId must advance after committing port 2");
@@ -210,20 +213,40 @@ try
     QVariant bindingGroups;
     require(QMetaObject::invokeMethod(conditionEditor.get(), "buildBindingGroups", Q_RETURN_ARG(QVariant, bindingGroups)),
             "condition binding choices could not be opened");
-    const auto guardValue = guardSource + ":" + QString::number(kFirstExpressionPort);
+    QVariantMap matchedGroup;
+    QVariantMap matchedItem;
     bool guardListed = false;
-    for (const auto &group : bindingGroups.toList())
-        for (const auto &option : group.toMap().value("subOptions").toList())
-            guardListed |= option.toMap().value("value").toString() == guardValue;
+    for (const auto &groupVar : bindingGroups.toList())
+    {
+        const auto group = groupVar.toMap();
+        if (group.value("node").toString() != guardSource)
+            continue;
+        for (const auto &itemVar : group.value("items").toList())
+        {
+            const auto item = itemVar.toMap();
+            if (item.value("port").toUInt() == kFirstExpressionPort)
+            {
+                guardListed  = true;
+                matchedGroup = group;
+                matchedItem  = item;
+            }
+        }
+    }
     require(guardListed, "the condition editor did not offer the upstream Bool output");
     auto *upstream = conditionEditor->findChild<QObject *>(QStringLiteral("parameterUpstream"));
     require(upstream != nullptr, "condition upstream selector is missing");
     QMetaObject::invokeMethod(upstream, "aboutToOpen");
-    auto commitBinding = upstream->property("commitValue").value<QJSValue>();
-    const auto bound = commitBinding.call({QJSValue(guardValue)});
-    require(!bound.isError() && bound.toBool(),
-            "the condition selector could not commit the upstream binding");
+    QMetaObject::invokeMethod(upstream, "portSelected", Q_ARG(QVariant, matchedGroup), Q_ARG(QVariant, matchedItem));
     settle();
+    const auto boundRow = [&]()
+    {
+        for (const auto &value : app.parameters())
+            if (value.toMap().value("editor").toInt() == static_cast<int>(EditorKind::ConditionUpstream))
+                return value.toMap();
+        return QVariantMap{};
+    }();
+    require(boundRow.value("source").toString().contains(QStringLiteral("布尔结果")),
+            "the condition selector could not commit the upstream binding");
     conditionEditor.reset();
 
     // A dynamic output connected to an ordinary downstream input must resolve its label from the

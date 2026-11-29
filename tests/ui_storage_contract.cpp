@@ -74,10 +74,8 @@ try
       "id": 2,
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "color_order": "bgr",
-        "visible": true
-      }
+      "color_order": "bgr",
+      "visible": true
     },
     {
       "id": 3,
@@ -85,7 +83,7 @@ try
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })");
     write("tools/custom/storage/probe.json", R"({
   "name_en": "test.storage.probe",
@@ -111,14 +109,10 @@ try
     {
       "id": 4,
       "name_zh": "存活",
-      "type": {
-        "type": "array",
-        "dtype": "int64",
-        "rank": 1
-      }
+      "type": "int[]"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })");
     write("python/custom/storage/tool.py", R"py(import numpy as np
 import weakref
@@ -175,11 +169,11 @@ def probe(inputs):
         const auto releases    = outputs->capture(kReleasedOutput);
         const auto live        = outputs->capture(kLiveOutput);
         require(allocations && releases && live, "storage counters missing");
-        require(std::get<std::int64_t>(allocations->value) == allocated
-                    && std::get<std::int64_t>(releases->value) == released,
+        require(std::get<std::int32_t>(allocations->value) == allocated
+                    && std::get<std::int32_t>(releases->value) == released,
                 "deleted image storage was retained by the workbench");
-        const auto tokens = nestedOf<NestedVector<std::int64_t, 1>>(std::get<Array>(live->value));
-        require(keeperAlive ? tokens == NestedVector<std::int64_t, 1>{1} : tokens.empty(),
+        const auto tokens = nestedOf<NestedVector<std::int32_t, 1>>(std::get<Array>(live->value));
+        require(keeperAlive ? tokens == NestedVector<std::int32_t, 1>{1} : tokens.empty(),
                 "deleted image revived or retained node lost its last result");
         std::cout << "Workbench storage: allocated=" << allocated << " released=" << released
                   << " live=" << tokens.size() << '\n';
@@ -216,7 +210,7 @@ def probe(inputs):
         {
             const auto token = outputs->capture(kTokenOutput);
             const auto image = outputs->capture(kImagesOutput);
-            require(token && std::get<std::int64_t>(token->value) == 1 && image,
+            require(token && std::get<std::int32_t>(token->value) == 1 && image,
                     "deleting another node cleared the retained publication");
             const auto &pixels = std::get<DataRef<Image>>(image->value).get()[0];
             require(

@@ -14,7 +14,7 @@
 | SDK 类型、状态与模块 ABI | [Contracts 文档](../3rdparty/VisionRTContracts/docs/README.md) |
 | 工具声明、JSON 读写及名称 | [声明接口](../3rdparty/VisionRTContracts/include/visionrt/contracts/Declaration.h)、[编解码](../3rdparty/VisionRTContracts/include/visionrt/contracts/DeclarationJson.h)、[语义名称](../3rdparty/VisionRTContracts/include/visionrt/contracts/DeclarationNames.def) |
 | 公共枚举与 QML/Python 导出 | [枚举源](../3rdparty/VisionRTContracts/include/visionrt/contracts/ProtocolEnums.def)、[原生生成器](../3rdparty/VisionRTContracts/tools/EnumExport.cpp)、[宿主枚举目录](../tools/export_ui_enums.cpp)、[Qt 注册](../src/ui/UiTypes.cpp) |
-| 工具发现及工作台适配 | [工具包](../src/core/ToolPackage.cpp)、[注册表](../src/core/ToolRegistry.cpp)、[集成登记](../src/core/include/core/ToolIntegrations.h) |
+| 工具发现及工作台适配 | [工具包](../src/core/ToolPackage.cpp)、[注册表](../src/core/ToolRegistry.cpp)、[智能点选](../src/ui/AppControllerAssist.cpp) |
 | 工程配置与持久化 | [工程模型](../src/core/include/core/Project.h)、[编辑事务](../src/core/ProjectEditor.cpp)、[容器](../src/core/include/core/ProjectArchive.h)、[存储](../src/core/ProjectStorage.cpp)、[动态契约](../src/core/NodeContracts.cpp) |
 | 执行、快照与读回 | [运行时](../src/runtime/include/runtime/RuntimeEngine.h)、[快照](../src/runtime/include/runtime/Snapshot.h)、[结果展示](../src/ui/ResultPresentation.h) |
 | 原生与 Python 工具 | [插件加载](../src/plugins/PluginLoader.cpp)、[环境状态](../src/python/include/python/PythonEnvironment.h)、[探测](../src/python/PythonProbe.cpp)、[后端](../src/python/PythonBackend.cpp)、[值桥](../src/python_bridge/PythonInterop.cpp) |
@@ -32,7 +32,7 @@
 - [工具编辑器](../src/ui/ToolEditorController.cpp)、[用户工具存储](../src/core/CustomToolStore.cpp)。
 - [设置](../src/ui/UiPreferences.cpp)、[关于信息](../src/ui/AboutReport.cpp)、[页签](../src/ui/qml/WorkbenchTabButton.qml)、[尺寸属性](../src/ui/include/ui/Size.h)、[颜色属性](../src/ui/include/ui/Color.h)。
 - [通用主题颜色](../3rdparty/QuickUI/src/Color.cpp)、[字体属性](../3rdparty/QuickUI/src/Font.cpp)、[工作台滚动条](../src/ui/qml/WorkbenchScrollBar.qml)、[滚动容器](../src/ui/qml/BoundedScrollView.qml)、[训练字段编辑器](../src/ui/qml/TrainingValueEditor.qml)。
-- [下拉框属性](../3rdparty/QuickUI/src/controls/QuiComboBox.qml)、[分组下拉框](../3rdparty/QuickUI/src/controls/QuiGroupComboBox.qml)、[参数下拉框](../src/ui/qml/ParameterComboBox.qml)。
+- [下拉框属性](../3rdparty/QuickUI/src/controls/QuiComboBox.qml)、[端口级联绑定菜单](../src/ui/qml/PortBindingMenu.qml)、[上游绑定选择器](../src/ui/qml/PortBindingSelector.qml)、[参数下拉框](../src/ui/qml/ParameterComboBox.qml)。
 - [值的中文类型](../src/ui/DisplayTypes.cpp)、[输入输出数值显示](../src/ui/ValueDisplay.cpp)、[参数与分组投影](../src/ui/AppControllerMetadata.cpp)、[参数精度验证](../tests/ui_value_contract.cpp)、[输出模型](../src/ui/OutputModel.cpp)、[输出数据与关系](../src/ui/qml/OutputPanel.qml)、[连接上下文与候选](../src/ui/AppControllerBindings.cpp)、[阶段输出校验](../src/core/ToolValueValidation.cpp)、[值编解码](../src/core/ValueJson.cpp)、[几何编辑验证](../tests/workbench_roi.cpp)、[输出数据验证](../tests/output_value_contract.cpp)、[输出菜单验证](../tests/workbench_popups.cpp)。
 - [合流类型选择](../src/ui/qml/SelectTypeEditor.qml)、[类型选择与表达式验证](../tests/workbench_expression_contract.cpp)。
 - [ROI 手势](../src/ui/ImageViewportRoi.cpp)、[装饰绘制](../src/ui/RoiOverlay.cpp)、[几何与命中](../src/ui/RoiGeometry.h)、[参数编辑](../src/ui/qml/ParameterEditor.qml)、[交互验证](../tests/roi_interaction_contract.cpp)。

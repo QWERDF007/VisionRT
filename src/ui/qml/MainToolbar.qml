@@ -16,8 +16,6 @@ ToolBar {
     property bool workspaceEnabled: false
     property bool stopEnabled: false
     property bool stopping: false
-    property bool busy: false
-    property string statusText: ""
     signal resetRequested
     function openFileMenu() {
         root.fileMenuObject.popup(fileBtn, 0, fileBtn.height);
@@ -118,13 +116,6 @@ ToolBar {
 
         Item {
             Layout.fillWidth: true
-        }
-
-        QuiText {
-            text: root.statusText
-            visible: root.busy
-            color: QuiColor.Highlight
-            font: QuiFont.Body
         }
 
         WorkbenchActionButton {

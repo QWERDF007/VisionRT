@@ -85,21 +85,21 @@ void lifecycleAndReentrancy(const std::filesystem::path &modulePath)
     auto adapter1 = loader->createAdapter("test.plugin.counter");
     assert(adapter1 != nullptr);
     Values initParams1;
-    initParams1.emplace(0, std::int64_t{10});
+    initParams1.emplace(1, std::int32_t{10});
     auto initStatus1 = adapter1->initialize(initParams1);
     assert(initStatus1.code == 0);
 
     auto res1 = adapter1->execute({});
     assert(testview::status(res1).code == 0);
-    assert(std::get<std::int64_t>(res1.outputs.at(2)) == 11);
+    assert(std::get<std::int32_t>(res1.outputs.at(2)) == 11);
 
     auto res2 = adapter1->execute({});
     assert(testview::status(res2).code == 0);
-    assert(std::get<std::int64_t>(res2.outputs.at(2)) == 12);
+    assert(std::get<std::int32_t>(res2.outputs.at(2)) == 12);
 
     auto res3 = adapter1->execute({});
     assert(testview::status(res3).code == 0);
-    assert(std::get<std::int64_t>(res3.outputs.at(2)) == 13);
+    assert(std::get<std::int32_t>(res3.outputs.at(2)) == 13);
 
     auto relStatus1 = adapter1->release();
     assert(relStatus1.code == 0);
@@ -108,13 +108,13 @@ void lifecycleAndReentrancy(const std::filesystem::path &modulePath)
     auto adapter2 = loader->createAdapter("test.plugin.counter");
     assert(adapter2 != nullptr);
     Values initParams2;
-    initParams2.emplace(0, std::int64_t{100});
+    initParams2.emplace(1, std::int32_t{100});
     auto initStatus2 = adapter2->initialize(initParams2);
     assert(initStatus2.code == 0);
 
     auto res4 = adapter2->execute({});
     assert(testview::status(res4).code == 0);
-    assert(std::get<std::int64_t>(res4.outputs.at(2)) == 101);
+    assert(std::get<std::int32_t>(res4.outputs.at(2)) == 101);
 
     assert(adapter2->release().code == 0);
 }
@@ -194,7 +194,7 @@ void advancedFaultInjectionAndModuleDestroy(const std::filesystem::path &moduleP
 
     for (const auto &[id, code] : {
              std::pair{"test.plugin.create_null_success", hostCode(ErrorCode::PluginLoadFailed)},
-             std::pair{"test.plugin.create_nonnull_fail",  std::int64_t{5}}
+             std::pair{"test.plugin.create_nonnull_fail",  std::int32_t{5}}
     })
     {
         loader->registerModule(id, modulePath);
@@ -239,7 +239,7 @@ void advancedFaultInjectionAndModuleDestroy(const std::filesystem::path &moduleP
 
 void nativeOutputDefaults(const std::filesystem::path &modulePath)
 {
-    for (const std::int64_t code : {0, 7})
+    for (const std::int32_t code : {0, 7})
     {
         const auto declaration = std::string(R"json({
   "name_en": "test.plugin.publication",
@@ -250,7 +250,7 @@ void nativeOutputDefaults(const std::filesystem::path &modulePath)
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_en": "code",
       "name_zh": "状态码",
       "type": "int"
@@ -264,7 +264,7 @@ void nativeOutputDefaults(const std::filesystem::path &modulePath)
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         const auto definition = parseToolDefinitionJson(declaration);
         auto       loader     = std::make_shared<PluginLoader>();
@@ -278,8 +278,8 @@ void nativeOutputDefaults(const std::filesystem::path &modulePath)
         node.id               = 1;
         node.toolId           = definition.nameEn;
         node.toolNameSnapshot = definition.nameZh;
-        node.signatures.initParams.emplace(0, TypeSpec{Type::Int});
-        node.initParams.emplace(0, InputBinding{BindingMode::Literal, code, {}});
+        node.signatures.initParams.emplace(1, TypeSpec{Type::Int});
+        node.initParams.emplace(1, InputBinding{BindingMode::Literal, code, {}});
         for (const auto &output : definition.outputs) node.signatures.outputs.emplace(output.id, output.type);
         ProjectDefinition project;
         project.flows.front().nodes = {node};
@@ -294,14 +294,14 @@ void nativeOutputDefaults(const std::filesystem::path &modulePath)
         {
             assert(!result->toolResultPublished);
             assert(result->status.code != 0 && result->status.message.find("未发布输出端口") != std::string::npos);
-            assert(std::get<std::int64_t>(result->outputs.at(kStatusCodePort)) == result->status.code);
+            assert(std::get<std::int32_t>(result->outputs.at(kStatusCodePort)) == result->status.code);
             assert(std::get<std::string>(result->outputs.at(kStatusMessagePort)) == result->status.message);
         }
         else
         {
             assert(result->toolResultPublished);
             assert(result->status.code == code);
-            assert(std::get<std::int64_t>(result->outputs.at(kStatusCodePort)) == code);
+            assert(std::get<std::int32_t>(result->outputs.at(kStatusCodePort)) == code);
         }
         assert(result->outputTypes.at(2) == TypeSpec{Type::Int});
     }
@@ -321,8 +321,8 @@ void cppFunctionLifecycleAndNodeRuntime(const std::filesystem::path &modulePath)
     def.version      = "1.0.0";
     def.kind         = ToolKind::Cpp;
 
-    def.inputs.push_back({1, "输入", {Type::Int}, std::int64_t{0}});
-    def.initParams.push_back({0, "资源", {Type::Int}, std::int64_t{1}});
+    def.inputs.push_back({1, "输入", {Type::Int}, std::int32_t{0}});
+    def.initParams.push_back({1, "资源", {Type::Int}, std::int32_t{1}});
     def.outputs.push_back({2, "输出", {Type::Int}});
     registry.addDefinition(def);
     registry.loadNativeImplementations();
@@ -342,7 +342,7 @@ void cppFunctionLifecycleAndNodeRuntime(const std::filesystem::path &modulePath)
     node.signatures.outputs.emplace(2, TypeSpec{Type::Int});
     node.signatures.outputs.emplace(kStatusCodePort, TypeSpec{Type::Int});
     node.signatures.outputs.emplace(kStatusMessagePort, TypeSpec{Type::String});
-    node.inputs[1] = {BindingMode::Literal, std::int64_t{21}, std::nullopt};
+    node.inputs[1] = {BindingMode::Literal, std::int32_t{21}, std::nullopt};
     flow.nodes.push_back(node);
     project.flows = {flow};
 
@@ -366,18 +366,18 @@ void cppFunctionLifecycleAndNodeRuntime(const std::filesystem::path &modulePath)
     auto snap   = snapshot(update, 1);
     assert(snap != nullptr);
     assert(snap->status.code == 0);
-    assert(std::get<std::int64_t>(snap->outputs.at(2)) == 42);
+    assert(std::get<std::int32_t>(snap->outputs.at(2)) == 42);
     assert(instanceCount() == 1 && initializeCount() == initializations + 1);
-    project.flows.front().nodes.front().inputs.at(1).literal = std::int64_t{42};
+    project.flows.front().nodes.front().inputs.at(1).literal = std::int32_t{42};
     assert(engine.requestSynchronize(project, registry));
     assert(engine.state() == RuntimeState::Idle);
     assert(engine.start(project, registry, RunMode::Once));
     snap = snapshot(finish(engine), 1);
-    assert(std::get<std::int64_t>(snap->outputs.at(2)) == 84);
+    assert(std::get<std::int32_t>(snap->outputs.at(2)) == 84);
     assert(instanceCount() == 1 && initializeCount() == initializations + 1);
 
     const auto publication                                     = snap->publication;
-    project.flows.front().nodes.front().initParams[0].literal = std::int64_t{2};
+    project.flows.front().nodes.front().initParams[1].literal = std::int32_t{2};
     assert(engine.requestSynchronize(project, registry));
     prepared = finish(engine);
     assert(snapshot(prepared, 1)->publication == publication);
@@ -458,7 +458,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "name_zh": "初始值",
       "type": "int",
       "default": 10,
-      "id": 0
+      "id": 1
     }
   ],
   "outputs": [
@@ -469,7 +469,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     writeText(declarationDir / "function.json", R"json({
   "name_en": "test.plugin.function",
@@ -494,7 +494,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     // An unindexed builtin declaration invalidates the package.
     writeText(declarationDir / "ghost.json", R"json({
@@ -512,7 +512,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     writeText(pkgDir / "module_index.json", R"json({
   "schema_version": 1,
@@ -583,7 +583,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     registry.registerPackage(readToolsPackage(pkgDir));
     const auto *legacy = registry.find("test.plugin.legacy");
@@ -603,7 +603,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "name_zh": "初始值",
       "type": "int",
       "default": 10,
-      "id": 0
+      "id": 1
     }
   ],
   "outputs": [
@@ -614,7 +614,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     registry.registerPackage(readToolsPackage(pkgDir));
     const auto *counter = registry.find("test.plugin.counter");
@@ -626,21 +626,21 @@ void packageRegistration(const std::filesystem::path &modulePath)
     auto                 instance = registry.create("test.plugin.counter");
     assert(instance != nullptr);
     Values initParams;
-    initParams.emplace(0, std::int64_t{10});
+    initParams.emplace(1, std::int32_t{10});
     assert(instance->initialize(initParams).code == 0);
     auto counterResult = instance->execute({});
     assert(testview::status(counterResult).code == 0);
-    assert(std::get<std::int64_t>(counterResult.outputs.at(2)) == 11);
+    assert(std::get<std::int32_t>(counterResult.outputs.at(2)) == 11);
     assert(instance->release().code == 0);
 
     auto function = registry.create("test.plugin.function");
     assert(function != nullptr);
     assert(function->initialize({}).code == 0);
     Values functionInputs;
-    functionInputs.emplace(1, std::int64_t{21});
+    functionInputs.emplace(1, std::int32_t{21});
     auto functionResult = function->execute(functionInputs);
     assert(testview::status(functionResult).code == 0);
-    assert(std::get<std::int64_t>(functionResult.outputs.at(2)) == 42);
+    assert(std::get<std::int32_t>(functionResult.outputs.at(2)) == 42);
     assert(function->release().code == 0);
 
     // Registering another package replaces the tool set instead of merging it.
@@ -671,7 +671,7 @@ void packageRegistration(const std::filesystem::path &modulePath)
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     writeText(otherDir / "module_index.json", R"json({
   "schema_version": 1,
@@ -763,7 +763,7 @@ void appControllerToolsPackageIntegration(const std::filesystem::path &modulePat
       "name_zh": "初始值",
       "type": "int",
       "default": 10,
-      "id": 0
+      "id": 1
     }
   ],
   "outputs": [
@@ -774,7 +774,7 @@ void appControllerToolsPackageIntegration(const std::filesystem::path &modulePat
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
         f.write(jsonContent);
     }
@@ -868,7 +868,7 @@ void appControllerToolsPackageIntegration(const std::filesystem::path &modulePat
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
         f.write(funcJsonContent);
     }
@@ -1006,7 +1006,7 @@ void appControllerToolsPackageIntegration(const std::filesystem::path &modulePat
         auto *output = qobject_cast<OutputModel *>(app.outputModel());
         assert(output);
         const auto captured = output->capture(2);
-        assert(captured && std::get<std::int64_t>(captured->value) == 42);
+        assert(captured && std::get<std::int32_t>(captured->value) == 42);
         std::cout << "Rejected package refresh preserves completed catalog and real DLL output=42\n";
     }
     QObject::disconnect(diagnosticConnection);
@@ -1068,7 +1068,7 @@ void appControllerToolsPackageIntegration(const std::filesystem::path &modulePat
   "implementation": {
     "kind": "cpp"
   },
-  "schema_version": 4
+  "schema_version": 5
 })");
         QFile index(toQString(indexFile));
         assert(index.open(QIODevice::WriteOnly | QIODevice::Truncate));
@@ -1159,7 +1159,7 @@ void registryIntegration(const std::filesystem::path &modulePath)
     assert(instance->initialize({}).code == 0);
     auto res = instance->execute({});
     assert(testview::status(res).code == 0);
-    assert(std::get<std::int64_t>(res.outputs.at(2)) == 1);
+    assert(std::get<std::int32_t>(res.outputs.at(2)) == 1);
     assert(instance->release().code == 0);
 }
 
@@ -1217,7 +1217,7 @@ void windowsDllLoadingAndConcurrency(const std::filesystem::path &modulePath, co
                     auto r = ad->execute({});
                     if (testview::status(r).code == 0)
                     {
-                        val1 = std::get<std::int64_t>(r.outputs.at(2));
+                        val1 = std::get<std::int32_t>(r.outputs.at(2));
                     }
                     ad->release();
                 }
@@ -1237,7 +1237,7 @@ void windowsDllLoadingAndConcurrency(const std::filesystem::path &modulePath, co
                     auto r = ad->execute({});
                     if (testview::status(r).code == 0)
                     {
-                        val2 = std::get<std::int64_t>(r.outputs.at(2));
+                        val2 = std::get<std::int32_t>(r.outputs.at(2));
                     }
                     ad->release();
                 }
@@ -1290,7 +1290,7 @@ void unicodeAndChinesePathLoading(const std::filesystem::path &pluginAPath, cons
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     writeText(unicodeDir / "module_index.json", R"json({
   "schema_version": 1,
@@ -1331,14 +1331,14 @@ void unicodeAndChinesePathLoading(const std::filesystem::path &pluginAPath, cons
     assert(initStatus.code == 0);
     auto res = instance->execute({});
     assert(testview::status(res).code == 0);
-    assert(std::get<std::int64_t>(res.outputs.at(2)) == 111);
+    assert(std::get<std::int32_t>(res.outputs.at(2)) == 111);
 
     // Cross-release snapshot check: hold output while releasing adapter and loader
     const auto retainedVal = res.outputs.at(2);
     assert(instance->release().code == 0);
     instance.reset();
     loader.reset();
-    assert(std::get<std::int64_t>(retainedVal) == 111);
+    assert(std::get<std::int32_t>(retainedVal) == 111);
 }
 
 static int runMissingDepChild(const std::filesystem::path &pluginAPath, const std::filesystem::path &pluginBPath,
@@ -1408,9 +1408,9 @@ static int runMissingDepChild(const std::filesystem::path &pluginAPath, const st
         std::cerr << "Failed to execute ok adapter\n";
         return 6;
     }
-    if (std::get<std::int64_t>(res.outputs.at(2)) != 222)
+    if (std::get<std::int32_t>(res.outputs.at(2)) != 222)
     {
-        std::cerr << "Expected val 222, got " << std::get<std::int64_t>(res.outputs.at(2)) << "\n";
+        std::cerr << "Expected val 222, got " << std::get<std::int32_t>(res.outputs.at(2)) << "\n";
         return 7;
     }
     ad->release();

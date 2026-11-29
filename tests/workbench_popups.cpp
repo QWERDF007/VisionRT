@@ -631,7 +631,7 @@ void outputCellReuseContract()
             {"type", "int"}
         });
     const QJsonObject definition{
-        {"schema_version",                                                               4                          },
+        {"schema_version",                                                               5                          },
         {       "name_en",                                                                            "test.outputs"},
         {       "name_zh",                                                                            "Many outputs"},
         {       "version",                                                                                   "1.0.0"},
@@ -654,7 +654,7 @@ void outputCellReuseContract()
         throw std::runtime_error(("many-output execution failed: "
             + visionrt::OutputModel::fullText(*manyModel->capture(1))).toStdString());
     const auto firstValue = manyModel->capture(2);
-    const auto *firstInteger = firstValue ? std::get_if<std::int64_t>(&firstValue->value) : nullptr;
+    const auto *firstInteger = firstValue ? std::get_if<std::int32_t>(&firstValue->value) : nullptr;
     require(firstInteger && *firstInteger == 0,
             "many-output fixture did not publish its real Python values");
     QQmlEngine manyEngine;

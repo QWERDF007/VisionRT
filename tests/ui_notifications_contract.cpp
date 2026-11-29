@@ -269,7 +269,7 @@ def source(inputs):
     idle();
     const auto value = outputs->capture(kValueOutput);
     const auto image = outputs->capture(kImagesOutput);
-    require(value && std::get<std::int64_t>(value->value) == 2 && image && image->publication != original->publication,
+    require(value && std::get<std::int32_t>(value->value) == 2 && image && image->publication != original->publication,
             "notification writer did not resume with its final publication");
     frame(37);
     std::cout << "NOTIFICATION_CONTRACT_PASS source_pages=12288 phases=2 final_pixel=37" << std::endl;

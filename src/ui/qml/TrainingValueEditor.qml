@@ -16,7 +16,7 @@ Item {
 
     RegularExpressionValidator {
         id: intValidator
-        regularExpression: /^[+-]?\d{0,19}$/
+        regularExpression: /^[+-]?\d{0,10}$/
     }
 
     RegularExpressionValidator {
@@ -24,14 +24,14 @@ Item {
         regularExpression: /^[+-]?(?:\d*\.?\d*)(?:[eE][+-]?\d*)?$/
     }
 
-    function _isValidInt64(raw) {
+    function _isValidInt32(raw) {
         const trimmed = String(raw).trim();
         if (!/^[+-]?\d+$/.test(trimmed))
             return false;
         const negative = trimmed.startsWith("-");
         let digits = (trimmed.startsWith("+") || negative) ? trimmed.slice(1) : trimmed;
         digits = digits.replace(/^0+/, "") || "0";
-        const limit = negative ? "9223372036854775808" : "9223372036854775807";
+        const limit = negative ? "2147483648" : "2147483647";
         if (digits.length !== limit.length)
             return digits.length < limit.length;
         return digits <= limit;
@@ -57,7 +57,7 @@ Item {
         font: root.font
         visible: !root.isBooleanField
         Accessible.name: root.field.name
-        validator: root.field.type === PortType.Int ? intValidator : (root.field.type === PortType.Float ? floatValidator : null)
+        validator: root.field.type === PortType.Int ? intValidator : (root.field.type === PortType.Double ? floatValidator : null)
 
         property bool skipRequest: false
         property string committedText: ""
@@ -79,8 +79,8 @@ Item {
             if (text === committedText)
                 return;
             const value = text;
-            const valid = root.field.type === PortType.Int ? root._isValidInt64(value)
-                : root.field.type === PortType.Float ? root._isValidFloat(value) : true;
+            const valid = root.field.type === PortType.Int ? root._isValidInt32(value)
+                : root.field.type === PortType.Double ? root._isValidFloat(value) : true;
             if (!valid || !root._submit(value)) {
                 root.rejected(value);
                 sync(true);

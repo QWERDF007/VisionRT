@@ -87,7 +87,7 @@ try
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })");
     write("python/custom/identity/source.py",
           "import threading\n"
@@ -111,12 +111,12 @@ try
     const auto    target     = editor.addNode("flow_1", *receiver, {});
     editor.setAlias(sourceFlow, first, "同名来源");
     editor.setAlias(sourceFlow, second, "同名来源");
-    editor.setLiteral(sourceFlow, first, kSourceValueInput, std::int64_t{17});
-    editor.setLiteral(sourceFlow, second, kSourceValueInput, std::int64_t{29});
+    editor.setLiteral(sourceFlow, first, kSourceValueInput, std::int32_t{17});
+    editor.setLiteral(sourceFlow, second, kSourceValueInput, std::int32_t{29});
     editor.setLiteral("flow_1", target, ReceiveInitPorts::SourceFlow, sourceFlow, PortStage::Init);
     editor.setLiteral("flow_1", target, ReceiveInitPorts::SourceNode, std::to_string(first), PortStage::Init);
-    editor.setLiteral("flow_1", target, ReceiveInitPorts::SourcePort, std::int64_t{kSourceValueOutput}, PortStage::Init);
-    editor.setLiteral("flow_1", target, ReceiveInitPorts::Timeout, std::int64_t{5000}, PortStage::Init);
+    editor.setLiteral("flow_1", target, ReceiveInitPorts::SourcePort, std::int32_t{kSourceValueOutput}, PortStage::Init);
+    editor.setLiteral("flow_1", target, ReceiveInitPorts::Timeout, std::int32_t{5000}, PortStage::Init);
     ProjectStorage storage(registry);
     auto           project = editor.project();
     const auto     input   = root + "/宽 ID 工程.vrtapp";

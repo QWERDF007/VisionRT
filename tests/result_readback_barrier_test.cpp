@@ -37,13 +37,13 @@ public:
 
     ToolResult execute(const Values &) override
     {
-        values_.elements<std::int64_t>()[0] = ++calls_;
+        values_.elements<std::int32_t>()[0] = ++calls_;
         return toolResult({{2, values_}}, {});
     }
 
 private:
     std::atomic<int> &calls_;
-    Array             values_{Array::fromNested(NestedVector<std::int64_t, 1>{0})};
+    Array             values_{Array::fromNested(NestedVector<std::int32_t, 1>{0})};
 };
 
 RuntimeUpdate readback(RuntimeEngine &engine)
@@ -85,7 +85,7 @@ try
     definition.nameEn          = "test.readback";
     definition.nameZh = "读取阶段";
     definition.outputs     = {
-        {2, "值", {Type::Array, DType::Int64, 1}}
+        {2, "值", {Type::Array, DType::Int, 1}}
     };
     registry.addDefinition(definition);
     registry.registerCpp(definition, [&]() { return std::make_unique<Counter>(calls); });

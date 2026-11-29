@@ -79,7 +79,7 @@ inline void printExecutionEvidence(const std::filesystem::path &path, const visi
                 outputs.insert(QString::number(port),
                                std::holds_alternative<visionrt::DataRef<visionrt::Image>>(value)
                                    ? QJsonValue(QStringLiteral("非显示型数据"))
-                                   : visionrt::ValueJson::encode(value, node.signatures.outputs.at(port),
+                                   : visionrt::ValueJson::encode(value, result.outputTypes.at(port),
                                                                  visionrt::ValueJson::Purpose::Display));
             nodes.append(QJsonObject{
                 {   "node",                      QString::number(node.id)},

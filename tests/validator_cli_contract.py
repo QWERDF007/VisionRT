@@ -37,16 +37,16 @@ def main():
             return result
 
         tool = {
-            "schema_version": 4,
+            "schema_version": 5,
             "name_en": "test.cli", "name_zh": "校验工具",
             "version": "1", "implementation": {"kind": "cpp"},
-            "inputs": [{"id": 1, "name_zh": "数量", "type": "int", "default": 9007199254740993}],
+            "inputs": [{"id": 1, "name_zh": "数量", "type": "int", "default": 2147483000}],
             "outputs": [{"id": 2, "name_zh": "值", "type": "int"}],
         }
         path = write("tools/builtin/工具.json", tool)
         run(path)
         normalized = json.loads(run("--emit-normalized-json", path).stdout)
-        assert normalized["inputs"][0]["default"] == 9007199254740993
+        assert normalized["inputs"][0]["default"] == 2147483000
         assert len(normalized["outputs"]) == 1 and "entry" not in normalized["implementation"]
         bad = copy.deepcopy(tool)
         bad["inputs"][0]["required"] = "false"

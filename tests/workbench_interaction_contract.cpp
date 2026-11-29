@@ -136,6 +136,12 @@ def run(inputs):
                 + " diagnostic=" + app.diagnostic().toStdString());
     const auto node = app.selectedNode();
     require(!node.isEmpty(), "gate node was not selected");
+    app.addNode(QStringLiteral("test.interaction.gate"), 2, 0);
+    require(waitFor([&] { return !app.busy() && app.nodes().size() == 2; }), "second gate node was not added");
+    const auto secondNode = app.selectedNode();
+    require(!secondNode.isEmpty() && secondNode != node, "second gate node was not selected");
+    app.selectNode(node);
+    require(app.selectedNode() == node, "cannot reselect first gate node");
     require(QFile::remove(permission) || !QFileInfo::exists(permission), "stale permission file");
 
     const auto waitEntered = [&]
@@ -144,12 +150,27 @@ def run(inputs):
     };
     const auto release = [&] { write(permission, "allow"); };
     const auto removeEntered = [&] { QFile::remove(entered); };
+    const auto hasToolbarStateText = [&]
+    {
+        auto *toolbar = window->findChild<QQuickItem *>("mainToolbar");
+        if (!toolbar)
+            return false;
+        const QStringList forbidden{QStringLiteral("RunningOnce"), QStringLiteral("RunningLoop"),
+                                    QStringLiteral("RunningNode"), QStringLiteral("Stopping"),
+                                    QStringLiteral("Resetting"),   QStringLiteral("Refreshing")};
+        for (auto *item : toolbar->findChildren<QQuickItem *>())
+            if (item->isVisible() && forbidden.contains(item->property("text").toString()))
+                return true;
+        return false;
+    };
 
-    // Single run: stop is the only enabled entry, and a save neither writes nor queues.
+    // Single run: stop is enabled, editing/save stay blocked, toolbar shows no state text,
+    // and node selection + read-only parameter/output inspection remain available.
     removeEntered();
     app.runOnce();
     require(waitFor([&] { return app.runState() == RuntimeState::RunningOnce; }, 5000), "single run did not start");
     require(waitEntered(), "single run did not reach the tool");
+    require(!hasToolbarStateText(), "toolbar must not display runtime state text during single run");
     const auto runningSelection = app.selectedNode();
     require(QMetaObject::invokeMethod(window, "toggleLeft"), "workspace collapse action is missing");
     require(!window->property("leftExpanded").toBool(), "workspace did not collapse");
@@ -157,12 +178,15 @@ def run(inputs):
     require(window->property("leftExpanded").toBool() && app.selectedNode() == runningSelection
                 && app.runState() == RuntimeState::RunningOnce,
             "collapsing the workspace changed the selected node or interrupted execution");
-    require(!app.workspaceEnabled() && app.stopEnabled(), "single run did not lock the workspace");
-    require(app.selectedNode() == node, "selection changed during a single run");
-    app.selectNode(QString{});
-    require(app.selectedNode() == node, "a late selection click moved the running selection");
+    require(!app.workspaceEnabled() && app.stopEnabled(), "single run did not lock workspace editing");
+    require(app.selectedNode() == node, "selection changed unexpectedly during a single run");
+    app.selectNode(secondNode);
+    require(app.selectedNode() == secondNode, "node selection must remain available during a single run");
+    require(!app.parameters().isEmpty() && app.outputModel()->rowCount() > 0,
+            "selected node parameters and outputs must render during a single run");
+    app.selectNode(node);
     const auto nodesBefore = app.nodes().size();
-    app.addNode(QStringLiteral("test.interaction.gate"), 2, 0);
+    app.addNode(QStringLiteral("test.interaction.gate"), 4, 0);
     require(app.nodes().size() == nodesBefore, "a node was added during a run");
     require(!app.save(saveTarget), "a save was accepted during a run");
     require(!QFileInfo::exists(saveTarget), "a save wrote the project during a run");
@@ -170,6 +194,7 @@ def run(inputs):
     require(stopButton && stopButton->isEnabled(), "single run has no enabled stop entry");
     app.stop();
     require(waitFor([&] { return app.runState() == RuntimeState::Stopping; }, 2000), "single run did not stop");
+    require(!hasToolbarStateText(), "toolbar must not display Stopping state text");
     require(!app.workspaceEnabled() && !app.stopEnabled(), "stopping kept the workspace interactive");
     require(toolbarButton(window, {QStringLiteral("等待本轮结束")}), "stopping state has no visible entry");
     release();
@@ -186,18 +211,40 @@ def run(inputs):
     app.runNode();
     require(waitFor([&] { return app.runState() == RuntimeState::RunningNode; }, 5000), "node run did not start");
     require(waitEntered(), "node run did not reach the tool");
+    require(!hasToolbarStateText(), "toolbar must not display RunningNode state text");
     require(!app.workspaceEnabled() && app.stopEnabled(), "node run did not lock the workspace");
     app.stop();
     require(waitFor([&] { return app.runState() == RuntimeState::Stopping; }, 2000), "node run did not stop");
     release();
     require(waitFor([&] { return !app.busy(); }), "stopped node run did not become idle");
 
-    // Loop run: the loop entry turns into the same stop entry.
+    // Loop run: no RunningLoop toolbar text, node selection + read-only parameter/output rendering work.
     QFile::remove(permission);
     removeEntered();
     app.toggleLoop();
     require(waitFor([&] { return app.runState() == RuntimeState::RunningLoop; }, 5000), "loop run did not start");
     require(waitEntered(), "loop run did not reach the tool");
+    require(!hasToolbarStateText(), "toolbar must not display RunningLoop state text");
+    auto *secondCard = [&]() -> QQuickItem *
+    {
+        QList<QQuickItem *> pending{window->contentItem()};
+        while (!pending.isEmpty())
+        {
+            auto *item = pending.takeLast();
+            if (item->objectName() == QStringLiteral("flowNode_") + secondNode)
+                return item;
+            pending.append(item->childItems());
+        }
+        return nullptr;
+    }();
+    require(secondCard != nullptr && secondCard->isVisible(), "second node card is missing during loop");
+    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                      secondCard->mapToScene(QPointF(secondCard->width() / 2, secondCard->height() / 2)).toPoint());
+    require(waitFor([&] { return app.selectedNode() == secondNode; }, 2000),
+            "clicking a node during loop run did not select it");
+    require(!app.parameters().isEmpty() && app.outputModel()->rowCount() > 0,
+            "selected node parameters and outputs did not render during loop run");
+    require(!app.setParameterMode(0, false), "input parameters must stay non-adjustable during loop run");
     auto *loopStop = toolbarButton(window, {QStringLiteral("停止循环")});
     require(loopStop && loopStop->isEnabled(), "loop run has no enabled stop entry");
     app.toggleLoop();

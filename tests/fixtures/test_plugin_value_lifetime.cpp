@@ -40,8 +40,8 @@ public:
         payload->marker = marker_;
         cv::Mat image(2, 3, CV_8UC1, payload->pixels.data(), 4);
         return toolResult({{kOutputImage, DataRef<Image>(Image{image}, {payload})},
-             {kOutputArray, Array::fromNested(NestedVector<std::int64_t, 2>{{17}, {}}).retainedBy(payload)},
-             {kOutputGrid, Array::fromNested(NestedVector<std::int64_t, 2>{{17, 18}, {19, 20}}).retainedBy(payload)},
+             {kOutputArray, Array::fromNested(NestedVector<std::int32_t, 2>{{17}, {}}).retainedBy(payload)},
+             {kOutputGrid, Array::fromNested(NestedVector<std::int32_t, 2>{{17, 18}, {19, 20}}).retainedBy(payload)},
              {kOutputRoi, Rectangle::fromEncoded(ROI{{{2, 16777217.125, 0, 3, 2, 0}}}).retainedBy(payload)}}, {});
     }
 

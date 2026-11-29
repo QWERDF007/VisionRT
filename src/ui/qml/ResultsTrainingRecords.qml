@@ -11,6 +11,42 @@ ColumnLayout {
     spacing: 0
     readonly property bool _providersReady: root.controller.ensureImageProviders(root)
 
+    Rectangle {
+        visible: root.controller.trainingDatasets.length > 1
+        Layout.fillWidth: true
+        Layout.preferredHeight: VisionRTSize.BarSize
+        color: QuiColor.Primary
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 1
+            color: QuiColor.Border
+        }
+        QuiComboBox {
+            id: datasetChoice
+            objectName: "trainingDatasetChoice"
+            indicatorIconSize: VisionRTSize.IconSize
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: VisionRTSize.Spacing
+            anchors.rightMargin: VisionRTSize.Spacing
+            height: VisionRTSize.ContentSize
+            model: root.controller.trainingDatasets
+            textRole: "name"
+            valueRole: "id"
+            enabled: root.controller.workspaceEnabled
+            currentIndex: {
+                for (let i = 0; i < root.controller.trainingDatasets.length; ++i)
+                    if (root.controller.trainingDatasets[i].id === root.controller.selectedTrainingDataset)
+                        return i;
+                return -1;
+            }
+            onActivated: root.controller.selectTrainingDataset(currentValue)
+        }
+    }
+
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true

@@ -1,4 +1,5 @@
 #include "TestPythonConfiguration.h"
+#include "core/DefinitionJson.h"
 #include "core/ProjectEditor.h"
 #include "core/ProjectStorage.h"
 #include "core/ToolPackage.h"
@@ -107,11 +108,30 @@ try
     summary << "nodes,density,edges,samples,publications,p50_ms,p95_ms\n";
 
     testing::WorkbenchInstallation installation;
+    const auto packageDir = std::filesystem::path(installation.directory().toStdU16String()) / "tools-package";
+    ToolDefinition routingDef;
+    routingDef.nameEn = "test.routing.benchmark";
+    routingDef.nameZh = "路由压测";
+    routingDef.kind   = ToolKind::PythonFunction;
+    routingDef.entry  = {"routing_bench", "tool.py", "execute"};
+    for (PortId i = 1; i <= 5; ++i)
+        routingDef.inputs.push_back({i, "in" + std::to_string(i), {Type::Int}});
+    for (PortId i = 2; i <= 6; ++i)
+        routingDef.outputs.push_back({i, "out" + std::to_string(i - 1), {Type::Int}});
+    {
+        const auto scriptDir = packageDir / "python" / "custom" / "routing_bench";
+        std::filesystem::create_directories(scriptDir);
+        std::ofstream py(scriptDir / "tool.py");
+        py << "def execute(inputs):\n    return {'outputs': {0: 0, 1: '', 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}, 'detail': ''}\n";
+        const auto declDir = packageDir / "tools" / "custom";
+        std::filesystem::create_directories(declDir);
+        std::ofstream decl(declDir / "routing.json");
+        decl << emitNormalizedToolJson(routingDef);
+    }
     ToolRegistry                   registry;
-    registry.registerPackage(
-        readToolsPackage(std::filesystem::path(installation.directory().toStdU16String()) / "tools-package"));
-    const auto *definition = registry.find("FilterDetections");
-    require(definition != nullptr, "Installed filter declaration is missing");
+    registry.registerPackage(readToolsPackage(packageDir));
+    const auto *definition = registry.find(routingDef.nameEn);
+    require(definition != nullptr, "Installed routing declaration is missing");
     AppController app(1, installation.directory());
     require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "Catalog initialization deadline exceeded");
     QQmlEngine engine;

@@ -107,7 +107,7 @@ int main(int argc, char **argv)
     assert(model.fixedRowCount() == 0);
     assert(model.addPort("初始参数", (QVariantMap{{"type", static_cast<int>(Type::Int)}}), "0"));
     assert(model.rowCount() == 1);
-    assert(model.data(model.index(0, 0), ToolPortListModel::IdRole).toUInt() == 0);
+    assert(model.data(model.index(0, 0), ToolPortListModel::IdRole).toUInt() == 1);
 
     // 7. A type change reconciles the draft: values and constraints the new type cannot hold are
     // cleared, and every reference to the retyped port that no longer type-checks goes with it.
@@ -269,7 +269,7 @@ int main(int argc, char **argv)
     classInitModel.setDraft(&classDef, PortStage::Init, true);
     assert(classInitModel.addPort("初始化参数", (QVariantMap{{"type", static_cast<int>(Type::Int)}}), "0"));
     assert(classDef.initParams.size() == 1);
-    assert(classDef.initParams[0].id == 0);
+    assert(classDef.initParams[0].id == 1);
 
     // 12. Train stage rejects Type::Image parameters in ToolPortListModel.
     ToolPortListModel trainModel;
@@ -278,7 +278,7 @@ int main(int argc, char **argv)
     assert(classDef.trainParams.empty());
     assert(trainModel.addPort("训练阈值", (QVariantMap{{"type", static_cast<int>(Type::Int)}}), "1"));
     assert(classDef.trainParams.size() == 1);
-    assert(!trainModel.changeType(0, (QVariantMap{{"type", static_cast<int>(Type::Image)}})));
+    assert(!trainModel.changeType(1, (QVariantMap{{"type", static_cast<int>(Type::Image)}})));
     assert(classDef.trainParams[0].type == TypeSpec{Type::Int});
 
     std::cout << "[PASS] tool_port_list_model_test" << std::endl;

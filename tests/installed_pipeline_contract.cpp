@@ -103,15 +103,15 @@ try
     relay.inputs           = {
         PortDefinition{.id = 1, .nameZh = "Images", .type = {Type::Image}, .nameEn = "images"},
         PortDefinition{.id = 2, .nameZh = "Regions", .type = {Type::Rectangle}, .nameEn = "rois"},
-        PortDefinition{.id = 3, .nameZh = "Scores", .type = {Type::Array, DType::Float32, 2}, .nameEn = "scores"},
-        PortDefinition{.id = 4, .nameZh = "Classes", .type = {Type::Array, DType::Int64, 2}, .nameEn = "classes"},
+        PortDefinition{.id = 3, .nameZh = "Scores", .type = {Type::Array, DType::Double, 2}, .nameEn = "scores"},
+        PortDefinition{.id = 4, .nameZh = "Classes", .type = {Type::Array, DType::Int, 2}, .nameEn = "classes"},
         PortDefinition{.id = 5, .nameZh = "Names", .type = {Type::Array, DType::String, 2}, .nameEn = "class_names"}
     };
     relay.outputs = {
         PortDefinition{.id = 2, .nameZh = "Images", .type = {Type::Image}, .nameEn = "images"},
         PortDefinition{.id = 3, .nameZh = "Regions", .type = {Type::Rectangle}, .nameEn = "rois"},
-        PortDefinition{.id = 4, .nameZh = "Scores", .type = {Type::Array, DType::Float32, 2}, .nameEn = "scores"},
-        PortDefinition{.id = 5, .nameZh = "Classes", .type = {Type::Array, DType::Int64, 2}, .nameEn = "classes"},
+        PortDefinition{.id = 4, .nameZh = "Scores", .type = {Type::Array, DType::Double, 2}, .nameEn = "scores"},
+        PortDefinition{.id = 5, .nameZh = "Classes", .type = {Type::Array, DType::Int, 2}, .nameEn = "classes"},
         PortDefinition{.id = 6, .nameZh = "Names", .type = {Type::Array, DType::String, 2}, .nameEn = "class_names"},
         PortDefinition{.id = 7, .nameZh = "Rectangle", .type = {Type::Rectangle}, .nameEn = "rect"}
     };
@@ -128,10 +128,10 @@ def execute(inputs):
     # Rectangular numeric arrays arrive as writable NumPy views; text arrays keep the nested list
     # form, and rectangles use headerless three-level coordinate lists.
     assert isinstance(inputs[3], np.ndarray) and inputs[3].flags.writeable
-    assert isinstance(inputs[4], np.ndarray) and inputs[4].dtype == np.int64
+    assert isinstance(inputs[4], np.ndarray) and inputs[4].dtype == np.int32
     assert isinstance(inputs[5], list) and isinstance(inputs[5][0], list)
     assert isinstance(inputs[2], list) and isinstance(inputs[2][0][0][0], float)
-    assert int(inputs[4][0][0]) == 9007199254740993
+    assert int(inputs[4][0][0]) == 2147483000
     for regions in inputs[2]:
         regions[0][0] += 1.0
     inputs[3] += 0.125
@@ -240,44 +240,27 @@ def execute(inputs):
     ProjectEditor editor;
     const auto    flow    = editor.project().flows.front().id;
     const auto    reader  = editor.addNode(flow, *registry.find("ReadImage"), {0, 0});
-    // The brightness tool is registered through registerFunction: executing it here proves the
-    // function entry reaches RuntimeEngine, not only a direct unit-test call.
-    const auto *brightnessDef = registry.find("AdjustBrightness");
-    require(brightnessDef != nullptr, "Installed brightness declaration is missing");
-    const auto    brightness = editor.addNode(flow, *brightnessDef, {0, 4});
-    const auto    before  = editor.addNode(flow, *registry.find("FilterDetections"), {0, 10});
-    const auto    bridge  = editor.addNode(flow, *registry.find(relay.nameEn), {0, 20});
-    const auto    after   = editor.addNode(flow, *registry.find("FilterDetections"), {0, 30});
-    const auto    crop    = editor.addNode(flow, *registry.find("CropImage"), {0, 40});
-    const auto    builtin = editor.addNode(flow, *registry.find("ImageSizes"), {10, 15});
-    const auto    h35     = editor.addNode(flow, *registry.find(h35Combo.nameEn), {0, 50});
+    const auto   *thresholdDef = registry.find("AdaptiveThreshold");
+    require(thresholdDef != nullptr, "Installed threshold declaration is missing");
+    const auto    threshold = editor.addNode(flow, *thresholdDef, {0, 4});
+    const auto    bridge    = editor.addNode(flow, *registry.find(relay.nameEn), {0, 20});
+    const auto    crop      = editor.addNode(flow, *registry.find("CropImage"), {0, 40});
+    const auto    hello     = editor.addNode(flow, *registry.find("HelloFunction"), {10, 15});
+    const auto    h35       = editor.addNode(flow, *registry.find(h35Combo.nameEn), {0, 50});
     editor.setLiteral(flow, reader, 1, imageRoot.filename().string());
-    editor.setLiteral(flow, reader, 5, std::int64_t(2));
+    editor.setLiteral(flow, reader, 5, std::int32_t(2));
     editor.setLiteral(flow, reader, 6, true);
-    editor.setLiteral(flow, brightness, 2, 1.0);
-    editor.setLiteral(flow, brightness, 3, 1.0);
-    editor.setLiteral(flow, brightness, 4, Rectangle::fromEncoded(ROI{}));
-    editor.setLiteral(flow, brightness, 6, alignmentArray(Affine2D::identity()));
-    editor.bindFreeInput(flow, {reader, 2}, {before, 1});
-    // A second consumer keeps the primary reader -> relay -> crop storage chain intact while still
-    // executing the function-registered tool through the real runtime.
-    editor.bindFreeInput(flow, {reader, 2}, {brightness, 1});
-    editor.setLiteral(flow, before, 2, Rectangle::fromEncoded(ROI{{{2., 1., 2., 3., 4., 0.}}, {{2., 1., 2., 3., 4., 0.}}}));
-    editor.setLiteral(flow, before, 3, Array::fromNested(NestedVector<float, 2>{{0.75F}, {0.5F}}));
-    editor.setLiteral(flow, before, 4, Array::fromNested(NestedVector<std::int64_t, 2>{{9007199254740993LL}, {2}}));
-    editor.setLiteral(flow, before, 5, Array::fromNested(NestedVector<std::string, 2>{{"first"}, {"second"}}));
+    editor.bindFreeInput(flow, {reader, 2}, {threshold, 1});
+    editor.bindFreeInput(flow, {reader, 2}, {bridge, 1});
+    editor.setLiteral(flow, bridge, 2, Rectangle::fromEncoded(ROI{{{2., 1., 2., 3., 4., 0.}}, {{2., 1., 2., 3., 4., 0.}}}));
+    editor.setLiteral(flow, bridge, 3, Array::fromNested(NestedVector<double, 2>{{0.75}, {0.5}}));
+    editor.setLiteral(flow, bridge, 4, Array::fromNested(NestedVector<std::int32_t, 2>{{2147483000}, {2}}));
+    editor.setLiteral(flow, bridge, 5, Array::fromNested(NestedVector<std::string, 2>{{"first"}, {"second"}}));
     for (const PortId port : {2, 3, 4, 5})
-        editor.setMode(flow, before, port, BindingMode::Literal);
-    for (PortId port = 1; port <= 5; ++port)
-    {
-        const SourcePort sourcePort = port == 1 ? SourcePort{reader, 2}
-                                                : SourcePort{before, static_cast<PortId>(port + 1)};
-        editor.bindFreeInput(flow, sourcePort, {bridge, port});
-        editor.bindFreeInput(flow, {bridge, static_cast<PortId>(port + 1)}, {after, port});
-    }
+        editor.setMode(flow, bridge, port, BindingMode::Literal);
     editor.bindFreeInput(flow, {bridge, 2}, {crop, 1});
     editor.bindFreeInput(flow, {bridge, 7}, {crop, 2});
-    editor.bindFreeInput(flow, {reader, 2}, {builtin, 1});
+    editor.setLiteral(flow, hello, 1, std::string("Installed"));
     ProjectStorage storage(registry);
     auto           project = editor.project();
     project.path           = root / "pipeline.vrtapp";
@@ -290,14 +273,13 @@ def execute(inputs):
         require(runtime.start(candidate, registry, RunMode::Once).code == 0, "Installed pipeline start failed");
         const auto update = finish(runtime);
         for (const auto &node : candidate.flows.front().nodes) snapshot(update, node.id);
-        const auto brightnessSnapshot = snapshot(update, brightness);
-        require(brightnessSnapshot->status.code == 0,
-                "the function-registered brightness tool did not succeed in the installed package");
+        const auto thresholdSnapshot = snapshot(update, threshold);
+        require(thresholdSnapshot->status.code == 0,
+                "the threshold native tool did not succeed in the installed package");
         const auto  original      = snapshot(update, reader);
         const auto  relayed       = snapshot(update, bridge);
-        const auto  filtered      = snapshot(update, after);
         const auto  cropped       = snapshot(update, crop);
-        const auto  sizes         = snapshot(update, builtin);
+        const auto  greeted       = snapshot(update, hello);
         const auto  h35Snap       = snapshot(update, h35);
         const auto &sourceImages  = std::get<DataRef<Image>>(original->outputs.at(2)).get();
         const auto &bridgedImages = std::get<DataRef<Image>>(relayed->outputs.at(2)).get();
@@ -313,23 +295,23 @@ def execute(inputs):
                         && cv::mean(cropImages[batch])[0] == (batch == 0 ? 10 : 14),
                     "Native consumer received different image or ROI");
         }
-        require((nestedOf<NestedVector<float, 2>>(std::get<Array>(filtered->outputs.at(4)))
-                 == NestedVector<float, 2>{{0.875F}, {0.625F}}),
-                "Float array roundtrip differs");
-        require((nestedOf<NestedVector<std::int64_t, 2>>(std::get<Array>(filtered->outputs.at(5)))
-                 == NestedVector<std::int64_t, 2>{{9007199254740994LL}, {3}}),
-                "Int64 array precision lost");
-        require((nestedOf<NestedVector<std::string, 2>>(std::get<Array>(filtered->outputs.at(6)))
+        require((nestedOf<NestedVector<double, 2>>(std::get<Array>(relayed->outputs.at(4)))
+                 == NestedVector<double, 2>{{0.875}, {0.625}}),
+                "Double array roundtrip differs");
+        require((nestedOf<NestedVector<std::int32_t, 2>>(std::get<Array>(relayed->outputs.at(5)))
+                 == NestedVector<std::int32_t, 2>{{2147483001}, {3}}),
+                "Int32 array precision lost");
+        require((nestedOf<NestedVector<std::string, 2>>(std::get<Array>(relayed->outputs.at(6)))
                  == NestedVector<std::string, 2>{{"first中文"}, {"second中文"}}),
                 "String array roundtrip differs");
-        require((std::get<visionrt::Rectangle>(filtered->outputs.at(3)).get()
+        require((std::get<visionrt::Rectangle>(relayed->outputs.at(3)).get()
                  == ROI{{{2., 2., 2., 3., 4., 0.}}, {{2., 2., 2., 3., 4., 0.}}}),
                 "ROI roundtrip differs");
-        require((nestedOf<NestedVector<std::int64_t, 2>>(std::get<Array>(sizes->outputs.at(2)))
-                    == NestedVector<std::int64_t, 2>{{8, 10}, {8, 10}}), "Builtin/custom same-name packages collided");
-        require(std::get<std::int64_t>(h35Snap->outputs.at(2)) == 42,
+        require(std::get<std::string>(greeted->outputs.at(2)) == "Hello, Installed!",
+                "Installed custom Python example tool mismatch");
+        require(std::get<std::int32_t>(h35Snap->outputs.at(2)) == 42,
                 "H35 native helper queue output mismatch");
-        require(std::get<std::int64_t>(h35Snap->outputs.at(3)) == static_cast<std::int64_t>(h35Payload.size()),
+        require(std::get<std::int32_t>(h35Snap->outputs.at(3)) == static_cast<std::int32_t>(h35Payload.size()),
                 "H35 declared resource size mismatch");
     }
     auto probe = python.factory(*registry.find(counter.nameEn))();
@@ -338,8 +320,8 @@ def execute(inputs):
     {
         const auto counts = probe->execute({});
         require(testview::status(counts).code == 0, "Ownership probe execution failed");
-        require(std::get<std::int64_t>(counts.outputs.at(2)) == 1, "Python allocation count differs");
-        return std::get<std::int64_t>(counts.outputs.at(3));
+        require(std::get<std::int32_t>(counts.outputs.at(2)) == 1, "Python allocation count differs");
+        return std::get<std::int32_t>(counts.outputs.at(3));
     };
     cv::Mat retainedCrop;
     {

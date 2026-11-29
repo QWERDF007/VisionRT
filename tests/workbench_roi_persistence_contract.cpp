@@ -178,6 +178,70 @@ try
     QTest::qWait(150);
     require(viewport->selectedRoi() == -1 && hasRoi(capture("roi-persistence-deselected")),
             "deselecting the input ROI hid it or changed its color");
+    // Clearing regions while the ROI edit session is active and the parameter text field holds focus
+    // must clear both the viewport and the parameter text field immediately.
+    {
+        int circleTab = -1;
+        for (const auto &value : app.parameters())
+        {
+            const auto row = value.toMap();
+            if (!row.value("init").toBool() && row.value("id").toUInt() == 1)
+                circleTab = row.value("tab").toInt();
+        }
+        require(circleTab >= 0, "circle parameter tab metadata is missing");
+        if (auto *panel = window->findChild<QQuickItem *>("parameterPanel"))
+            panel->setProperty("currentTab", circleTab);
+        const auto findVisual = [](QQuickItem *rootItem, const QString &name) -> QQuickItem *
+        {
+            QList<QQuickItem *> queue{rootItem};
+            while (!queue.isEmpty())
+            {
+                auto *item = queue.takeLast();
+                if (item->objectName() == name)
+                    return item;
+                queue.append(item->childItems());
+            }
+            return nullptr;
+        };
+        QQuickItem *roiRow = nullptr;
+        require(QTest::qWaitFor([&] {
+                    roiRow = findVisual(window->contentItem(), QStringLiteral("parameter_1"));
+                    return roiRow != nullptr;
+                }, 2000),
+                "circle parameter row is missing");
+        QTest::mouseClick(window, Qt::LeftButton, {}, viewport->mapToScene(viewport->imageToItem({100, 100})).toPoint());
+        require(QTest::qWaitFor([&] { return app.activeRoiParameter() == 1 && viewport->editing(); }, 3000),
+                "could not re-enter ROI edit session before clearing");
+        QQuickItem *roiInput = nullptr;
+        QQuickItem *clearButton = nullptr;
+        QList<QQuickItem *> pending{roiRow};
+        while (!pending.isEmpty())
+        {
+            auto *item = pending.takeLast();
+            if (auto *input = qobject_cast<QQuickItem *>(item->property("inputItem").value<QObject *>()))
+                if (item->property("actionText").toString() == QStringLiteral("清空区域"))
+                    roiInput = input;
+            if (item->isVisible() && item->property("text").toString() == QStringLiteral("清空区域"))
+                clearButton = item;
+            pending.append(item->childItems());
+        }
+        require(roiInput != nullptr && clearButton != nullptr, "ROI input or clear button is missing");
+        roiInput->forceActiveFocus();
+        require(roiInput->hasActiveFocus(), "ROI text field did not take active focus");
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                          clearButton->mapToScene(QPointF(clearButton->width() / 2, clearButton->height() / 2)).toPoint());
+        require(QTest::qWaitFor([&] { return roiInput->property("text").toString() == QStringLiteral("[]"); }, 2000),
+                "clearing regions while focused did not clear the parameter text field");
+        require(QTest::qWaitFor([&] { return !viewport->editing(); }, 2000),
+                "clearing regions did not end the active ROI edit session");
+        require(!hasRoi(capture("roi-persistence-cleared")), "clearing regions left ROI graphics on viewport");
+        viewport->forceActiveFocus();
+        QTest::qWait(50);
+        require(roiInput->property("text").toString() == QStringLiteral("[]"),
+                "blurring after clearing regions restored stale ROI text");
+        require(app.setParameter(1, false, QStringLiteral("[[[100,100,30]]]")), "cannot restore circle fixture");
+        settle();
+    }
     require(window->grabWindow().save(QStringLiteral(VISIONRT_BINARY_DIR "/evidence/roi-entry-removal.png")),
             "workbench evidence could not be saved");
     QTest::mouseMove(window, viewport->mapToScene(viewport->imageToItem({220.5, 220.5})).toPoint());
@@ -221,9 +285,9 @@ try
     QTest::keyRelease(window, Qt::Key_Alt);
     require(QTest::qWaitFor([&] { return viewport->pixelText().isEmpty() && !pixelTooltip->property("visible").toBool(); }, 1000),
             "pixel tooltip remained visible after releasing Alt");
-    app.addNode("RotateImage", 0, 200);
+    app.addNode("MeasureCircle", 0, 200);
     settle();
-    require(app.setParameter(2, false, "1.123456789"), "precise float fixture was rejected");
+    require(app.setParameter(16, false, "1.123456789"), "precise float fixture was rejected");
     settle();
     auto *panel = window->findChild<QObject *>("parameterPanel");
     require(panel && panel->setProperty("currentTab", static_cast<int>(ParameterTab::Detection)),
@@ -250,11 +314,11 @@ try
     for (const auto &value : app.parameters())
     {
         const auto row = value.toMap();
-        if (row.value("id").toUInt() == 2)
+        if (row.value("id").toUInt() == 16)
             require(row.value("literal").toString().toDouble() == 1.123456789,
                     "unmodified float input wrote its rounded display value");
     }
-    require(app.setParameter(2, false, "1"), "whole-valued float fixture was rejected");
+    require(app.setParameter(16, false, "1"), "whole-valued float fixture was rejected");
     settle();
     require(QTest::qWaitFor([&] { return floatInput->property("text").toString() == "1"; }, 1000),
             "whole-valued float inputs must omit trailing decimal zeros");

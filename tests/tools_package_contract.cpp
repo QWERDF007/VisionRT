@@ -43,7 +43,7 @@ const QByteArray declaration = R"json({
   "implementation": {
     "kind": "cpp"
   },
-  "schema_version": 4
+  "schema_version": 5
 })json";
 
 QJsonObject index()

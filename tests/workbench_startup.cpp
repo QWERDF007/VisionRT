@@ -200,22 +200,22 @@ void startupProjectContract()
             auto projectFlows = document.value("flows").toArray();
             auto projectFlow  = projectFlows.at(0).toObject();
             auto projectNodes = projectFlow.value("nodes").toArray();
-            auto configured   = projectNodes.at(3).toObject();
-            require(configured.value("id").toString() == "4", "project warning node identity changed");
-            // Ports are numeric: 高斯核大小 is input 3 of PreprocessImage.
+            auto configured   = projectNodes.at(0).toObject();
+            require(configured.value("id").toString() == "1", "project warning node identity changed");
+            // Ports are numeric: 图像数量 is input 5 of ReadImage (min 1).
             auto params = configured.value("params").toObject();
             auto inputs = params.value("inputs").toArray();
             for (qsizetype index = 0; index < inputs.size(); ++index)
             {
                 auto binding = inputs[index].toObject();
-                if (binding.value("port").toInt() != 3)
+                if (binding.value("port").toInt() != 5)
                     continue;
                 binding.insert("value", 0);
                 inputs[index] = binding;
             }
             params.insert("inputs", inputs);
             configured.insert("params", params);
-            projectNodes[3] = configured;
+            projectNodes[0] = configured;
             projectFlow.insert("nodes", projectNodes);
             projectFlows[0] = projectFlow;
             document.insert("flows", projectFlows);
@@ -235,17 +235,17 @@ void startupProjectContract()
                         [&] { return !app.busy() && app.nodes().size() == 5 && !warningDiagnostic().isEmpty(); }, 5000),
                     "project warning load did not complete");
             const auto rangeWarning = warningDiagnostic();
-            require(rangeWarning.value("flow_id") == "flow_1" && rangeWarning.value("node") == "4"
-                        && rangeWarning.value("field") == QStringLiteral("端口 3")
+            require(rangeWarning.value("flow_id") == "flow_1" && rangeWarning.value("node") == "1"
+                        && rangeWarning.value("field") == QStringLiteral("端口 5")
                         && rangeWarning.value("message").toString().contains(QStringLiteral("已按声明收敛"))
                         && !rangeWarning.contains("code"),
                     "project warning lost its typed context or invented an execution status");
-            app.selectNode("4");
+            app.selectNode("1");
             // The stored value is written back in its legal form: the row shows the clamped value
             // instead of a number the declaration rejects.
             bool clamped = false;
             for (const auto &parameter : app.parameters())
-                if (parameter.toMap().value("id").toUInt() == 3u)
+                if (parameter.toMap().value("id").toUInt() == 5u)
                     clamped = parameter.toMap().value("valueText") == "1";
             require(clamped, "loading a range warning did not write back the clamped value");
             const auto previous = app.diagnostics().size();

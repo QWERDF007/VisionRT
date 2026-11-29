@@ -53,9 +53,6 @@ ToolsPackage readToolsPackage(const std::filesystem::path &packageRoot, std::opt
             continue;
         if (!std::filesystem::is_directory(source.roots.declarations))
             throw ContractError("声明根不是目录：" + json::pathText(source.roots.declarations).toStdString());
-        const auto registrations = source.origin == ToolOrigin::Custom && customRoots
-                                     ? CustomToolStore(source.roots.declarations.parent_path()).integrations()
-                                     : std::map<std::string, ToolIntegrations>{};
         for (const auto &file : std::filesystem::recursive_directory_iterator(source.roots.declarations))
         {
             if (!file.is_regular_file() || file.path().extension() != ".json")
@@ -72,12 +69,6 @@ ToolsPackage readToolsPackage(const std::filesystem::path &packageRoot, std::opt
             const auto indexed = package.index.tools.find(tool.definition.nameEn);
             if (source.origin == ToolOrigin::Builtin && indexed == package.index.tools.end())
                 throw ContractError("内建声明缺少发行索引：" + tool.definition.nameEn);
-            if (indexed != package.index.tools.end() && (source.origin == ToolOrigin::Builtin || !customRoots))
-            {
-                tool.definition.integrations = indexed->second.integrations;
-            }
-            if (const auto owned = registrations.find(tool.definition.nameEn); owned != registrations.end())
-                tool.definition.integrations = owned->second;
             if (tool.definition.kind == ToolKind::Cpp)
             {
                 if (indexed == package.index.tools.end() || indexed->second.module.empty())

@@ -1,3 +1,4 @@
+#include "core/DefinitionJson.h"
 #include "core/ProjectEditor.h"
 #include "ToolResultAssertions.h"
 #include "core/ProjectStorage.h"
@@ -23,6 +24,14 @@ using namespace visionrt;
 
 namespace {
 using namespace std::chrono_literals;
+
+void writeFile(const std::filesystem::path &path, std::string_view bytes)
+{
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream stream(path, std::ios::binary);
+    stream.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    assert(stream.good());
+}
 
 RuntimeUpdate finish(RuntimeEngine &engine)
 {
@@ -54,7 +63,45 @@ try
 {
     QCoreApplication application(argc, argv);
     assert(argc == 2);
-    const auto packageRoot = std::filesystem::absolute(std::filesystem::path(argv[1]));
+    const auto sourceRoot = std::filesystem::absolute(std::filesystem::path(argv[1]));
+    QTemporaryDir temporary;
+    assert(temporary.isValid());
+    const auto packageRoot = std::filesystem::path(temporary.path().toStdWString()) / "package";
+    std::filesystem::copy(sourceRoot, packageRoot, std::filesystem::copy_options::recursive);
+
+    ToolDefinition roiDef;
+    roiDef.nameEn = "test.author.roi_geometry";
+    roiDef.nameZh = "作者 ROI";
+    roiDef.kind   = ToolKind::PythonFunction;
+    roiDef.entry  = {"author/roi_geometry", "tool.py", "execute"};
+    roiDef.inputs = {PortDefinition{.id = 1, .nameZh = "图像", .type = {Type::Image}}};
+    roiDef.outputs = {PortDefinition{.id = 2, .nameZh = "区域", .type = {Type::Rectangle}}};
+    writeFile(packageRoot / "tools/custom/author_roi.json", emitNormalizedToolJson(roiDef));
+    writeFile(packageRoot / "python/custom/author/roi_geometry/tool.py", R"(
+def execute(inputs):
+    return {'outputs': {2: [[[0.0, 0.0, 5.0, 4.0, 0.0]]], 0: 0, 1: ''}, 'detail': ''}
+)");
+
+    ToolDefinition addDef;
+    addDef.nameEn = "test.author.add_one";
+    addDef.nameZh = "作者加一";
+    addDef.kind   = ToolKind::PythonFunction;
+    addDef.entry  = {"author/add_one", "tool.py", "execute"};
+    addDef.inputs = {
+        PortDefinition{.id = 1, .nameZh = "图像", .type = {Type::Image}},
+        PortDefinition{.id = 2, .nameZh = "模式", .type = {Type::String}, .defaultValue = std::string("inplace")}
+    };
+    addDef.outputs = {PortDefinition{.id = 2, .nameZh = "图像", .type = {Type::Image}}};
+    writeFile(packageRoot / "tools/custom/author_add.json", emitNormalizedToolJson(addDef));
+    writeFile(packageRoot / "python/custom/author/add_one/tool.py", R"(
+def execute(inputs):
+    images = inputs[1]
+    if inputs[2] == 'inplace':
+        for image in images:
+            image += 1
+    return {'outputs': {2: images, 0: 0, 1: ''}, 'detail': ''}
+)");
+
     const auto package     = readToolsPackage(packageRoot);
     ToolRegistry registry;
     registry.setNativeProvider(std::make_shared<PluginLoader>());
@@ -68,12 +115,10 @@ try
         registry.setPythonImplementation(loaded.toolId, python.factory(*registry.find(loaded.toolId)), loaded.status);
     }
     const auto *read = registry.find("ReadImage");
-    const auto *roi  = registry.find("RoiGeometry");
-    const auto *add  = registry.find("AddOneToImage");
+    const auto *roi  = registry.find(roiDef.nameEn);
+    const auto *add  = registry.find(addDef.nameEn);
     assert(read && roi && add);
 
-    QTemporaryDir temporary;
-    assert(temporary.isValid());
     const auto imagePath = std::filesystem::path(temporary.path().toStdWString()) / "author.png";
     {
         const cv::Mat           image(4, 5, CV_8UC1, cv::Scalar(10));

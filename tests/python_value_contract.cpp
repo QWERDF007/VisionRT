@@ -37,19 +37,10 @@ void nativeLists(const PythonStorage &storage)
         std::string expression;
         switch (*type.dtype)
         {
-        case DType::UInt8:
-            expression = "[0, 255]";
-            break;
-        case DType::Int32:
+        case DType::Int:
             expression = "[-2147483648, 2147483647]";
             break;
-        case DType::Int64:
-            expression = "[-9223372036854775808, 9223372036854775807]";
-            break;
-        case DType::Float32:
-            expression = "[-0.5, 1.25]";
-            break;
-        case DType::Float64:
+        case DType::Double:
             expression = "[-0.5, 1.25]";
             break;
         case DType::Bool:
@@ -86,12 +77,12 @@ void nativeLists(const PythonStorage &storage)
             assert(toPython(empty).cast<py::list>().empty());
     }
     auto source                      = py::eval("[[1.0, 2.0], [], [3.0]]");
-    auto value                       = fromPython({Type::Array, DType::Float64, 2}, source, storage);
+    auto value                       = fromPython({Type::Array, DType::Double, 2}, source, storage);
     auto converted                   = toPython(value).cast<py::list>();
     converted[0].cast<py::list>()[0] = 99.0;
     assert((nestedOf<NestedVector<double, 2>>(std::get<Array>(value))[0][0] == 1.0));
     assert(source.cast<py::list>()[0].cast<py::list>()[0].cast<double>() == 1.0);
-    const auto returned = fromPython({Type::Array, DType::Float64, 2}, converted, storage);
+    const auto returned = fromPython({Type::Array, DType::Double, 2}, converted, storage);
     assert((nestedOf<NestedVector<double, 2>>(std::get<Array>(returned))[0][0] == 99.0));
 
     for (const auto &[type, literal] : std::vector<std::pair<Type, const char *>>{
@@ -106,29 +97,26 @@ void nativeLists(const PythonStorage &storage)
         assert(typeOf(geometry) == TypeSpec{type});
         assert(toPython(geometry).equal(coordinates));
     }
-    const TypeSpec bytes{Type::Array, DType::UInt8, 1};
-    rejected(bytes, py::eval("[True]"), storage, "port[0]");
-    rejected(bytes, py::eval("[-1]"), storage, "port[0]");
-    rejected(bytes, py::eval("[256]"), storage, "port[0]");
-    rejected({Type::Array, DType::Int32, 1}, py::eval("[2147483648]"), storage, "port[0]");
-    rejected({Type::Array, DType::Int64, 1}, py::eval("[9223372036854775808]"), storage, "port[0]");
-    rejected({Type::Array, DType::Float32, 1}, py::eval("[1e40]"), storage, "port[0]");
-    rejected({Type::Array, DType::Float64, 2}, py::eval("[[0.0, 1]]"), storage, "port[0][1]");
+    const TypeSpec ints{Type::Array, DType::Int, 1};
+    rejected(ints, py::eval("[True]"), storage, "port[0]");
+    rejected(ints, py::eval("[2147483648]"), storage, "port[0]");
+    rejected(ints, py::eval("[-2147483649]"), storage, "port[0]");
+    rejected({Type::Array, DType::Double, 2}, py::eval("[[0.0, 1]]"), storage, "port[0][1]");
     rejected({Type::Array, DType::String, 1}, py::eval("[b'bytes']"), storage, "port[0]");
     rejected({Type::Array, DType::Bool, 1}, py::eval("[0]"), storage, "port[0]");
-    rejected({Type::Array, DType::Float64, 2}, py::eval("[[None]]"), storage, "port[0][0]");
-    rejected(bytes, py::eval("(1, 2)"), storage, "port");
+    rejected({Type::Array, DType::Double, 2}, py::eval("[[None]]"), storage, "port[0][0]");
+    rejected(ints, py::eval("(1, 2)"), storage, "port");
     // A numpy array is the accepted rectangular form, so the same dtype/shape check applies to it
     // instead of a "list only" rejection.
     {
         const auto numpyValue
-            = fromPython(bytes, py::eval("__import__('numpy').array([1], dtype='uint8')"), storage);
+            = fromPython(ints, py::eval("__import__('numpy').array([1], dtype='int32')"), storage);
         assert(std::get<Array>(numpyValue).elementCount() == 1);
-        rejected(bytes, py::eval("__import__('numpy').array([1], dtype='int64')"), storage, "dtype");
-        rejected({Type::Array, DType::UInt8, 2}, py::eval("__import__('numpy').array([1], dtype='uint8')"),
+        rejected(ints, py::eval("__import__('numpy').array([1], dtype='int64')"), storage, "dtype");
+        rejected({Type::Array, DType::Int, 2}, py::eval("__import__('numpy').array([1], dtype='int32')"),
                  storage, "rank");
     }
-    rejected({Type::Array, DType::Float64, 1}, py::eval("[__import__('numpy').float64(0.5)]"), storage, "port[0]");
+    rejected({Type::Array, DType::Double, 1}, py::eval("[__import__('numpy').float64(0.5)]"), storage, "port[0]");
     rejected({Type::Circle}, py::eval("[[[1.0, 2.0, -1.0]]]"), storage, "port");
     rejected({Type::Array, DType::String, 1}, py::eval("['\\ud800']"), storage, "port[0]");
     assert(isMissing(fromPython({Type::Image}, py::none(), storage)));
@@ -232,7 +220,7 @@ void trainingViews()
     inner.imageId = 7;
     inner.fields.emplace(1, std::string("内圈"));
     set.records.emplace(4, inner);
-    set.records.emplace(9, TrainingRecord{9, std::nullopt, {{0, std::int64_t{12}}}});
+    set.records.emplace(9, TrainingRecord{9, std::nullopt, {{0, std::int32_t{12}}}});
 
     auto      source = std::make_unique<DataRef<TrainingSet>>(std::move(set));
     auto      view   = toPython(*source).cast<py::dict>();

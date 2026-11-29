@@ -49,10 +49,10 @@ Dialog {
         }
         typeBox.currentIndex = tIdx;
         let dIdx = dtypeList.findIndex(function (item) {
-            return item.name === DType.Float64;
+            return item.name === DType.Double;
         });
         for (let j = 0; j < dtypeList.length; ++j) {
-            if (dtypeList[j].name === (current.dtype ?? DType.Float64)) {
+            if (dtypeList[j].name === (current.dtype ?? DType.Double)) {
                 dIdx = j;
                 break;
             }
@@ -75,7 +75,7 @@ Dialog {
     }
 
     readonly property int selectedTypeName: typeList[typeBox.currentIndex] ? typeList[typeBox.currentIndex].name : PortType.Int
-    readonly property int selectedDtypeName: dtypeList[dtypeBox.currentIndex] ? dtypeList[dtypeBox.currentIndex].name : DType.Float64
+    readonly property int selectedDtypeName: dtypeList[dtypeBox.currentIndex] ? dtypeList[dtypeBox.currentIndex].name : DType.Double
     readonly property int selectedRank: rankBox.value
     readonly property string previewDescription: app.typeDescription(selectedTypeName, selectedTypeName === PortType.Array ? selectedDtypeName : -1, selectedTypeName === PortType.Array ? selectedRank : -1)
 

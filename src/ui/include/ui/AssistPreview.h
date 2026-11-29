@@ -39,35 +39,27 @@ struct AssistContext
 
 struct AssistRequest
 {
-    AssistContext context;
+    AssistContext                    context;
     // Algorithm inputs resolved by the coordinator into ordinary business values.
-    Values inputs;
-    bool training = false;
-    bool   learn  = false;
-    bool   append = false;
+    Values                           inputs;
+    std::optional<EasyTouchRequest>  easyTouch;
+    bool                             training = false;
+    bool                             learn    = false;
+    bool                             append   = false;
 };
 
 struct AssistOutcome
 {
-    AssistContext context;
-    bool          learn  = false;
-    bool          append = false;
-    bool          valid  = false;
-    ToolStatus    status;
-    QString       quality;
-    ROI           preview;  // current image coordinates, preview only
-    ROI           proposal; // reference coordinates, ready for a literal commit
-    Values        outputs;  // helper outputs, used for the mapped suggestions
-};
-
-// Algorithm output ports read through host integration registration. Zero denotes an unused role.
-struct AssistOutputs
-{
-    PortId preview                                 = 0;
-    PortId proposal                                = 0;
-    PortId valid                                   = 0;
-    PortId message                                 = 0;
-    bool   operator==(const AssistOutputs &) const = default;
+    AssistContext                    context;
+    bool                             learn  = false;
+    bool                             append = false;
+    bool                             valid  = false;
+    ToolStatus                       status;
+    QString                          quality;
+    ROI                              preview;  // current image coordinates, preview only
+    ROI                              proposal; // reference coordinates, ready for a literal commit
+    Values                           outputs;  // training outputs
+    std::vector<ParameterSuggestion> suggestions;
 };
 
 // Bounded assist channel. One request may run at a time; a newer hover replaces the single pending
@@ -80,7 +72,7 @@ public:
     ~AssistPreview() override;
 
     // GUI thread. Replaces the helper session and drops whatever was queued.
-    void        configure(std::shared_ptr<const ToolRegistry> registry, ToolDefinition helper, AssistOutputs outputs);
+    void        configure(std::shared_ptr<const ToolRegistry> registry, ToolDefinition tool);
     bool        configured() const;
     std::string helperId() const;
 
@@ -117,7 +109,6 @@ private:
     {
         std::shared_ptr<const ToolRegistry> registry;
         ToolDefinition                      helper;
-        AssistOutputs                       outputs;
     };
 
     struct Job

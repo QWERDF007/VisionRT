@@ -9,7 +9,7 @@ namespace {
 
 std::string numberText(const PortValue &value)
 {
-    if (const auto *integer = std::get_if<std::int64_t>(&value))
+    if (const auto *integer = std::get_if<std::int32_t>(&value))
         return std::to_string(*integer);
     if (const auto *real = std::get_if<double>(&value))
         return std::to_string(*real);
@@ -27,16 +27,18 @@ void clampNumeric(const PortDefinition &port, PortValue &value, std::string &adj
         return;
     if (port.type.type == Type::Int)
     {
-        auto &current = std::get<std::int64_t>(value);
+        auto &current = std::get<std::int32_t>(value);
         const auto before = current;
         if (port.minimum)
-            current = std::max(current, std::get<std::int64_t>(*port.minimum));
+            current = std::max(current, std::get<std::int32_t>(*port.minimum));
         if (port.maximum)
-            current = std::min(current, std::get<std::int64_t>(*port.maximum));
+            current = std::min(current, std::get<std::int32_t>(*port.maximum));
         if (current != before)
             adjustment = "原值 " + std::to_string(before) + "，实际输入 " + std::to_string(current);
         return;
     }
+    if (port.type.type != Type::Double)
+        return;
     auto &current = std::get<double>(value);
     const auto before = current;
     if (port.minimum)
@@ -85,7 +87,7 @@ NormalizedInput normalizeInput(const PortDefinition &port, PortValue value, Inpu
                             + error.what());
     }
 
-    if (port.type.type == Type::Float && !std::isfinite(std::get<double>(value)))
+    if (port.type.type == Type::Double && !std::isfinite(std::get<double>(value)))
         throw ContractError(portLabel(port.id) + " 的值必须为有限数值");
 
     clampNumeric(port, value, result.adjustment);

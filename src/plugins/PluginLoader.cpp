@@ -423,6 +423,15 @@ ToolResult DomainToolAdapter::train(const Values &parameters)
     return result;
 }
 
+EasyTouchResult DomainToolAdapter::easyTouch(const EasyTouchRequest &request)
+{
+    if (!raw_) throw ContractError("工具实例已释放");
+    auto result = raw_->easyTouch(request);
+    const Owner dependency = std::const_pointer_cast<LoadedModule>(module_);
+    for (auto &suggestion : result.suggestions) suggestion.value = retainValue(suggestion.value, dependency);
+    return result;
+}
+
 ToolStatus DomainToolAdapter::release()
 {
     origin_ = DiagnosticOrigin::System;

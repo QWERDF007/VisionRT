@@ -12,9 +12,9 @@
 
 namespace testview {
 
-inline std::int64_t code(const visionrt::ToolResult &result)
+inline std::int32_t code(const visionrt::ToolResult &result)
 {
-    return std::get<std::int64_t>(result.outputs.at(visionrt::kStatusCodePort));
+    return std::get<std::int32_t>(result.outputs.at(visionrt::kStatusCodePort));
 }
 
 inline const std::string &message(const visionrt::ToolResult &result)

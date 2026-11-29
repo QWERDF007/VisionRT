@@ -116,13 +116,13 @@ try
     registerUiTypes();
     testing::WorkbenchInstallation installation;
     const auto package = std::filesystem::path(installation.directory().toStdWString()) / "tools-package";
-    const auto script  = package / "python/custom/examples/roi_geometry/tool.py";
+    const auto script  = package / "python/custom/examples/hello_function/tool.py";
     assert(std::filesystem::is_regular_file(script));
 
     AppController controller(1, installation.directory());
     require(QTest::qWaitFor([&] { return !controller.busy() && !controller.toolDefinitions().isEmpty(); }, 5000),
             "tool catalog did not become ready");
-    controller.addNode(QStringLiteral("RoiGeometry"), 0, 0);
+    controller.addNode(QStringLiteral("HelloFunction"), 0, 0);
     require(QTest::qWaitFor([&] { return !controller.busy() && controller.nodes().size() == 1; }, 5000),
             "available Python tool was not added before removal");
     const auto nodeId = controller.nodes().first().toMap().value("id").toString();
@@ -134,14 +134,14 @@ try
     require(QTest::qWaitFor(
                 [&]
                 {
-                    const auto current = findDefinition(controller.toolDefinitions(), QStringLiteral("RoiGeometry"));
+                    const auto current = findDefinition(controller.toolDefinitions(), QStringLiteral("HelloFunction"));
                     return !controller.busy() && !current.isEmpty() && current.value("available").toBool() == false;
                 },
                 5000),
             "missing-script Python declaration was not retained as unavailable");
-    const auto roi = findDefinition(controller.toolDefinitions(), QStringLiteral("RoiGeometry"));
+    const auto roi = findDefinition(controller.toolDefinitions(), QStringLiteral("HelloFunction"));
     require(roi.value("available").toBool() == false, "missing-script Python tool was reported available");
-    const auto index = findToolIndex(controller.toolModel(), QStringLiteral("RoiGeometry"));
+    const auto index = findToolIndex(controller.toolModel(), QStringLiteral("HelloFunction"));
     require(index.isValid(), "missing-script Python declaration disappeared from the tool tree");
     require(controller.toolModel()->data(index, ToolTreeModel::AvailableRole).toBool() == false,
             "tool tree did not mark the missing-script Python tool unavailable");
@@ -165,7 +165,7 @@ try
     require(QTest::qWaitFor([&] { return !controller.busy(); }, 5000),
             "running missing tool did not finish");
     require(outputModel->capture(kStatusCodePort)
-                && std::get<std::int64_t>(outputModel->capture(kStatusCodePort)->value) != 0
+                && std::get<std::int32_t>(outputModel->capture(kStatusCodePort)->value) != 0
                 && outputModel->get(1).value("preview").toString().contains(QStringLiteral("Python 脚本缺失")),
             "running missing tool did not populate status code and message in OutputModel");
 
@@ -173,7 +173,7 @@ try
     require(QTest::qWaitFor([&] { return !controller.busy() && controller.nodes().size() == 2; }, 5000),
             "clipboard node was not pasted into the flow");
 
-    controller.addNode(QStringLiteral("RoiGeometry"), 0, 0);
+    controller.addNode(QStringLiteral("HelloFunction"), 0, 0);
     require(QTest::qWaitFor([&] { return !controller.busy() && controller.nodes().size() == 3; }, 5000),
             ("unavailable tool was not added to the flow: " + controller.diagnostic().toStdString()).c_str());
 
@@ -181,7 +181,7 @@ try
     require(QTest::qWaitFor([&] { return !controller.busy() && controller.nodes().size() == 4; }, 5000),
             ("available tool was not added: " + controller.diagnostic().toStdString()).c_str());
 
-    controller.filterTools(QStringLiteral("ROI几何"));
+    controller.filterTools(QStringLiteral("函数示例"));
     QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
     QQmlEngine engine;
     quickui::QuiColor::getInstance()->setThemeMode(quickui::QuiColor::Light);
@@ -218,13 +218,13 @@ try
         QCoreApplication::processEvents();
         QTest::qWait(50);
     }
-    require(QTest::qWaitFor([&] { return delegateWithTool(tree, QStringLiteral("RoiGeometry")) != nullptr; }, 3000),
+    require(QTest::qWaitFor([&] { return delegateWithTool(tree, QStringLiteral("HelloFunction")) != nullptr; }, 3000),
             "unavailable tool delegate was not laid out");
-    auto *delegate = delegateWithTool(tree, QStringLiteral("RoiGeometry"));
+    auto *delegate = delegateWithTool(tree, QStringLiteral("HelloFunction"));
     require(library->property("selectedTool").toString().isEmpty(), "tool was selected before click");
     clickItem(window, delegate);
     QCoreApplication::processEvents();
-    require(library->property("selectedTool").toString() == QStringLiteral("RoiGeometry"),
+    require(library->property("selectedTool").toString() == QStringLiteral("HelloFunction"),
             "tool was not chosen by click");
 
     const auto savedPath = std::filesystem::path(installation.directory().toStdWString()) / "unavailable.vrtapp";
@@ -232,7 +232,7 @@ try
     controller.requestOpen(QString::fromStdWString(savedPath.wstring()));
     require(QTest::qWaitFor([&] { return !controller.busy() && controller.nodes().size() == 4; }, 5000),
             "project with unavailable tool was not reopened");
-    const auto reopenedRoi = findDefinition(controller.toolDefinitions(), QStringLiteral("RoiGeometry"));
+    const auto reopenedRoi = findDefinition(controller.toolDefinitions(), QStringLiteral("HelloFunction"));
     require(!reopenedRoi.isEmpty() && reopenedRoi.value("available").toBool() == false,
             "reopened unavailable tool lost its diagnostic state");
     std::cout << "Unavailable Python declarations stay diagnostic-only; available tools remain addable\n";

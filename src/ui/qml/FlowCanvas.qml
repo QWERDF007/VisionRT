@@ -162,7 +162,7 @@ FocusScope {
         zoom = next;
     }
     function beginNode(mouse, item) {
-        if (!app.workspaceEnabled)
+        if (app.closing)
             return;
         root.hideHover();
         root.selectedWire = "";
@@ -433,7 +433,7 @@ FocusScope {
                 anchors.fill: parent
                 acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                 preventStealing: true
-                enabled: app.workspaceEnabled
+                enabled: !app.closing
                 onPressed: function (mouse) {
                     surface.forceActiveFocus();
                     root.hideHover();
@@ -464,7 +464,7 @@ FocusScope {
                         root.selection = ids;
                         if (ids.length)
                             app.selectNode(ids[ids.length - 1]);
-                    } else if (mouse.button === Qt.RightButton && !root.moved) {
+                    } else if (app.workspaceEnabled && mouse.button === Qt.RightButton && !root.moved) {
                         root.contextPoint = Qt.point(mouse.x, mouse.y);
                         blankMenu.popup();
                     }
@@ -477,7 +477,7 @@ FocusScope {
             }
             WheelHandler {
                 target: null
-                enabled: app.workspaceEnabled
+                enabled: !app.closing
                 onWheel: function (event) {
                     root.zoomAt(Math.pow(1.0015, event.angleDelta.y), event.x, event.y);
                     event.accepted = true;

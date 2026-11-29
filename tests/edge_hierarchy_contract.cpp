@@ -47,7 +47,7 @@ ToolDefinition makeTool(std::string id)
     tool.nameZh = "测试工具";
     tool.kind        = ToolKind::Cpp;
     tool.inputs      = {
-        {1, "输入", {Type::Int}, std::int64_t{0}}
+        {1, "输入", {Type::Int}, std::int32_t{0}}
     };
     tool.outputs = {
         {2, "输出", {Type::Int}}

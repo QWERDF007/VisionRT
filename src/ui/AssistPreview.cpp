@@ -35,8 +35,7 @@ AssistPreview::~AssistPreview()
     shutdown();
 }
 
-void AssistPreview::configure(std::shared_ptr<const ToolRegistry> registry, ToolDefinition helper,
-                              AssistOutputs outputs)
+void AssistPreview::configure(std::shared_ptr<const ToolRegistry> registry, ToolDefinition helper)
 {
     Q_ASSERT(QThread::currentThread() == thread());
     normalizeToolDefinition(helper);
@@ -44,7 +43,7 @@ void AssistPreview::configure(std::shared_ptr<const ToolRegistry> registry, Tool
     hoverRequest_.reset();
     pending_.reset();
     ++epoch_;
-    session_ = std::make_shared<Session>(Session{std::move(registry), std::move(helper), outputs});
+    session_ = std::make_shared<Session>(Session{std::move(registry), std::move(helper)});
     notifyBusy();
 }
 
@@ -62,7 +61,7 @@ bool AssistPreview::request(AssistRequest value, std::shared_ptr<const ToolRegis
 {
     if (inFlightLearn_ || (pending_ && pending_->learn))
         return false;
-    configure(std::move(registry), std::move(tool), {});
+    configure(std::move(registry), std::move(tool));
     return request(std::move(value));
 }
 
@@ -277,7 +276,7 @@ AssistOutcome AssistPreview::execute(const std::shared_ptr<const Session> &sessi
             instance_ = session.registry->create(session.helper);
             if (!instance_)
                 throw ContractError("辅助工具实例不可用：" + session.helper.nameEn);
-            const auto status = request.training ? ToolStatus{} : instance_->initialize({});
+            const auto status = (request.training || request.easyTouch) ? ToolStatus{} : instance_->initialize({});
             if (!status)
             {
                 outcome.status  = status;
@@ -287,55 +286,44 @@ AssistOutcome AssistPreview::execute(const std::shared_ptr<const Session> &sessi
             }
             instanceSession_ = sessionPtr;
         }
-        auto declarations = session.helper.inputs;
-        if (request.training)
+        if (request.easyTouch)
         {
-            declarations = session.helper.trainParams;
-        }
-        const auto inputs = normalizeInputs(declarations, request.inputs);
-        validateToolValues(declarations, inputs);
-
-        phase = Phase::Execute;
-        auto result = request.training ? instance_->train(inputs) : instance_->execute(inputs);
-        // The helper is a tool like any other: its status is published into the same two ports the
-        // node runtime uses, so the preview shows what a real run would.
-        outcome.status = validateToolExecution(session.helper.outputs, result.outputs, result.detail,
-            request.training ? ProducedBy::Train : ProducedBy::Execute);
-
-        outcome.outputs = std::move(result.outputs);
-        if (!outcome.status)
-        {
-            outcome.quality = helperMessage(outcome.status.message);
-            return outcome;
-        }
-        if (const auto message = session.outputs.message; message != 0)
-        {
-            const auto found = outcome.outputs.find(message);
-            if (found != outcome.outputs.end())
-                if (const auto *text = std::get_if<std::string>(&found->second))
-                    outcome.quality = helperMessage(*text);
-        }
-        if (const auto valid = outcome.outputs.find(session.outputs.valid); valid != outcome.outputs.end())
-            if (const auto *flag = std::get_if<bool>(&valid->second))
-                outcome.valid = *flag;
-        if (outcome.valid)
-        {
-            // Output identities belong to the host integration; trainers need no preview roles.
-            const auto readRois = [&](PortId port, ROI &target)
+            phase = Phase::Execute;
+            auto result     = instance_->easyTouch(*request.easyTouch);
+            outcome.valid   = result.valid;
+            outcome.quality = helperMessage(result.message);
+            if (outcome.valid)
             {
-                if (port == 0)
-                    return true;
-                const auto  found = outcome.outputs.find(port);
-                const auto *groups
-                    = found == outcome.outputs.end() ? nullptr : shapeRegions(found->second);
-                if (!groups || (*groups).empty())
-                    return false;
-                target = (*groups);
-                return true;
-            };
-            if (!readRois(session.outputs.preview, outcome.preview)
-                || !readRois(session.outputs.proposal, outcome.proposal))
-                outcome.valid = false;
+                if (result.preview.empty() || result.candidate.empty())
+                {
+                    outcome.valid = false;
+                }
+                else
+                {
+                    outcome.preview     = ROI{std::move(result.preview)};
+                    outcome.proposal    = ROI{std::move(result.candidate)};
+                    outcome.suggestions = std::move(result.suggestions);
+                }
+            }
+            outcome.status = ToolStatus{};
+        }
+        else
+        {
+            auto declarations = request.training ? session.helper.trainParams : session.helper.inputs;
+            const auto inputs = normalizeInputs(declarations, request.inputs);
+            validateToolValues(declarations, inputs);
+
+            phase = Phase::Execute;
+            auto result = request.training ? instance_->train(inputs) : instance_->execute(inputs);
+            outcome.status = validateToolExecution(session.helper.outputs, result.outputs, result.detail,
+                                                   request.training);
+            outcome.outputs = std::move(result.outputs);
+            if (!outcome.status)
+            {
+                outcome.quality = helperMessage(outcome.status.message);
+                return outcome;
+            }
+            outcome.valid = true;
         }
     }
     catch (const RegistryError &error)

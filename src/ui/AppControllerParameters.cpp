@@ -37,10 +37,19 @@ bool AppController::Impl::applyParameter(PortId id, bool initialization, PortVal
             value = std::move(normalized.value);
         }
     }
-    else if (signature->second.type == Type::Float && !isMissing(value) && !std::isfinite(std::get<double>(value)))
+    else if (signature->second.type == Type::Double && !isMissing(value) && !std::isfinite(std::get<double>(value)))
         throw ContractError("数值参数必须为有限值");
-    const bool changed = editor.setLiteral(flow.toStdString(), node->id, id, std::move(value),
-                                           initialization ? PortStage::Init : PortStage::Inputs);
+    const auto stage = initialization ? PortStage::Init : PortStage::Inputs;
+    const bool endedRoi = roiSession.active() && roiSession.node() == node->id
+                       && roiSession.parameterStage() == stage && roiSession.input() == id;
+    if (endedRoi)
+        finishRoi();
+    const bool changed = editor.setLiteral(flow.toStdString(), node->id, id, std::move(value), stage);
+    if (!changed && endedRoi)
+    {
+        refreshParameterModel();
+        updateResults();
+    }
     return changed;
 }
 
@@ -112,23 +121,23 @@ bool AppController::stepIntegerParameter(int port, bool initialization, int dire
             const auto value = ValueJson::parse(literal, *type);
             if (isMissing(value))
                 throw ContractError("步进前请输入有效整数");
-            std::int64_t current     = std::get<std::int64_t>(value);
-            std::int64_t step        = 1;
+            std::int32_t current     = std::get<std::int32_t>(value);
+            std::int32_t step        = 1;
             if (declaration)
             {
-                current = std::get<std::int64_t>(normalizeInput(*declaration, value).value);
+                current = std::get<std::int32_t>(normalizeInput(*declaration, value).value);
                 if (declaration->step)
                 {
-                    const auto *declared = std::get_if<std::int64_t>(&*declaration->step);
+                    const auto *declared = std::get_if<std::int32_t>(&*declaration->step);
                     if (!declared || *declared <= 0)
                         throw ContractError("整数步长必须为正数：" + impl_->parameterLabel(id, initialization));
                     step = *declared;
                 }
             }
-            if ((direction > 0 && current > std::numeric_limits<std::int64_t>::max() - step)
-                || (direction < 0 && current < std::numeric_limits<std::int64_t>::min() + step))
-                throw ContractError("参数步进超出 int64 范围：" + impl_->parameterLabel(id, initialization));
-            const std::int64_t target = current + direction * step;
+            if ((direction > 0 && current > std::numeric_limits<std::int32_t>::max() - step)
+                || (direction < 0 && current < std::numeric_limits<std::int32_t>::min() + step))
+                throw ContractError("参数步进超出 int32 范围：" + impl_->parameterLabel(id, initialization));
+            const std::int32_t target = current + direction * step;
             // The stepped value is clamped by the same declaration rule instead of being rejected.
             if (training)
             {

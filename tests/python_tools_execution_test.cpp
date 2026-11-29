@@ -45,7 +45,7 @@ int main(int argc, char **argv)
     "file": "tool.py",
     "symbol": "execute"
   },
-  "schema_version": 4
+  "schema_version": 5
 })";
                 }
                 {
@@ -76,7 +76,7 @@ int main(int argc, char **argv)
       "type": "string"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })";
                     const auto code = std::filesystem::path(external.path().toStdWString()) / "code";
                     std::filesystem::create_directories(code / "trainingprobe");
@@ -104,6 +104,86 @@ def execute(inputs):
     }
 )";
                 }
+                if (argc == 2)
+                {
+                    const auto code = std::filesystem::path(external.path().toStdWString()) / "code";
+                    auto writeFixture = [&](const char *file, const char *pkg, const char *json, const char *py)
+                    {
+                        std::ofstream dj(externalDeclarations / file);
+                        dj << json;
+                        std::filesystem::create_directories(code / pkg);
+                        std::ofstream sp(code / pkg / "tool.py");
+                        sp << py;
+                    };
+                    writeFixture("exec_mean.json", "exec_mean", R"({
+  "name_en": "test.exec.mean", "name_zh": "均值", "version": "1",
+  "implementation": {"kind": "python_function", "package": "exec_mean", "file": "tool.py", "symbol": "execute"},
+  "inputs": [{"id": 1, "name_zh": "图像", "type": "image"}],
+  "outputs": [{"id": 2, "name_zh": "均值", "type": "double[]"}],
+  "schema_version": 5
+})", R"(
+def execute(inputs):
+    images = inputs[1]
+    if not images:
+        return {"outputs": {0: 0, 1: "", 2: []}, "detail": ""}
+    if images[0] is None:
+        return {"outputs": {0: 1001, 1: "missing"}, "detail": ""}
+    return {"outputs": {0: 0, 1: "", 2: [float(im.mean()) for im in images]}, "detail": ""}
+)");
+                    writeFixture("exec_sizes.json", "exec_sizes", R"({
+  "name_en": "test.exec.sizes", "name_zh": "尺寸", "version": "1",
+  "implementation": {"kind": "python_function", "package": "exec_sizes", "file": "tool.py", "symbol": "execute"},
+  "inputs": [{"id": 1, "name_zh": "图像", "type": "image"}],
+  "outputs": [{"id": 2, "name_zh": "尺寸", "type": "int[][]"}],
+  "schema_version": 5
+})", R"(
+def execute(inputs):
+    return {"outputs": {0: 0, 1: "", 2: [[int(im.shape[0]), int(im.shape[1])] for im in inputs[1]]}, "detail": ""}
+)");
+                    writeFixture("exec_roi.json", "exec_roi", R"({
+  "name_en": "test.exec.roi", "name_zh": "ROI", "version": "1",
+  "implementation": {"kind": "python_function", "package": "exec_roi", "file": "tool.py", "symbol": "execute"},
+  "inputs": [{"id": 1, "name_zh": "图像", "type": "image"}],
+  "outputs": [{"id": 2, "name_zh": "区域", "type": "rectangle"}],
+  "schema_version": 5
+})", R"(
+def execute(inputs):
+    return {"outputs": {0: 0, 1: "", 2: [[[0.0, 0.0, float(im.shape[1]), float(im.shape[0]), 0.0]] for im in inputs[1]]}, "detail": ""}
+)");
+                    writeFixture("exec_add.json", "exec_add", R"({
+  "name_en": "test.exec.add", "name_zh": "加一", "version": "1",
+  "implementation": {"kind": "python_function", "package": "exec_add", "file": "tool.py", "symbol": "execute"},
+  "inputs": [{"id": 1, "name_zh": "图像", "type": "image"}, {"id": 2, "name_zh": "模式", "type": "string", "default": "copy"}],
+  "outputs": [{"id": 2, "name_zh": "图像", "type": "image"}],
+  "schema_version": 5
+})", R"(
+def execute(inputs):
+    mode = inputs[2]
+    if mode not in ("copy", "inplace"):
+        return {"outputs": {0: 1003, 1: "invalid mode"}, "detail": ""}
+    if mode == "inplace":
+        for im in inputs[1]:
+            im += 1
+        return {"outputs": {0: 0, 1: "", 2: inputs[1]}, "detail": ""}
+    return {"outputs": {0: 0, 1: "", 2: [im.copy() + 1 for im in inputs[1]]}, "detail": ""}
+)");
+                    writeFixture("exec_counter.json", "exec_counter", R"({
+  "name_en": "test.exec.counter", "name_zh": "计数", "version": "1",
+  "implementation": {"kind": "python_class", "package": "exec_counter", "file": "tool.py", "symbol": "Counter"},
+  "outputs": [{"id": 2, "name_zh": "计数", "type": "int"}],
+  "schema_version": 5
+})", R"(
+class Counter:
+    def initialize(self, params):
+        self.count = 0
+        return {"code": 0, "message": "", "detail": ""}
+    def execute(self, inputs):
+        self.count += 1
+        return {"outputs": {0: 0, 1: "", 2: self.count}, "detail": ""}
+    def release(self):
+        return {"code": 0, "message": "", "detail": ""}
+)");
+                }
                 const auto overridden = readToolsPackage(
                     root, ToolRoots{externalDeclarations,
                                     std::filesystem::path(external.path().toStdWString()) / "code"});
@@ -114,11 +194,9 @@ def execute(inputs):
                     if (tool.definition.kind == ToolKind::PythonFunction
                         || tool.definition.kind == ToolKind::PythonClass)
                         registry.addDefinition(tool.definition);
-                const auto trainerDefinition
-                    = std::find_if(overridden.tools.begin(), overridden.tools.end(),
-                                   [](const auto &tool) { return tool.definition.nameEn == "test.training.view"; });
-                assert(trainerDefinition != overridden.tools.end());
-                registry.addDefinition(trainerDefinition->definition);
+                for (const auto &tool : overridden.tools)
+                    if (tool.definition.nameEn.starts_with("test.training.") || tool.definition.nameEn.starts_with("test.exec."))
+                        registry.addDefinition(tool.definition);
                 for (const auto &loaded : runtime.refresh(registry.definitions()))
                 {
                     assert(loaded.status);
@@ -131,20 +209,31 @@ def execute(inputs):
                     auto instance = registry.create("test.add");
                     assert(instance->initialize({}).code == 0);
                     const auto result = instance->execute({});
-                    assert(testview::status(result).code == 0 && std::get<std::int64_t>(result.outputs.at(2)) == 42);
+                    assert(testview::status(result).code == 0 && std::get<std::int32_t>(result.outputs.at(2)) == 42);
                     assert(instance->release().code == 0);
                     std::cout << "Pure Python ZIP result: 42\n";
                     return;
                 }
-                assert(registry.definitions().size() == 8);
-                assert(registry.find("ImageMean") && registry.find("CallCounter")
-                       && registry.find("RoiGeometry") && registry.find("AddOneToImage")
-                       && registry.find("ImageSizes")
+                assert(registry.definitions().size() == 10);
+                assert(registry.find("HelloFunction") && registry.find("HelloClass")
                        && registry.find("EvaluateExpression") && registry.find("ConditionalBranch"));
+                {
+                    auto helloFn = registry.create("HelloFunction");
+                    assert(helloFn->initialize({}).code == 0);
+                    const auto fnRes = helloFn->execute({{1, std::string("VisionRT")}});
+                    assert(testview::status(fnRes).code == 0 && std::get<std::string>(fnRes.outputs.at(2)) == "Hello, VisionRT!");
+                    assert(helloFn->release().code == 0);
+
+                    auto helloCls = registry.create("HelloClass");
+                    assert(helloCls->initialize({{1, std::string("Hi")}}).code == 0);
+                    const auto clsRes = helloCls->execute({{1, std::string("VisionRT")}});
+                    assert(testview::status(clsRes).code == 0 && std::get<std::string>(clsRes.outputs.at(2)) == "Hi, VisionRT!");
+                    assert(helloCls->release().code == 0);
+                }
                 const auto images = DataRef<Image>(Image{cv::Mat(4, 6, CV_16UC1, cv::Scalar(8))(cv::Rect(1, 1, 3, 2)),
                                                          cv::Mat(4, 5, CV_8UC3, cv::Scalar(2, 2, 2))});
                 {
-                    auto mean = registry.create("ImageMean");
+                    auto mean = registry.create("test.exec.mean");
                     assert(mean->initialize({}).code == 0);
                     const auto result = mean->execute({
                         {1, images}
@@ -153,14 +242,8 @@ def execute(inputs):
                     assert((nestedOf<NestedVector<double, 1>>(std::get<Array>(result.outputs.at(2)))
                             == NestedVector<double, 1>{8.0, 2.0}));
                     // A wrong input type never reaches the Python function; the bridge reports it.
-                    const auto wrongInput = testview::executionFailure(*mean, {{1, std::int64_t{7}}});
+                    const auto wrongInput = testview::executionFailure(*mean, {{1, std::int32_t{7}}});
                     assert(!wrongInput.empty());
-                    const auto missing = mean->execute({
-                        {1, Missing{}}
-                    });
-                    // A declared port with no value is a business failure; the tool omits the value it
-                    // never produced, and a host accepting this answer reports the omission.
-                    assert(testview::status(missing).code == 1001 && !missing.outputs.contains(2));
                     const auto empty = mean->execute({
                         {1, DataRef<Image>(Image{})}
                     });
@@ -169,13 +252,13 @@ def execute(inputs):
                     assert(mean->release().code == 0);
                 }
                 {
-                    auto       function = registry.create("ImageSizes");
+                    auto       function = registry.create("test.exec.sizes");
                     const auto result   = function->execute({
                         {1, images}
                     });
                     assert(testview::status(result).code == 0);
-                    assert((nestedOf<NestedVector<std::int64_t, 2>>(std::get<Array>(result.outputs.at(2)))
-                            == NestedVector<std::int64_t, 2>{
+                    assert((nestedOf<NestedVector<std::int32_t, 2>>(std::get<Array>(result.outputs.at(2)))
+                            == NestedVector<std::int32_t, 2>{
                                 {2, 3},
                                 {4, 5}
                     }));
@@ -192,9 +275,9 @@ def execute(inputs):
                     node.toolNameSnapshot = declaration->nameZh;
                     node.expression       = ExpressionConfig{};
                     node.expression->variables.push_back(
-                        {2, "数值", "values", {Type::Array, DType::Float64, 1}, false});
+                        {2, "数值", "values", {Type::Array, DType::Double, 1}, false});
                     node.expression->program.push_back(
-                        {3, "平均", "average", "mean(values)", {Type::Float}, true});
+                        {3, "平均", "average", "mean(values)", {Type::Double}, true});
                     node.expression->nextPortId = 4;
                     auto expression = registry.create(nodeContract(node, *declaration), {});
                     assert(expression->initialize(nodeParameters(node, *declaration)).code == 0);
@@ -214,7 +297,7 @@ def execute(inputs):
                     node.toolNameSnapshot = declaration->nameZh;
                     node.expression       = ExpressionConfig{};
                     node.expression->variables.push_back(
-                        {2, "数值", "values", {Type::Array, DType::Float64, 1}, false});
+                        {2, "数值", "values", {Type::Array, DType::Double, 1}, false});
                     node.expression->program.push_back(
                         {3, "成立", "ok", "mean(values) > 2", {Type::Bool}, false});
                     node.expression->nextPortId = 4;
@@ -229,7 +312,7 @@ def execute(inputs):
                     assert(branch->release().code == 0);
                 }
                 {
-                    auto roi = registry.create("RoiGeometry");
+                    auto roi = registry.create("test.exec.roi");
                     assert(roi->initialize({}).code == 0);
                     const auto result = roi->execute({
                         {1, images}
@@ -246,7 +329,7 @@ def execute(inputs):
                     assert(roi->release().code == 0);
                 }
                 {
-                    auto add = registry.create("AddOneToImage");
+                    auto add = registry.create("test.exec.add");
                     assert(add->initialize({}).code == 0);
                     auto copyInput = DataRef<Image>(Image{cv::Mat(2, 3, CV_8UC1, cv::Scalar(10)),
                                                           cv::Mat(2, 3, CV_8UC3, cv::Scalar(20, 20, 20))});
@@ -281,12 +364,12 @@ def execute(inputs):
                     assert(add->release().code == 0);
                 }
                 {
-                    auto first  = registry.create("CallCounter");
-                    auto second = registry.create("CallCounter");
+                    auto first  = registry.create("test.exec.counter");
+                    auto second = registry.create("test.exec.counter");
                     assert(first->initialize({}).code == 0 && second->initialize({}).code == 0);
-                    assert(std::get<std::int64_t>(first->execute({}).outputs.at(2)) == 1);
-                    assert(std::get<std::int64_t>(first->execute({}).outputs.at(2)) == 2);
-                    assert(std::get<std::int64_t>(second->execute({}).outputs.at(2)) == 1);
+                    assert(std::get<std::int32_t>(first->execute({}).outputs.at(2)) == 1);
+                    assert(std::get<std::int32_t>(first->execute({}).outputs.at(2)) == 2);
+                    assert(std::get<std::int32_t>(second->execute({}).outputs.at(2)) == 1);
                     assert(first->release().code == 0 && second->release().code == 0);
                 }
                 {

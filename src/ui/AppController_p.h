@@ -233,21 +233,18 @@ struct AppController::Impl : PresentationHost
     // cursor and owns the proposal transaction.
     std::unique_ptr<AssistPreview> assist;
     std::string                    assistToolId;
-    AssistOutputs                  assistRoles;
     bool                           assistEnabled    = false;
     bool                           easyTouchEnabled = UiPreferences::easyTouchEnabled();
     QString                        assistDisabledReason;
     ROI                            assistPreviewRois;
     std::optional<AssistContext>   assistPreviewContext;
-    struct PendingTrainingArtifact
+    struct PendingTrainingModel
     {
-        PortId                targetPort = 0;
-        PortId                sourcePort = 0;
         std::filesystem::path absolutePath;
         std::string           storedPath;
     };
-    std::optional<AssistContext>                     pendingTraining;
-    std::map<std::string, PendingTrainingArtifact>   pendingTrainingArtifacts;
+    std::optional<AssistContext>                      pendingTraining;
+    std::optional<PendingTrainingModel>               pendingTrainingModel;
     NodeId                                            parameterModelNode = 0;
     NodeId                                            trainingThumbNode  = 0;
     std::optional<PortId>                             trainingThumbDataset;
@@ -431,7 +428,6 @@ struct AppController::Impl : PresentationHost
     cv::Mat                        trainingAssistImage;
     bool                           trainingMode   = false;
     quint64                        trainingSerial = 0;
-    const TrainingSpec            *trainingSpec() const;
     // Binds the session to the selected node's training parameters.
     bool                           ensureTrainingSession();
     // Ends the training view and restores the ordinary processing presentation.
@@ -446,17 +442,22 @@ struct AppController::Impl : PresentationHost
     void                           applyTrainingAssist(const AssistOutcome &outcome);
     // Runs the declared trainer off the GUI thread. Validated results publish one complete revision
     // and one project transaction; rejected results leave the draft and running configuration intact.
-    bool                           requestTraining(const ToolDefinition &tool, const TrainingSpec &spec);
+    bool                           requestTraining(const ToolDefinition &tool);
     void                           completeTraining(const AssistOutcome &outcome);
-    bool publishTraining(const TrainingSpec &spec,
-                         const std::map<std::string, PendingTrainingArtifact> &artifacts,
-                         ToolResult &result);
+    bool                           publishTraining(const PendingTrainingModel &model, ToolResult &result);
     void                 flushRoiDraftRow();
     void                 stopRoiDraftSync();
     void                 finishRoi();
     void storageDiagnostics(const std::vector<ProjectStorageDiagnostic> &items);
 
     // Smart point selection.
+    struct EasyTouchTarget
+    {
+        const PortDefinition *port = nullptr;
+        PortStage             stage = PortStage::Inputs;
+        std::optional<PortId> imageSource;
+    };
+    std::optional<EasyTouchTarget> easyTouchTarget() const;
     void                         refreshAssist();
     void                         publishAssistState(bool enabled, const QString &reason);
     void                         clearAssistPreview();
@@ -468,6 +469,5 @@ struct AppController::Impl : PresentationHost
     bool                         assistContextCurrent(const AssistContext &context) const;
     std::optional<AssistRequest> assistRequest(bool learn, bool append, const QPointF &cursor, QString *reason) const;
     void                         applyAssistOutcome(const AssistOutcome &outcome);
-    const ParameterLocator      *parameterLocator() const;
 };
 } // namespace visionrt

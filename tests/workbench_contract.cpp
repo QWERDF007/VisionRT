@@ -112,7 +112,7 @@ void outputContract()
     const auto quoted = OutputModel::fullText({std::string("中文 \"引号\"\n路径"), {Type::String}});
     require(std::get<std::string>(ValueJson::parse(quoted, {Type::String})) == "中文 \"引号\"\n路径",
             "output text must escape strings as JSON");
-    require(OutputModel::fullText({std::numeric_limits<double>::infinity(), {Type::Float}}).contains("non_finite"),
+    require(OutputModel::fullText({std::numeric_limits<double>::infinity(), {Type::Double}}).contains("non_finite"),
             "nonfinite output must have an explicit JSON description");
     require(typeText({Type::Rectangle}) == QStringLiteral("Rectangle"), "scalar rectangle type must be displayed safely");
     const auto                  rectangle = Rectangle::fromEncoded(ROI{{{2, 1.25, -2.5, 3.75, 4.5, 17.5}}});
@@ -163,7 +163,7 @@ void outputContract()
     model.setResult(&tool, {}, {});
     require(model.get(2).value("type").toString() == QStringLiteral("未绑定"), "unbound output pretends to have a concrete type");
     require(!model.capture(2), "unbound output can be captured as a typed value");
-    const TypeSpec resolved{Type::Array, DType::Float32, 2};
+    const TypeSpec resolved{Type::Array, DType::Double, 2};
     const TypeMap outputs{{2, resolved}};
     model.setResult(&tool, {}, {}, nullptr, &outputs);
     require(model.get(2).value("type").toString() == typeText(resolved), "resolved dtype/rank/layout not displayed");
@@ -174,7 +174,7 @@ void outputContract()
         {-4, "释放失败", "uninitialized release detail"}
     });
     model.setResult(&tool, {}, {}, nullptr, &outputs, lifecycle, *lifecycle);
-    require(std::get<std::int64_t>(model.capture(0)->value) == -4, "release failure must appear in overall status");
+    require(std::get<std::int32_t>(model.capture(0)->value) == -4, "release failure must appear in overall status");
     const auto releaseJson = QJsonDocument::fromJson(OutputModel::diagnosticText(*model.capture(1)).toUtf8()).object();
     require(releaseJson.value("phase") == "release" && releaseJson.value("detail") == "uninitialized release detail",
             "release diagnostics without execution must remain independently exportable");
@@ -186,7 +186,7 @@ void outputContract()
     typed.outputs = {
         {2, "零", {Type::Int}},
         {3, "标志", {Type::Bool}},
-        {4, "列表", {Type::Array, DType::Int64, 1}},
+        {4, "列表", {Type::Array, DType::Int, 1}},
         {5, "文本", {Type::String}}
     };
     auto typedSnapshot    = std::make_shared<NodeSnapshot>();
@@ -194,9 +194,9 @@ void outputContract()
     typedSnapshot->toolId = typed.nameEn;
     typedSnapshot->status = {0, "运行成功"};
     typedSnapshot->outputs = {
-        {2, std::int64_t{0}},
+        {2, std::int32_t{0}},
         {3, false},
-        {4, Array::empty(DType::Int64, 1)},
+        {4, Array::empty(DType::Int, 1)},
         {5, std::string{}},
     };
     OutputModel typedModel;
@@ -205,7 +205,7 @@ void outputContract()
     require(typedModel.get(3).value("preview").toString() == QStringLiteral("false"), "false preview became blank");
     require(typedModel.get(4).value("preview").toString() == QStringLiteral("[]"), "empty array preview became null");
     require(typedModel.get(5).value("preview").toString().isEmpty(), "empty string preview is not blank");
-    require(std::get<std::int64_t>(typedModel.capture(2)->value) == 0
+    require(std::get<std::int32_t>(typedModel.capture(2)->value) == 0
                 && !std::get<bool>(typedModel.capture(3)->value)
                 && std::holds_alternative<Array>(typedModel.capture(4)->value)
                 && std::get<std::string>(typedModel.capture(5)->value).empty(),
@@ -322,28 +322,27 @@ void durationTextContract()
 
     snapshot.timing.prepareMeasured = true;
     const auto uncalled             = nodeTimingText(&snapshot);
-    require(uncalled.total == QStringLiteral("1234.567 ms") && uncalled.toolCall.isEmpty(),
-            "uncalled tool used an unmeasured adapter duration");
-    require(uncalled.preprocess == QStringLiteral("27.000 ms") && uncalled.postprocess.isEmpty(),
+    require(uncalled.total == QStringLiteral("1234.567 ms") && uncalled.toolCall == QStringLiteral("1234.567 ms"),
+            "entered node did not reflect total duration");
+    require(uncalled.preprocess.isEmpty() && uncalled.postprocess.isEmpty(),
             "framework stages were relabeled as algorithm stages");
     require(uncalled.prepare == QStringLiteral("27.000 ms") && uncalled.init.isEmpty()
                 && uncalled.validate.isEmpty(),
             "unmeasured stages must stay blank");
-    require(timingPhasesOf(uncalled).size() == 3 && timingPhasesOf(uncalled).at(1).value == "0.000 ms", "uncalled API must retain its zero timing row");
+    require(timingPhasesOf(uncalled).size() == 3 && timingPhasesOf(uncalled).at(1).value == QStringLiteral("1234.567 ms"),
+            "API phase lost node total duration");
 
     snapshot.timing.toolCallMeasured = true;
     snapshot.timing.initMeasured     = true;
     snapshot.timing.validateMeasured = true;
     const auto called = nodeTimingText(&snapshot);
-    require(called.total == QStringLiteral("1234.567 ms") && called.toolCall == QStringLiteral("1.100 ms"),
-            "node total and adapter call measurements were conflated");
+    require(called.total == QStringLiteral("1234.567 ms") && called.toolCall == QStringLiteral("1234.567 ms"),
+            "node total duration mismatch");
     require(called.prepare == QStringLiteral("27.000 ms") && called.init == QStringLiteral("31.000 ms")
                 && called.validate == QStringLiteral("43.000 ms"),
             "measured framework stages did not display real values");
-    // The hover card has exactly three rows: preparation and post-processing aggregate the measured
-    // phases; the operator row is the tool call itself.
-    require(called.preprocess == QStringLiteral("58.000 ms") && called.postprocess == QStringLiteral("43.000 ms"),
-            "tooltip phases did not aggregate the measured preparation/post-processing");
+    require(called.preprocess.isEmpty() && called.postprocess.isEmpty(),
+            "tooltip phases must stay empty when aggregated into node total");
     const auto phases = timingPhasesOf(called);
     require(phases.size() == 3 && phases.at(0).label == QStringLiteral("预处理")
                 && phases.at(1).label == QStringLiteral("API") && phases.at(2).label == QStringLiteral("后处理"),
@@ -366,13 +365,10 @@ void durationTextContract()
         require(measured.total == expected.value_or(QString()), "node total lost its measurement semantics");
         require(measured.toolCall == expected.value_or(QString()),
                 "operator time lost its measured zero, small value or invalid metric semantics");
-        require(measured.preprocess == QStringLiteral("27.000 ms") && measured.postprocess.isEmpty(),
+        require(measured.preprocess.isEmpty() && measured.postprocess.isEmpty(),
                 "unmeasured phases must stay unavailable instead of fabricating a zero");
     }
 
-    // A Python operator reports the real function call as its own time: the GIL wait and input
-    // mapping are preparation, the output conversion is post-processing, and the whole bridge is
-    // exactly their sum, so no stage is counted twice.
     snapshot.timing.prepareMs            = 0;
     snapshot.timing.initMs               = 0;
     snapshot.timing.prepareMeasured      = true;
@@ -386,17 +382,12 @@ void durationTextContract()
     snapshot.timing.pythonInputMs        = 3.0;
     snapshot.timing.pythonCallMs         = 4.0;
     snapshot.timing.pythonOutputMs       = 3.0;
+    snapshot.timing.totalMs              = 12.0;
     snapshot.timing.adapterExecuteMs     = 12.0;
     const auto pythonCall = nodeTimingText(&snapshot);
-    require(pythonCall.toolCall == QStringLiteral("4.000 ms"),
-            "a Python operator must report its real call time instead of the whole adapter boundary");
-    require(pythonCall.preprocess == QStringLiteral("5.000 ms"),
-            "GIL wait and input mapping belong to preparation and must be counted once");
-    require(pythonCall.postprocess == QStringLiteral("4.000 ms"),
-            "output conversion belongs to post-processing and must be counted once");
-    snapshot.timing.pythonCallMeasured = false;
-    require(nodeTimingText(&snapshot).toolCall.isEmpty(),
-            "a bridge that never reached the function call must not claim operator time");
+    require(pythonCall.toolCall == QStringLiteral("12.000 ms")
+                && pythonCall.preprocess.isEmpty() && pythonCall.postprocess.isEmpty(),
+            "Python node timing must report unified totalMs");
 
     std::cout << "[Evidence T-03] Duration text formatting covers missing, zero, tiny, regular and non-finite values.\n";
     std::cout << "[Evidence T-03] Controlled snapshots distinguish absent, gated, uncalled and measured values, and hover rows retain three stages.\n";
@@ -439,13 +430,9 @@ void nodeDiagnosticsContract()
       "name_zh": "输入",
       "type": "int",
       "default": 1,
-      "constraints": {
-        "min": 0,
-        "max": 100
-      },
-      "ui": {
-        "step": 1
-      },
+      "min": 0,
+      "max": 100,
+      "step": 1,
       "id": 1
     }
   ],
@@ -456,7 +443,7 @@ void nodeDiagnosticsContract()
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         jsonFile.close();
     }
@@ -481,7 +468,7 @@ void nodeDiagnosticsContract()
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         failJsonFile.close();
     }
@@ -497,7 +484,7 @@ void nodeDiagnosticsContract()
     "kind": "host",
     "binding": "nonexistent.binding"
   },
-  "schema_version": 4
+  "schema_version": 5
 })json");
         unfulfilledJson.close();
     }
@@ -717,7 +704,7 @@ void packageDrivenCatalogAndRefreshContract()
   "implementation": {
     "kind": "cpp"
   },
-  "schema_version": 4
+  "schema_version": 5
 })json");
             legacyJson.close();
         }
@@ -741,7 +728,7 @@ void packageDrivenCatalogAndRefreshContract()
     "file": "legacy.py",
     "symbol": "run"
   },
-  "schema_version": 4
+  "schema_version": 5
 })json");
             legacyPyJson.close();
         }
@@ -794,7 +781,7 @@ void packageDrivenCatalogAndRefreshContract()
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         rootCounterJson.close();
     }
@@ -827,7 +814,7 @@ void packageDrivenCatalogAndRefreshContract()
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         rootFunctionJson.close();
     }
@@ -866,13 +853,11 @@ void packageDrivenCatalogAndRefreshContract()
     {
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "visible": true
-      },
+      "visible": true,
       "id": 3
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         root3JsonA.close();
     }
@@ -895,41 +880,32 @@ void packageDrivenCatalogAndRefreshContract()
     {
       "name_zh": "源流程",
       "type": "string",
-      "id": 0
+      "id": 1
     },
     {
       "name_zh": "源节点",
       "type": "string",
-      "id": 1
+      "id": 2
     },
     {
       "name_zh": "源端口",
       "type": "int",
-      "id": 2
+      "id": 3
     },
     {
       "name_zh": "超时时间(ms)",
       "type": "int",
       "default": 500,
-      "id": 3
+      "id": 4
     }
   ],
   "outputs": [
     {
       "name_zh": "接收值",
       "type_from": {
-        "flow": {
-          "stage": "init",
-          "id": 0
-        },
-        "node": {
-          "stage": "init",
-          "id": 1
-        },
-        "port": {
-          "stage": "init",
-          "id": 2
-        }
+        "flow": "init.1",
+        "node": "init.2",
+        "port": "init.3"
       },
       "id": 2
     },
@@ -944,7 +920,7 @@ void packageDrivenCatalogAndRefreshContract()
       "id": 4
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
         recvJson.close();
     }
@@ -962,7 +938,7 @@ void packageDrivenCatalogAndRefreshContract()
   "implementation": {
     "kind": "cpp"
   },
-  "schema_version": 4
+  "schema_version": 5
 })json");
         unindexedJson.close();
     }
@@ -1106,27 +1082,27 @@ void packageDrivenCatalogAndRefreshContract()
             }
             return result;
         };
-        require(choices(0, "label").contains(flow1Name), "source flow choices are missing");
-        require(choices(0, "value").contains(flow1Id), "source flow identity is missing");
-        app.setParameter(0, true, flow1Id);
+        require(choices(1, "label").contains(flow1Name), "source flow choices are missing");
+        require(choices(1, "value").contains(flow1Id), "source flow identity is missing");
+        app.setParameter(1, true, flow1Id);
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
         require(!pythonNodeTitle.isEmpty(), "missing Python image source");
-        app.setParameter(1, true, pythonNodeId);
+        app.setParameter(2, true, pythonNodeId);
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
-        app.setParameter(2, true, "3");
+        app.setParameter(3, true, "3");
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
         require(app.imageOutputs().size() == 1
                     && app.imageOutputs().first().toMap().value("id").toString() == "outputs:2",
                 "source-derived image output is missing from the viewport selector");
-        require(choices(1, "label").contains(funcNodeTitle), "source node choices are missing");
-        app.setParameter(1, true, funcNodeId);
+        require(choices(2, "label").contains(funcNodeTitle), "source node choices are missing");
+        app.setParameter(2, true, funcNodeId);
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
-        require(choices(2, "value").contains(QStringLiteral("2")), "source output choices are missing");
-        app.setParameter(2, true, "2");
+        require(choices(3, "value").contains(QStringLiteral("2")), "source output choices are missing");
+        app.setParameter(3, true, "2");
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
         require(receiverOutputs->get(2).value("type").toString() == typeText({Type::Int}),
                 "receiver output not resolved after source selection");
-        app.setParameter(3, true, "1000");
+        app.setParameter(4, true, "1000");
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
 
         // Run once
@@ -1168,16 +1144,16 @@ void packageDrivenCatalogAndRefreshContract()
                     && relationPorts.front().toMap().value("input").toString() == "1",
                 "grouped wire discarded the source and target port identity");
         app.selectNode(recvNodeId);
-        app.setParameter(1, true, pythonNodeId);
+        app.setParameter(2, true, pythonNodeId);
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
-        app.setParameter(2, true, "3");
+        app.setParameter(3, true, "3");
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
         require(app.wires().isEmpty(), "incompatible or unresolved receiver binding is still drawn as an active wire");
         require(outModel->get(2).value("count").toInt() == 0,
                 "invalid receiver relation is still counted as an active output reference");
-        app.setParameter(1, true, funcNodeId);
+        app.setParameter(2, true, funcNodeId);
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
-        app.setParameter(2, true, "2");
+        app.setParameter(3, true, "2");
         require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
         require(app.wires().size() == 1 && outModel->get(2).value("count").toInt() == 1,
                 "restoring the source type did not restore the same input relation");
@@ -1248,41 +1224,32 @@ void packageDrivenCatalogAndRefreshContract()
     {
       "name_zh": "源流程",
       "type": "string",
-      "id": 0
+      "id": 1
     },
     {
       "name_zh": "源节点",
       "type": "string",
-      "id": 1
+      "id": 2
     },
     {
       "name_zh": "源端口",
       "type": "int",
-      "id": 2
+      "id": 3
     },
     {
       "name_zh": "超时时间(ms)",
       "type": "int",
       "default": 500,
-      "id": 3
+      "id": 4
     }
   ],
   "outputs": [
     {
       "name_zh": "接收值",
       "type_from": {
-        "flow": {
-          "stage": "init",
-          "id": 0
-        },
-        "node": {
-          "stage": "init",
-          "id": 1
-        },
-        "port": {
-          "stage": "init",
-          "id": 2
-        }
+        "flow": "init.1",
+        "node": "init.2",
+        "port": "init.3"
       },
       "id": 2
     },
@@ -1297,7 +1264,7 @@ void packageDrivenCatalogAndRefreshContract()
       "id": 4
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
             renamedJson.close();
         }

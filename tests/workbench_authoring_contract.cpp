@@ -34,19 +34,19 @@ void require(bool condition, const std::string &message)
 }
 
 // ReadImage: 图像路径 1, 图像数量 5.
-// ProbeMeasure: 图像 21, 测量区域 34, 半搜索宽度 47, 边缘极性 12, 标签 init 0.
+// ProbeMeasure: 图像 1, 测量区域 2 (easy_touch), 半搜索宽度 3, 边缘极性 4, 标签 init 1.
 constexpr PortId kPathInput    = 1;
 constexpr PortId kCountInput   = 5;
-constexpr PortId kImageInput   = 21;
-constexpr PortId kRoiInput     = 34;
-constexpr PortId kWidthInput   = 47;
-constexpr PortId kPolarInput   = 12;
-constexpr PortId kTagParam     = 0;
+constexpr PortId kImageInput   = 1;
+constexpr PortId kRoiInput     = 2;
+constexpr PortId kWidthInput   = 3;
+constexpr PortId kPolarInput   = 4;
+constexpr PortId kTagParam     = 1;
 constexpr PortId kImagesOutput = 2;
-constexpr PortId kRoiOutput    = 36;
+constexpr PortId kRoiOutput    = 3;
 
 const char *kMeasureDeclaration = R"json({
-  "schema_version": 4,
+  "schema_version": 5,
   "name_en": "ProbeMeasure",
   "name_zh": "探针测量",
   "version": "1.0.0",
@@ -55,81 +55,52 @@ const char *kMeasureDeclaration = R"json({
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_zh": "标签",
       "type": "string",
-      "default": "初始",
-      "ui": {
-        "editor": "text"
-      }
+      "default": "初始"
     }
   ],
   "inputs": [
     {
-      "id": 21,
+      "id": 1,
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "visible": true
-      }
+      "visible": true
     },
     {
-      "id": 34,
+      "id": 2,
       "name_zh": "测量区域",
       "type": "circle",
       "default": [],
-      "ui": {
-        "editor": "array"
-      },
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 21
-        }
-      }
+      "image": "inputs.1",
+      "easy_touch": true
     },
     {
-      "id": 55,
-      "name_zh": "参考变换",
-      "default": [[1, 0, 0, 0, 1, 0]],
-      "type": {
-        "type": "array",
-        "dtype": "float64",
-        "rank": 2
-      },
-      "ui": {
-        "editor": "array"
-      }
-    },
-    {
-      "id": 47,
+      "id": 3,
       "name_zh": "半搜索宽度",
-      "type": "float",
+      "type": "double",
       "default": 8.0,
-      "constraints": {
-        "min": 0.5,
-        "max": 4096.0
-      },
-      "ui": {
-        "editor": "number",
-        "decimals": 2
-      }
+      "min": 0.5,
+      "max": 4096.0,
+      "decimals": 2
     },
     {
-      "id": 12,
+      "id": 4,
       "name_zh": "边缘极性",
       "type": "string",
       "default": "any",
-      "constraints": {
-        "options": [
-          "any",
-          "dark_to_light",
-          "light_to_dark"
-        ]
-      },
-      "ui": {
-        "editor": "text"
-      }
+      "options": [
+        "any",
+        "dark_to_light",
+        "light_to_dark"
+      ]
+    },
+    {
+      "id": 5,
+      "name_zh": "参考变换",
+      "default": [[1, 0, 0, 0, 1, 0]],
+      "type": "double[][]"
     }
   ],
   "outputs": [
@@ -139,121 +110,10 @@ const char *kMeasureDeclaration = R"json({
       "type": "int"
     },
     {
-      "id": 36,
+      "id": 3,
       "name_zh": "测量区域",
       "type": "circle",
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 21
-        }
-      }
-    }
-  ]
-})json";
-
-const char *kPickDeclaration = R"json({
-  "schema_version": 4,
-  "name_en": "ProbePick",
-  "name_zh": "探针点选",
-  "version": "1.0.0",
-  "implementation": {
-    "kind": "cpp"
-  },
-  "ui": {
-    "visibility": "internal"
-  },
-  "inputs": [
-    {
-      "id": 1,
-      "name_zh": "图像",
-      "type": "image",
-      "display": {
-        "visible": true
-      }
-    },
-    {
-      "id": 2,
-      "name_zh": "搜索区域",
-      "type": "circle",
-      "ui": {
-        "editor": "array"
-      }
-    },
-    {
-      "id": 4,
-      "name_zh": "已有区域",
-      "type": "circle",
-      "default": [],
-      "ui": {
-        "editor": "array"
-      }
-    },
-    {
-      "id": 5,
-      "name_zh": "参考变换",
-      "default": [[1, 0, 0, 0, 1, 0]],
-      "type": {
-        "type": "array",
-        "dtype": "float64",
-        "rank": 2
-      },
-      "ui": {
-        "editor": "array"
-      }
-    },
-    {
-      "id": 7,
-      "name_zh": "半径",
-      "type": "int",
-      "default": 18,
-      "constraints": {
-        "min": 1,
-        "max": 400
-      }
-    },
-    {
-      "id": 8,
-      "name_zh": "标签",
-      "type": "string",
-      "default": ""
-    }
-  ],
-  "outputs": [
-    {
-      "id": 30,
-      "name_zh": "预览",
-      "type": "circle"
-    },
-    {
-      "id": 31,
-      "name_zh": "候选",
-      "type": "circle"
-    },
-    {
-      "id": 32,
-      "name_zh": "有效",
-      "type": "bool"
-    },
-    {
-      "id": 33,
-      "name_zh": "说明",
-      "type": "string"
-    },
-    {
-      "id": 34,
-      "name_zh": "建议半宽",
-      "type": "float"
-    },
-    {
-      "id": 35,
-      "name_zh": "建议极性",
-      "type": "string"
-    },
-    {
-      "id": 36,
-      "name_zh": "标签",
-      "type": "string"
+      "image": "inputs.1"
     }
   ]
 })json";
@@ -309,7 +169,6 @@ void installProbe(const QString &root, const QString &probeDll)
     if (!QFile::copy(probeDll, library))
         throw std::runtime_error("probe library could not be copied into the installation");
     writeText(package + "/tools/builtin/探针/探针测量.json", kMeasureDeclaration);
-    writeText(package + "/tools/builtin/探针/探针点选.json", kPickDeclaration);
 
     const QString index   = package + "/module_index.json";
     auto          object  = readObject(index);
@@ -324,46 +183,29 @@ void installProbe(const QString &root, const QString &probeDll)
         {    "module",                   "test_authoring_probe"},
         {"definition", "tools/builtin/探针/探针测量.json"}
     });
-    tools.append(QJsonObject{
-        {   "tool_id",                              "ProbePick"},
-        {    "module",                   "test_authoring_probe"},
-        {"definition", "tools/builtin/探针/探针点选.json"}
-    });
-    for (int i = 0; i < tools.size(); ++i)
-    {
-        auto entry = tools[i].toObject();
-        if (entry.value("tool_id") == "ProbeMeasure")
-        {
-            entry["processing_locator"]
-                = QJsonDocument::fromJson(
-                      R"json({"algorithm": "ProbePick", "image_source": 21, "region_target": 34, "frame_input": 1, "search_input": 2, "search_radius": 128, "candidate_output": 31, "preview_output": 30, "valid_output": 32, "message_output": 33, "seed_input": 4, "alignment_input": 5, "parameters": [{"output": 34, "input": 47}, {"output": 35, "input": 12}, {"output": 36, "init": 0}]})json")
-                      .object();
-            tools[i] = entry;
-        }
-    }
     object["modules"] = modules;
     object["tools"]   = tools;
     writeObject(index, object);
 }
 
-// Points one declared call input at a helper port that does not exist, keeping the rest intact.
-void breakHelperPort(const QString &root, int missing)
+void setMeasureEasyTouch(const QString &root, bool enabled)
 {
-    const QString path   = root + "/tools-package/module_index.json";
+    const QString path   = root + "/tools-package/tools/builtin/探针/探针测量.json";
     auto          object = readObject(path);
-    auto          tools  = object.value("tools").toArray();
-    for (int i = 0; i < tools.size(); ++i)
+    auto          inputs = object.value("inputs").toArray();
+    for (int i = 0; i < inputs.size(); ++i)
     {
-        auto entry = tools[i].toObject();
-        if (entry.value("tool_id") == "ProbeMeasure")
+        auto port = inputs[i].toObject();
+        if (port.value("id").toInt() == kRoiInput)
         {
-            auto locator                = entry.value("processing_locator").toObject();
-            locator["seed_input"]       = missing;
-            entry["processing_locator"] = locator;
-            tools[i]                    = entry;
+            if (enabled)
+                port["easy_touch"] = true;
+            else
+                port.remove("easy_touch");
+            inputs[i] = port;
         }
     }
-    object["tools"] = tools;
+    object["inputs"] = inputs;
     writeObject(path, object);
 }
 
@@ -402,6 +244,7 @@ try
 
     require(LogService::instance().start({}, root + "/logs/authoring.log"), "authoring log did not start");
     AppController app(2, root);
+    app.setEasyTouchEnabled(true);
     const auto    settle = [&]
     {
         require(QTest::qWaitFor([&] { return !app.busy(); }, 20000), "authoring operation did not settle");
@@ -468,7 +311,7 @@ try
             "the declared string target was not written");
     require(rowOf(rows, kTagParam, true).value("valueText").toString() == "已选",
             "the declared initialization target was not written");
-    require(rowOf(rows, 55, false).value("literal").toString() == rowOf(before, 55, false).value("literal").toString(),
+    require(rowOf(rows, 5, false).value("literal").toString() == rowOf(before, 5, false).value("literal").toString(),
             "an undeclared target changed during the proposal");
 
     const auto beforeInvalid = app.parameters();
@@ -478,27 +321,21 @@ try
     require(invalidChanges.count() == 0 && app.parameters() == beforeInvalid,
             "an out-of-range business suggestion must reject the complete proposal");
 
-    // A declaration that names a helper port the helper no longer has is reported with both names
-    // and the port, and the committed values stay untouched.
     const auto committed = app.parameters();
-    breakHelperPort(root, 99);
+    setMeasureEasyTouch(root, false);
     app.rescanTools();
     stable();
     app.selectNode(probe);
     stable();
-    require(!app.assistActive(), "a declaration with a missing helper port must not take over the canvas");
-    require(app.assistDisabledReason().contains(QStringLiteral("缺失"))
-                && app.assistDisabledReason().contains(QStringLiteral("99"))
-                && app.assistDisabledReason().contains(QStringLiteral("ProbePick")),
-            "the missing helper port was not named with the tool and the port: "
-                + app.assistDisabledReason().toStdString());
-    require(!app.assistClick(160.0, 120.0, false), "a click with a missing helper port must be refused");
+    require(!app.assistActive(), "a declaration without easy_touch must not take over the canvas");
+    require(!app.assistDisabledReason().isEmpty(),
+            "the disabled easy_touch reason must not be empty");
+    require(!app.assistClick(160.0, 120.0, false), "a click without easy_touch must be refused");
     require(rowOf(app.parameters(), kWidthInput, false).value("literal")
                 == rowOf(committed, kWidthInput, false).value("literal"),
             "a refused click must not change a parameter");
 
-    // The restored declaration is the only thing that changed: the same click succeeds again.
-    breakHelperPort(root, 4);
+    setMeasureEasyTouch(root, true);
     app.rescanTools();
     stable();
     app.selectNode(probe);

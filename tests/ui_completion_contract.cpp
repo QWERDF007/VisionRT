@@ -54,7 +54,7 @@ try
     definition.kind        = ToolKind::PythonFunction;
     definition.entry       = {"completion", "tool.py", "source"};
     definition.outputs = {
-        {2, "数据", {Type::Array, DType::Int64, 1}},
+        {2, "数据", {Type::Array, DType::Int, 1}},
         {3, "图像", {Type::Image}}
     };
     definition.outputs.back().colorOrder = ColorOrder::BGR;
@@ -66,7 +66,7 @@ try
     write(package + "python/custom/completion/tool.py", R"py(import numpy as np
 
 def source(inputs):
-    return {'outputs': {2: [9007199254740993] * 1000000,
+    return {'outputs': {2: [2147483000] * 1000000,
                         3: [np.full((80, 120, 3), 17, dtype=np.uint8)],
                         0: 0, 1: ''},
             'detail': ''}
@@ -159,10 +159,10 @@ def refreshed(inputs):
         const auto      document = QJsonDocument::fromJson(bytes, &error);
         require(error.error == QJsonParseError::NoError && document.isArray(), "large export is not complete JSON");
         const auto array = document.array();
-        require(array.size() == 1000000 && array[0].toInteger() == 9007199254740993LL
-                    && array[500000].toInteger() == 9007199254740993LL
-                    && array[999999].toInteger() == 9007199254740993LL,
-                "large export truncated or narrowed the native int64 data");
+        require(array.size() == 1000000 && array[0].toInteger() == 2147483000
+                    && array[500000].toInteger() == 2147483000
+                    && array[999999].toInteger() == 2147483000,
+                "large export truncated or narrowed the native int32 data");
         return bytes.size();
     };
     app.addNode("test.completion", 0, 0);

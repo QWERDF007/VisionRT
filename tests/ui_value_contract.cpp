@@ -67,19 +67,13 @@ try
       "id": 2,
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "color_order": "bgr",
-        "visible": true
-      }
+      "color_order": "bgr",
+      "visible": true
     },
     {
       "id": 3,
       "name_zh": "列表",
-      "type": {
-        "type": "array",
-        "dtype": "int64",
-        "rank": 2
-      }
+      "type": "int[][]"
     },
     {
       "id": 4,
@@ -90,15 +84,10 @@ try
       "id": 5,
       "name_zh": "区域",
       "type": "circle",
-      "relations": {
-        "image": {
-          "stage": "outputs",
-          "id": 2
-        }
-      }
+      "image": "outputs.2"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })");
     write("tools/custom/fixture/editor.json", R"({
   "name_en": "test.ui.editor",
@@ -115,57 +104,35 @@ try
       "id": 1,
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "visible": true
-      }
+      "visible": true
     },
     {
       "id": 2,
       "name_zh": "裁剪区域",
       "type": "rectangle",
       "default": [],
-      "ui": {
-        "editor": "rect"
-      },
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 1
-        }
-      }
+      "editor": "rect",
+      "image": "inputs.1"
     },
     {
       "id": 3,
       "name_zh": "区域",
       "type": "circle",
       "default": [],
-      "ui": {
-        "editor": "roi"
-      },
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 1
-        }
-      }
+      "editor": "roi",
+      "image": "inputs.1"
     },
     {
       "id": 4,
       "name_zh": "小数",
-      "type": "float",
+      "type": "double",
       "default": 0,
-      "ui": {
-        "decimals": 2
-      }
+      "decimals": 2
     },
     {
       "id": 5,
       "name_zh": "小数数组",
-      "type": {
-        "type": "array",
-        "dtype": "float64",
-        "rank": 2
-      },
+      "type": "double[][]",
       "default": []
     },
     {
@@ -180,25 +147,18 @@ try
       "id": 2,
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "visible": true
-      },
-      "relations": {
-        "same_geometry_as": {
-          "stage": "inputs",
-          "id": 1
-        }
-      }
+      "visible": true,
+      "same_geometry_as": "inputs.1"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })");
     write("python/custom/fixture/tool.py",
           "import numpy as np, time\nepoch = 0\npixels = np.full((80, 120, 3), 29, dtype=np.uint8)\n"
           "def source(inputs):\n"
           " global epoch\n epoch += 1\n pixels[:40] = epoch\n time.sleep(0.12)\n pixels[40:] = epoch\n"
           " return {'outputs':{2:[pixels, pixels[:40,:60]], "
-          "4:epoch, 3:[[9007199254740993],[],[4,5]], 5:[[[20.,20.,5.]],[]], "
+          "4:epoch, 3:[[2147483000],[],[4,5]], 5:[[[20.,20.,5.]],[]], "
           "0:0, 1:''}, 'detail':''}\n"
           "def edit(inputs):\n"
           " return {'outputs':{2:inputs[1], 0:0, 1:''}, 'detail':''}\n");
@@ -271,7 +231,7 @@ try
     require(outputs != nullptr, "output model unavailable");
     require(OutputModel::fullText(*outputs->capture(kStatusCodePort)) == "0", "Python image source failed");
     const auto values = QJsonDocument::fromJson(OutputModel::fullText(*outputs->capture(3)).toUtf8()).array();
-    require(values[0].toArray()[0].toInteger() == 9007199254740993LL && values[1].toArray().isEmpty(),
+    require(values[0].toArray()[0].toInteger() == 2147483000 && values[1].toArray().isEmpty(),
             "workbench lost nested native output values");
     const auto projectPath = directory.path() + "/project.vrtapp";
     require(app.save(projectPath), "initial project save failed");
@@ -362,8 +322,8 @@ try
     require(app.setParameter(5, false, "[[0.0000000001,1.123456789],[-2.123456789,3]]"), "float array was rejected");
     require(parameter(5)["displayText"] == "[[0,1.123457],[-2.123457,3]]",
             "float arrays must display at most six decimal places without trailing zeros");
-    require(app.setParameter(6, false, "9007199254740993"), "large integer was rejected");
-    require(parameter(6)["displayText"] == "9007199254740993", "decimal formatting changed an integer parameter");
+    require(app.setParameter(6, false, "2147483000"), "large integer was rejected");
+    require(parameter(6)["displayText"] == "2147483000", "decimal formatting changed an integer parameter");
     require(app.bindInput(app.portContext(kImagesInput), source, kImagesOutput), "cannot bind writable source images");
     idle();
     // The editor shows the image the user opened; the test opens that port explicitly.
@@ -400,18 +360,35 @@ try
                                                 }
                                             });
     app.toggleLoop();
-    require(app.busy() && viewport.hasImage(), "loop discarded its previous rendered frame");
-    QTest::qWait(300);
+    require(QTest::qWaitFor(
+                [&] { return app.runState() == RuntimeState::RunningLoop && !viewport.hasImage() && app.imageCount() == 0; },
+                3000),
+            "loop did not immediately clear the rendered image");
+    require(QTest::qWaitFor([&]
+                            {
+                                const auto liveEpoch = outputs->capture(kEpochOutput);
+                                return liveEpoch && std::holds_alternative<std::int32_t>(liveEpoch->value)
+                                    && std::get<std::int32_t>(liveEpoch->value) > 2;
+                            },
+                            3000),
+            "output table did not render live values during loop run");
+    require(!viewport.hasImage(), "loop rendered an image while running");
     require(textReady.isEmpty(), "loop exported text during frozen execution");
     app.toggleLoop();
     idle();
     QObject::disconnect(frameText);
+    require(!viewport.hasImage() && app.imageCount() == 0,
+            "stopping loop must not render images until a single or node run executes");
     app.requestOutputText(app.portContext(kEpochOutput, true));
     require(QTest::qWaitFor([&] { return textReady.size() == 1; }, 3000),
             "stopped loop did not deliver final text");
     bool       valid   = false;
     const auto current = textReady[0][0].toString().toLongLong(&valid);
     require(valid && current > 2, "loop exported stale or repeated publication text");
+    app.runNode();
+    idle();
+    require(QTest::qWaitFor([&] { return viewport.hasImage() && app.imageCount() == 2; }, 5000),
+            "single-node run after loop did not restore image rendering");
     std::cout << "Workbench native lists, deferred/loop readback and Python image release passed\n";
 }
 catch (const std::exception &error)

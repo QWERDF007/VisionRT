@@ -75,31 +75,25 @@ void parameterEditorsContract()
     {
       "id": 1,
       "name_zh": "比例",
-      "type": "float",
+      "type": "double",
       "default": 0.15,
-      "constraints": {
-        "min": 0,
-        "max": 1
-      },
-      "ui": {
-        "step": 0.05,
-        "decimals": 2
-      }
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "decimals": 2
     },
     {
       "id": 2,
       "name_zh": "整数",
       "type": "int",
-      "default": 9007199254740993
+      "default": 2147483000
     },
     {
       "id": 3,
       "name_zh": "路径",
       "type": "string",
       "default": "原始路径",
-      "ui": {
-        "editor": "path"
-      }
+      "editor": "path"
     },
     {
       "id": 4,
@@ -112,21 +106,15 @@ void parameterEditorsContract()
       "name_zh": "色彩",
       "type": "string",
       "default": "bgr",
-      "constraints": {
-        "options": [
-          "bgr",
-          "gray"
-        ]
-      }
+      "options": [
+        "bgr",
+        "gray"
+      ]
     },
     {
       "id": 6,
       "name_zh": "标签列表",
-      "type": {
-        "type": "array",
-        "dtype": "string",
-        "rank": 1
-      },
+      "type": "string[]",
       "default": [
         "a",
         "b"
@@ -143,18 +131,12 @@ void parameterEditorsContract()
       "name_zh": "数据目录",
       "type": "string",
       "default": "F:/tmp",
-      "ui": {
-        "editor": "path"
-      }
+      "editor": "path"
     },
     {
       "id": 9,
       "name_zh": "数值数组",
-      "type": {
-        "type": "array",
-        "dtype": "float64",
-        "rank": 1
-      },
+      "type": "double[]",
       "default": [
         0,
         1
@@ -164,9 +146,7 @@ void parameterEditorsContract()
       "id": 10,
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "visible": true
-      },
+      "visible": true,
       "default": []
     },
     {
@@ -174,19 +154,14 @@ void parameterEditorsContract()
       "name_zh": "区域",
       "type": "rectangle",
       "default": [],
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 10
-        }
-      }
+      "image": "inputs.10"
     }
   ],
   "outputs": [
     {
       "id": 2,
       "name_zh": "比例",
-      "type": "float"
+      "type": "double"
     },
     {
       "id": 3,
@@ -194,7 +169,7 @@ void parameterEditorsContract()
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
 
     AppController app(1, directory.path());
@@ -206,7 +181,7 @@ void parameterEditorsContract()
     if (app.nodes().size() != 1)
         throw std::runtime_error("parameter fixture tool was not discovered: " + app.diagnostic().toStdString());
     app.selectNode(app.nodes().front().toMap().value("id").toString());
-    require(!app.setParameter(testing::parameters::Count, false, "-9223372036854775809"), "overflowing negative integer was rounded");
+    require(!app.setParameter(testing::parameters::Count, false, "-2147483649"), "overflowing negative integer was rounded");
     require(!app.setParameter(testing::parameters::Ratio, false, ".nan"), "YAML numeric syntax must not be accepted");
     require(!app.setParameter(testing::parameters::Weights, false, "{shape: [2], data: [0, 1]}"), "YAML arrays must not be accepted");
     QQmlEngine engine;
@@ -269,32 +244,32 @@ void parameterEditorsContract()
 
     input->forceActiveFocus();
     QTest::keyClick(&window, Qt::Key_Up);
-    require(value(testing::parameters::Count) == "9007199254740994", "integer keyboard step lost precision or did not commit");
-    input->setProperty("text", "9007199254740996");
+    require(value(testing::parameters::Count) == "2147483001", "integer keyboard step lost precision or did not commit");
+    input->setProperty("text", "2147483006");
     QTest::keyClick(&window, Qt::Key_Up);
-    require(value(testing::parameters::Count) == "9007199254740997", "integer step ignored the uncommitted draft");
-    input->setProperty("text", "-9223372036854775809");
+    require(value(testing::parameters::Count) == "2147483007", "integer step ignored the uncommitted draft");
+    input->setProperty("text", "-2147483649");
     QTest::keyClick(&window, Qt::Key_Up);
-    require(value(testing::parameters::Count) == "9007199254740997"
-                && input->property("text").toString() == "9007199254740997",
+    require(value(testing::parameters::Count) == "2147483007"
+                && input->property("text").toString() == "2147483007",
             "invalid integer draft was not rejected and rolled back to committed value");
     QTest::keyClick(&window, Qt::Key_X);
-    require(input->property("text").toString() == "9007199254740997",
+    require(input->property("text").toString() == "2147483007",
             "integer keystroke validator did not block non-numeric input");
-    require(app.setParameter(testing::parameters::Count, false, "9223372036854775807"), "Int64 maximum was rejected");
+    require(app.setParameter(testing::parameters::Count, false, "2147483647"), "Int32 maximum was rejected");
     input->forceActiveFocus();
     QTest::keyClick(&window, Qt::Key_Up);
-    require(value(testing::parameters::Count) == "9223372036854775807", "integer increment overflowed at the maximum");
-    input->setProperty("text", "9223372036854775808");
+    require(value(testing::parameters::Count) == "2147483647", "integer increment overflowed at the maximum");
+    input->setProperty("text", "2147483648");
     QTest::keyClick(&window, Qt::Key_Return);
-    require(value(testing::parameters::Count) == "9223372036854775807"
-                && input->property("text").toString() == "9223372036854775807",
+    require(value(testing::parameters::Count) == "2147483647"
+                && input->property("text").toString() == "2147483647",
             "out-of-range integer was not rejected and rolled back");
-    require(app.setParameter(testing::parameters::Count, false, "-9223372036854775808"), "Int64 minimum was rejected");
+    require(app.setParameter(testing::parameters::Count, false, "-2147483648"), "Int32 minimum was rejected");
     input->forceActiveFocus();
     QTest::keyClick(&window, Qt::Key_Down);
-    require(value(testing::parameters::Count) == "-9223372036854775808", "integer decrement overflowed at the minimum");
-    require(app.setParameter(testing::parameters::Count, false, "9007199254740994"), "integer restore failed");
+    require(value(testing::parameters::Count) == "-2147483648", "integer decrement overflowed at the minimum");
+    require(app.setParameter(testing::parameters::Count, false, "2147483001"), "integer restore failed");
     editor->setProperty("fieldId", static_cast<uint>(testing::parameters::Path));
     QTest::qWait(20);
     const auto textInput = [](QQuickItem *row) -> QQuickItem *
@@ -329,7 +304,7 @@ void parameterEditorsContract()
         QTest::qWait(10);
     require(!app.busy(), "parameter project did not finish reopening");
     app.selectNode(app.nodes().front().toMap().value("id").toString());
-    require(value(testing::parameters::Count) == "9007199254740994", "integer parameter lost precision after reopening");
+    require(value(testing::parameters::Count) == "2147483001", "integer parameter lost value after reopening");
     app.runNode();
     for (int attempt = 0; app.busy() && attempt < 500; ++attempt)
         QTest::qWait(10);
@@ -348,7 +323,7 @@ void parameterEditorsContract()
                                  + " selected=" + app.selectedNode().toStdString()
                                  + " rows=" + std::to_string(outputs->rowCount()));
     require(results.value(testing::parameters::RatioOutput).toDouble() == 0.2, "Float parameter changed during save/reopen/execution");
-    require(results.value(testing::parameters::CountOutput) == "9007199254740994", "integer parameter lost precision during Python execution");
+    require(results.value(testing::parameters::CountOutput) == "2147483001", "integer parameter lost value during Python execution");
     QQmlComponent panelComponent(&engine,
         QUrl::fromLocalFile(QStringLiteral(VISIONRT_SOURCE_DIR "/src/ui/qml/ParameterPanel.qml")));
     std::unique_ptr<QObject> panelOwner(panelComponent.create());
@@ -606,36 +581,69 @@ void parameterEditorsContract()
     auto *imageToggle = findItem(findItem, imageRow, "parameterActions");
     require(imageToggle != nullptr && !imageToggle->isEnabled(),
             "image parameter input-mode toggle button must be disabled");
+    for (auto *child : imageToggle->findChildren<QObject *>())
+        require(!child->property("text").toString().contains(QStringLiteral("图像参数仅支持上层输入")),
+                "disabled image input-mode toggle must not show a redundant tooltip");
     require(findItem(findItem, imageRow, "parameterUpstream") != nullptr,
             "image parameter must stay in upstream selector mode");
     require(app.setParameterMode(testing::parameters::Ratio, true), "parameter could not enter upstream mode");
     QTest::qWait(50);
     ratioRow = findItem(findItem, panel, "parameter_" + QString::number(testing::parameters::Ratio));
     auto *upstream = findItem(findItem, ratioRow, "parameterUpstream");
-    require(upstream != nullptr, "upstream parameter did not use the grouped dropdown");
+    require(upstream != nullptr, "upstream parameter did not use the port binding selector");
     const auto candidates = app.bindingCandidates(app.portContext(testing::parameters::Ratio));
     require(candidates.size() == 1, "upstream fixture should expose one compatible source");
     const auto candidate = candidates.first().toMap();
     click(upstream);
-    auto *group = visibleText(candidate.value("title").toString());
-    require(group != nullptr, "upstream dropdown did not expose its source node group");
-    click(group);
-    auto *output = visibleText(QStringLiteral("比例 (浮点数)"));
-    require(output != nullptr, "upstream dropdown did not expose its typed source output");
-    click(output);
+    auto *bindingPopup = upstream->property("popup").value<QObject *>();
+    require(bindingPopup != nullptr && QTest::qWaitFor([&] { return bindingPopup->property("opened").toBool(); }, 1000),
+            "upstream binding menu did not open");
+    auto *searchField = bindingPopup->findChild<QObject *>(QStringLiteral("bindingMenuSearch"));
+    require(searchField != nullptr, "upstream binding menu is missing its search bar");
+    const auto findMenuItem = [](QObject *menu, const QString &text) -> QObject *
+    {
+        for (auto *child : menu->findChildren<QObject *>())
+            if (child->property("text").toString() == text && child->metaObject()->indexOfSignal("triggered()") >= 0)
+                return child;
+        return nullptr;
+    };
+    QObject *noneItem = findMenuItem(bindingPopup, QStringLiteral("无"));
+    require(noneItem != nullptr, "upstream binding menu must offer '无' at the top");
+    require(noneItem->property("subMenu").value<QObject *>() == nullptr,
+            "'无' menu item must not have a secondary submenu");
+    require(!noneItem->property("checkable").toBool(),
+            "'无' menu item must not show extra checkmark UI");
+    require(visibleText(QStringLiteral("解除绑定")) == nullptr,
+            "old '解除绑定' label must be replaced by '无'");
+    QObject *targetMenu = nullptr;
+    for (auto *child : bindingPopup->findChildren<QObject *>())
+        if (child->property("targetNode").toString() == secondNode)
+            targetMenu = child;
+    require(targetMenu != nullptr, "upstream binding menu did not expose its source node submenu");
+    QObject *outputItem = findMenuItem(targetMenu, QStringLiteral("比例 (浮点数)"));
+    require(outputItem != nullptr && !outputItem->property("checkable").toBool(),
+            "upstream binding menu did not expose its plain typed source output");
+    require(QMetaObject::invokeMethod(outputItem, "triggered", Qt::DirectConnection),
+            "cannot trigger upstream port binding item");
+    QTest::qWait(80);
     const auto wires = app.wires();
     require(wires.size() == 1 && wires.first().toMap().value("source").toString() == secondNode
                 && wires.first().toMap().value("target").toString() == firstNode,
-            "grouped dropdown did not bind the intended nodes");
+            "binding menu did not bind the intended nodes");
     require(upstream->property("savedValue").toString().contains(secondNode),
-            "grouped dropdown did not follow the committed binding");
+            "binding selector did not follow the committed binding");
     app.renameNode(secondNode, QStringLiteral("重命名的源"));
     QTest::qWait(30);
     require(upstream->property("displayText").toString().contains(QStringLiteral("重命名的源")),
-            "bound dropdown did not follow the source display name refresh");
+            "bound selector did not follow the source display name refresh");
     click(upstream);
-    click(visibleText(QStringLiteral("解除绑定")));
-    require(app.wires().isEmpty(), "grouped dropdown did not remove the binding");
+    require(QTest::qWaitFor([&] { return bindingPopup->property("opened").toBool(); }, 1000),
+            "bound upstream menu did not reopen");
+    noneItem = findMenuItem(bindingPopup, QStringLiteral("无"));
+    require(noneItem != nullptr && QMetaObject::invokeMethod(noneItem, "triggered", Qt::DirectConnection),
+            "cannot trigger '无' to unbind");
+    QTest::qWait(80);
+    require(app.wires().isEmpty(), "selecting '无' did not remove the binding");
     require(value(testing::parameters::Ratio) == "0.35", "unbinding replaced the retained literal value");
     app.deleteNodes(QVariantList{secondNode});
     require(QTest::qWaitFor([&] { return !app.busy(); }, 5000), "node instance synchronization did not finish");
@@ -648,14 +656,9 @@ void parameterEditorsContract()
     require(app.save(project), "cannot save missing-source baseline");
     QSignalSpy missingSourceChanges(&app, &AppController::parametersChanged);
     click(upstream);
-    // An empty candidate list stays empty: no placeholder row and no unbind action are invented.
-    require(visibleText(QStringLiteral("无可用兼容输出")) == nullptr,
-            "an empty candidate list invented a placeholder row");
-    require(visibleText(QStringLiteral("解除绑定")) == nullptr,
-            "an empty candidate list offered an unbind action");
     auto *missingPopup = upstream->property("popup").value<QObject *>();
-    require(missingPopup && QMetaObject::invokeMethod(missingPopup, "close", Qt::DirectConnection),
-            "cannot close the empty candidate group");
+    require(missingPopup != nullptr && !missingPopup->property("visible").toBool(),
+            "unbound selector with no candidates must not open an empty menu");
     require(app.wires().isEmpty() && value(testing::parameters::Ratio) == "0.35" && !app.dirty() && missingSourceChanges.isEmpty(),
             "opening an unavailable candidate list changed the project");
     require(app.setParameterMode(testing::parameters::Ratio, false), "integer round-trip fixture could not restore literal inputs");
@@ -695,8 +698,8 @@ void parameterEditorsContract()
             "collapsed parameter group could not expand again");
     require(app.parameters() == groupedParameters && parameterChanges.count() == groupChanges,
             "group collapse or tab navigation changed parameter values");
-    for (const auto &integer : {QStringLiteral("9007199254740993"), QStringLiteral("9223372036854775807"),
-                                QStringLiteral("-9223372036854775808")})
+    for (const auto &integer : {QStringLiteral("2147483000"), QStringLiteral("2147483647"),
+                                QStringLiteral("-2147483648")})
     {
         QTest::qWait(30);
         auto *countRow = findItem(findItem, panel, "parameter_" + QString::number(testing::parameters::Count));

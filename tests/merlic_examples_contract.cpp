@@ -54,16 +54,15 @@ void verifyDistortedRulerExample(ToolRegistry &registry,
     require(tempDir.isValid(), "temp directory unavailable");
     const auto tempRoot = std::filesystem::path(tempDir.path().toStdWString());
     const auto tempCalZip = tempRoot / "retrained-distorted-cal.zip";
-    hydrated[2] = u8Str(tempCalZip);
-    hydrated[1] = u8Str(sourceRoot / u8"examples/综合示例/畸变标尺校正测量/assets/calplate_80mm.cpd");
+    hydrated[kModelPathPort] = u8Str(tempCalZip);
+    hydrated[2] = u8Str(sourceRoot / u8"examples/综合示例/畸变标尺校正测量/assets/calplate_80mm.cpd");
 
     auto calTrainer = registry.create(calNode.toolId);
     auto calTrained = calTrainer->train(hydrated);
-    require(static_cast<bool>(validateToolExecution(calDecl->outputs, calTrained.outputs, calTrained.detail,
-                                                    ProducedBy::Train)),
+    require(static_cast<bool>(validateToolExecution(calDecl->outputs, calTrained.outputs, calTrained.detail, true)),
             "distorted CalibrateCamera re-train succeeded");
     require(TrainingArchive::readImages(tempCalZip).size() == 1, "retrained calibration archive preserves image");
-    require(std::get<double>(calTrained.outputs.at(5)) < 0.3, "distorted calibration reprojection error < 0.3 px");
+    require(std::get<double>(calTrained.outputs.at(4)) < 0.3, "distorted calibration reprojection error < 0.3 px");
 
     // 2. Run full 5-node pipeline.
     RuntimeEngine engine(2, sourceRoot);
@@ -88,7 +87,7 @@ void verifyDistortedRulerExample(ToolRegistry &registry,
             "RectifyImage published rectified coordinate frame");
 
     const auto rowSnap = testsupport::snapshot(update, 4);
-    const auto pitches = nestedOf<NestedVector<double, 3>>(std::get<Array>(rowSnap->outputs.at(14))).front().front();
+    const auto pitches = nestedOf<NestedVector<double, 3>>(std::get<Array>(rowSnap->outputs.at(13))).front().front();
     require(pitches.size() >= 50, "rectified ruler detected >= 50 tick pitches");
 
     const auto exprSnap = testsupport::snapshot(update, 5);
@@ -130,11 +129,10 @@ void verifyBentLeadsExample(ToolRegistry &registry,
         auto hydrated = hydrateNodeTrainingSets(alignNode, *alignDecl, sourceRoot, &err);
         require(err.empty(), "hydration of alignment-model.zip failed");
         const auto outZip = tempRoot / "retrained-align.zip";
-        hydrated[1] = u8Str(outZip);
+        hydrated[kModelPathPort] = u8Str(outZip);
         auto trainer = registry.create(alignNode.toolId);
         auto trained = trainer->train(hydrated);
-        require(static_cast<bool>(validateToolExecution(alignDecl->outputs, trained.outputs, trained.detail,
-                                                        ProducedBy::Train)),
+        require(static_cast<bool>(validateToolExecution(alignDecl->outputs, trained.outputs, trained.detail, true)),
                 "retrain DetermineAlignmentWithMatching succeeded");
         require(TrainingArchive::readImages(outZip).size() == 1, "alignment zip preserves training image");
     }
@@ -148,14 +146,13 @@ void verifyBentLeadsExample(ToolRegistry &registry,
         auto hydrated = hydrateNodeTrainingSets(presNode, *presDecl, sourceRoot, &err);
         require(err.empty(), "hydration of presence-model.zip failed");
         const auto outZip = tempRoot / "retrained-presence.zip";
-        hydrated[1] = u8Str(outZip);
+        hydrated[kModelPathPort] = u8Str(outZip);
         auto trainer = registry.create(presNode.toolId);
         auto trained = trainer->train(hydrated);
-        require(static_cast<bool>(validateToolExecution(presDecl->outputs, trained.outputs, trained.detail,
-                                                        ProducedBy::Train)),
+        require(static_cast<bool>(validateToolExecution(presDecl->outputs, trained.outputs, trained.detail, true)),
                 "retrain CheckPresenceWithMatching succeeded");
         require(TrainingArchive::readImages(outZip).size() == 2, "presence zip preserves both datasets' images");
-        require(std::get<Point>(trained.outputs.at(9)).get().front().size() == 25,
+        require(std::get<Point>(trained.outputs.at(8)).get().front().size() == 25,
                 "presence training publishes 25 reference points");
     }
 
@@ -172,8 +169,8 @@ void verifyBentLeadsExample(ToolRegistry &registry,
             require(static_cast<bool>(snap->status), "bent leads pipeline node failed");
         }
         const auto presSnap = testsupport::snapshot(update, 4);
-        const bool allOk = nestedOf<NestedVector<bool, 1>>(std::get<Array>(presSnap->outputs.at(4))).front();
-        const auto acc = nestedOf<NestedVector<bool, 2>>(std::get<Array>(presSnap->outputs.at(3))).front();
+        const bool allOk = nestedOf<NestedVector<bool, 1>>(std::get<Array>(presSnap->outputs.at(3))).front();
+        const auto acc = nestedOf<NestedVector<bool, 2>>(std::get<Array>(presSnap->outputs.at(2))).front();
         require(allOk && acc.size() == 25 && std::all_of(acc.begin(), acc.end(), [](bool v) { return v; }),
                 "bent_leads_01 passes all 25 pins");
     }
@@ -191,9 +188,9 @@ void verifyBentLeadsExample(ToolRegistry &registry,
         for (NodeId id = 1; id <= 4; ++id)
             require(static_cast<bool>(testsupport::snapshot(update, id)->status), "bent leads frame node succeeded");
         const auto presSnap = testsupport::snapshot(update, 4);
-        const bool allOk = nestedOf<NestedVector<bool, 1>>(std::get<Array>(presSnap->outputs.at(4))).front();
-        const auto acc = nestedOf<NestedVector<bool, 2>>(std::get<Array>(presSnap->outputs.at(3))).front();
-        const auto dists = nestedOf<NestedVector<double, 2>>(std::get<Array>(presSnap->outputs.at(5))).front();
+        const bool allOk = nestedOf<NestedVector<bool, 1>>(std::get<Array>(presSnap->outputs.at(3))).front();
+        const auto acc = nestedOf<NestedVector<bool, 2>>(std::get<Array>(presSnap->outputs.at(2))).front();
+        const auto dists = nestedOf<NestedVector<double, 2>>(std::get<Array>(presSnap->outputs.at(4))).front();
         const auto okCount = std::count(acc.begin(), acc.end(), true);
         std::cout << "bent_leads_0" << i << ": accepted=" << okCount << "/25 allOk=" << (allOk ? "true" : "false") << '\n';
         require(allOk == expectedAllOk[i - 1], "bent leads frame OK/NG verdict matches ground truth");

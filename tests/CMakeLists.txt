@@ -109,8 +109,6 @@ visionrt_contract(project_value_contract visionrt_core)
 visionrt_contract(cpu_tools_contract visionrt_core "${VISIONRT_TEST_TOOLS_PACKAGE}")
 target_link_libraries(cpu_tools_contract PRIVATE ${OpenCV_LIBS})
 visionrt_contract(example_metadata_contract visionrt_core "${VISIONRT_TEST_TOOLS_PACKAGE}" "${CMAKE_SOURCE_DIR}/examples")
-add_executable(gpu_tools_contract ${CMAKE_CURRENT_SOURCE_DIR}/gpu_tools_contract.cpp)
-target_link_libraries(gpu_tools_contract PRIVATE visionrt_runtime)
 visionrt_contract(python_tools_execution_test visionrt_python_testing "${VISIONRT_TEST_TOOLS_PACKAGE}")
 visionrt_contract(installed_pipeline_contract visionrt_runtime "${VISIONRT_TEST_TOOLS_PACKAGE}" LABELS installed)
 target_link_libraries(installed_pipeline_contract PRIVATE visionrt_python_testing)
@@ -549,7 +547,7 @@ visionrt_contract(package_replacement_test visionrt_runtime
 target_link_libraries(package_replacement_test PRIVATE visionrt_python_testing Qt6::Core)
 add_dependencies(package_replacement_test test_plugin_module)
 
-foreach(test IN ITEMS cpu_tools_contract example_pipelines_contract gpu_tools_contract installed_pipeline_contract installed_python_author_contract module_registration_contract native_value_lifetime_contract package_replacement_test plugin_contract python_array_lifetime_contract tool_registry_contract)
+foreach(test IN ITEMS cpu_tools_contract example_pipelines_contract installed_pipeline_contract installed_python_author_contract module_registration_contract native_value_lifetime_contract package_replacement_test plugin_contract python_array_lifetime_contract tool_registry_contract)
     target_link_libraries(${test} PRIVATE visionrt_plugins)
 endforeach()
 foreach(test IN ITEMS logic_node_execution_test package_replacement_test runtime_contract)
@@ -606,37 +604,7 @@ foreach(_sdk_test IN LISTS _contract_tests)
     endif()
 endforeach()
 
-if(TARGET gpu_tools_contract)
-    add_test(NAME gpu_tools_contract COMMAND gpu_tools_contract
-        "${VISIONRT_TEST_TOOLS_PACKAGE}" "${CMAKE_SOURCE_DIR}/tests/fixtures/projects/GPU目标检测.vrtapp"
-        "${VISIONRT_GPU_FIXTURES}")
-    visionrt_apply_test_environment(gpu_tools_contract)
-    # Without a CUDA device or the external YOLO fixtures the case is reported as not run; it
-    # must never look like a pass. A real device failure still fails the test.
-    set_tests_properties(gpu_tools_contract PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
-    set_property(GLOBAL APPEND PROPERTY VISIONRT_GROUP_MEMBERS_gpu gpu_tools_contract)
-    add_dependencies(tests-gpu gpu_tools_contract)
-
-    # Converting weights rebuilds a TensorRT engine and can take tens of minutes; checking that
-    # an existing engine still infers correctly is a separate, cheap capability. It shares the
-    # binary but not the failure domain, and reports NOT RUN when no engine was ever built.
-    add_test(NAME gpu_inference_contract COMMAND gpu_tools_contract
-        "${VISIONRT_TEST_TOOLS_PACKAGE}" "${CMAKE_SOURCE_DIR}/tests/fixtures/projects/GPU目标检测.vrtapp"
-        "${VISIONRT_GPU_FIXTURES}" --engine-only)
-    visionrt_apply_test_environment(gpu_inference_contract)
-    set_tests_properties(gpu_inference_contract PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
-    set_property(GLOBAL APPEND PROPERTY VISIONRT_GROUP_MEMBERS_gpu gpu_inference_contract)
-    add_dependencies(tests-gpu gpu_tools_contract)
-    add_test(NAME gpu_engine_output_contract COMMAND gpu_tools_contract
-        "${VISIONRT_TEST_TOOLS_PACKAGE}" "${CMAKE_SOURCE_DIR}/tests/fixtures/projects/GPU目标检测.vrtapp"
-        "${VISIONRT_GPU_FIXTURES}" --engine-output-error)
-    visionrt_apply_test_environment(gpu_engine_output_contract)
-    set_tests_properties(gpu_engine_output_contract PROPERTIES LABELS "gpu" SKIP_RETURN_CODE 77)
-    set_property(GLOBAL APPEND PROPERTY VISIONRT_GROUP_MEMBERS_gpu gpu_engine_output_contract)
-endif()
-
-foreach(_executable IN ITEMS plugin_contract example_pipelines_contract libavoid_contract performance_contract
-        gpu_tools_contract)
+foreach(_executable IN ITEMS plugin_contract example_pipelines_contract libavoid_contract performance_contract)
     if(TARGET ${_executable})
         set_target_properties(${_executable} PROPERTIES EXCLUDE_FROM_ALL TRUE)
         add_dependencies(tests-all ${_executable})

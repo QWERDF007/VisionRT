@@ -66,8 +66,8 @@ int main(int argc, char **argv)
         {
             // The Array keeps one flat buffer per storage: edits go through the element span, and a
             // copy shares that buffer instead of deep-copying the nested tree.
-            std::get<Array>(value).elements<std::int64_t>()[0] = 9007199254740993LL;
-            assert((std::get<Array>(alias).elements<std::int64_t>()[0] == 9007199254740993LL));
+            std::get<Array>(value).elements<std::int32_t>()[0] = 2147483000;
+            assert((std::get<Array>(alias).elements<std::int32_t>()[0] == 2147483000));
         }
         else
         {

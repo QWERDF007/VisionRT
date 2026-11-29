@@ -59,7 +59,7 @@ try
     image.kind        = ToolKind::PythonFunction;
     image.entry       = {"isolation", "tool.py", "source"};
     image.inputs      = {
-        {     1,    "像素值",    {Type::Int}, std::int64_t{1}},
+        {     1,    "像素值",    {Type::Int}, std::int32_t{1}},
         {     2, "存储释放标记", {Type::String},   std::string{}}
     };
     image.outputs = {
@@ -101,7 +101,7 @@ def scalar(inputs):
     definitions.registerPackage(readToolsPackage(std::filesystem::path(package.toStdU16String())));
     std::optional<NodeId> imageId;
     NodeId                scalarId = 0;
-    for (const auto &[name, level] : std::array<std::pair<const char *, std::int64_t>, 2>{
+    for (const auto &[name, level] : std::array<std::pair<const char *, std::int32_t>, 2>{
              {{"first", 201}, {"second", 97}}
     })
     {
@@ -307,7 +307,7 @@ def scalar(inputs):
     idle();
     {
         const auto changed = outputs->capture(kImagesOutput);
-        require(changed && std::get<std::int64_t>(changed->value) == 84,
+        require(changed && std::get<std::int32_t>(changed->value) == 84,
                 "changed same-tool implementation did not publish its declared Int value");
     }
     open("first");
@@ -321,7 +321,7 @@ def scalar(inputs):
     idle();
     {
         const auto reopened = outputs->capture(kImagesOutput);
-        require(reopened && std::get<std::int64_t>(reopened->value) == 84,
+        require(reopened && std::get<std::int32_t>(reopened->value) == 84,
                 "reconciled project could not execute the changed output schema");
     }
     std::cout << "Output schema isolation: same_tool=test.isolation.image reused_node=" << *imageId

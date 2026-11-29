@@ -87,11 +87,11 @@ try
     ToolDefinition tool;
     tool.outputs = {
         {2, "数量", {Type::Int}},
-        {3, "分数", {Type::Float}}
+        {3, "分数", {Type::Double}}
     };
     auto snap1 = std::make_shared<NodeSnapshot>();
     snap1->publication = 1;
-    snap1->outputs     = {{2, std::int64_t{10}}, {3, 0.5}};
+    snap1->outputs     = {{2, std::int32_t{10}}, {3, 0.5}};
     OutputModel outputs;
     QSignalSpy  outResets(&outputs, &QAbstractItemModel::modelReset);
     QSignalSpy  outChanged(&outputs, &QAbstractItemModel::dataChanged);
@@ -104,12 +104,12 @@ try
     // Loop frame 2: same port topology, only port 2 changes -> 0 resets, 1 dataChanged on port 2 row (index 2)
     auto snap2         = std::make_shared<NodeSnapshot>();
     snap2->publication = 2;
-    snap2->outputs     = {{2, std::int64_t{11}}, {3, 0.5}};
+    snap2->outputs     = {{2, std::int32_t{11}}, {3, 0.5}};
     outputs.setResult(&tool, snap2, {});
     require(outResets.isEmpty(), "OutputModel reset on unchanged port topology");
     require(outChanged.count() == 1 && outChanged.first().at(0).toModelIndex().row() == 2,
             "OutputModel did not emit targeted dataChanged for changed output port");
-    require(outputs.capture(2)->publication == 2 && std::get<std::int64_t>(outputs.capture(2)->value) == 11,
+    require(outputs.capture(2)->publication == 2 && std::get<std::int32_t>(outputs.capture(2)->value) == 11,
             "OutputModel did not update captured value and publication");
 
     // Switching to another tool with different output ports triggers modelReset

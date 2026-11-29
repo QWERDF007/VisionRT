@@ -85,9 +85,9 @@ int main()
             { registry.registerCpp(tool, []() { return std::make_unique<PassTool>(); }); });
     auto instance = registry.create(tool.nameEn);
     assert(instance->initialize({}));
-    assert(std::get<std::int64_t>(instance
+    assert(std::get<std::int32_t>(instance
                                       ->execute({
-                                          {1, std::int64_t{7}}
+                                          {1, std::int32_t{7}}
     })
                                       .outputs.at(2))
            == 7);
@@ -100,7 +100,7 @@ int main()
     });
     registry.registerPackage(package(tool));
     auto invalid                = tool;
-    invalid.outputs.back().type = {Type::Float};
+    invalid.outputs.back().type = {Type::Double};
     rejects([&] { registry.registerPackage(package(invalid)); });
     assert(registry.find(tool.nameEn)->outputs.back().type == TypeSpec{Type::Int});
     rejects([&] { registry.addDefinition(tool); });

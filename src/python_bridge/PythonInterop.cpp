@@ -102,15 +102,9 @@ py::dtype numpyDtype(DType dtype)
 {
     switch (dtype)
     {
-    case DType::UInt8:
-        return py::dtype::of<std::uint8_t>();
-    case DType::Int32:
+    case DType::Int:
         return py::dtype::of<std::int32_t>();
-    case DType::Int64:
-        return py::dtype::of<std::int64_t>();
-    case DType::Float32:
-        return py::dtype::of<float>();
-    case DType::Float64:
+    case DType::Double:
         return py::dtype::of<double>();
     case DType::Bool:
         return py::dtype("bool");
@@ -124,14 +118,11 @@ std::size_t numpyElementSize(DType dtype)
 {
     switch (dtype)
     {
-    case DType::UInt8:
     case DType::Bool:
         return 1;
-    case DType::Int32:
-    case DType::Float32:
+    case DType::Int:
         return 4;
-    case DType::Int64:
-    case DType::Float64:
+    case DType::Double:
         return 8;
     case DType::String:
         break;
@@ -225,15 +216,9 @@ py::object arrayToPython(const Array &array)
         return numpyView(array);
     switch (array.dtype())
     {
-    case DType::UInt8:
-        return arrayList<std::uint8_t>(array);
-    case DType::Int32:
+    case DType::Int:
         return arrayList<std::int32_t>(array);
-    case DType::Int64:
-        return arrayList<std::int64_t>(array);
-    case DType::Float32:
-        return arrayList<float>(array);
-    case DType::Float64:
+    case DType::Double:
         return arrayList<double>(array);
     case DType::Bool:
         return arrayList<bool>(array);
@@ -265,19 +250,10 @@ Array arrayFromList(const TypeSpec &expected, const py::handle &value, const std
     Array result;
     switch (*expected.dtype)
     {
-    case DType::UInt8:
-        result = listArray<std::uint8_t>(value, expected.rank, path);
-        break;
-    case DType::Int32:
+    case DType::Int:
         result = listArray<std::int32_t>(value, expected.rank, path);
         break;
-    case DType::Int64:
-        result = listArray<std::int64_t>(value, expected.rank, path);
-        break;
-    case DType::Float32:
-        result = listArray<float>(value, expected.rank, path);
-        break;
-    case DType::Float64:
+    case DType::Double:
         result = listArray<double>(value, expected.rank, path);
         break;
     case DType::Bool:
@@ -472,8 +448,8 @@ PortValue fromPython(const TypeSpec &expected, py::handle value, const PythonSto
     switch (expected.type)
     {
     case Type::Int:
-        return scalar<std::int64_t>(value, path);
-    case Type::Float:
+        return scalar<std::int32_t>(value, path);
+    case Type::Double:
         return scalar<double>(value, path);
     case Type::Bool:
         return scalar<bool>(value, path);

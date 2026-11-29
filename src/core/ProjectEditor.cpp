@@ -61,11 +61,16 @@ const InputBinding &stageBinding(const NodeDefinition &node, PortStage stage, Po
     return found->second;
 }
 
-InputBinding defaultBinding(const PortDefinition &port)
+bool defaultsToUpstream(PortStage stage, const PortDefinition &port)
 {
-    const bool hasDefault   = !isMissing(port.defaultValue);
-    const bool canBeLiteral = port.type.type != Type::Image && hasDefault;
-    return InputBinding{canBeLiteral ? BindingMode::Literal : BindingMode::Upstream,
+    return port.type.type == Type::Image
+        || isMissing(port.defaultValue)
+        || (stage == PortStage::Inputs && isReservedPort(PortStage::Inputs, port.id));
+}
+
+InputBinding defaultBinding(const PortDefinition &port, PortStage stage)
+{
+    return InputBinding{defaultsToUpstream(stage, port) ? BindingMode::Upstream : BindingMode::Literal,
                         copyProjectLiteral(port.defaultValue),
                         {}};
 }
@@ -281,7 +286,7 @@ void applyContract(NodeDefinition &node, const ToolDefinition &tool)
     {
         if (node.inputs.contains(port.id))
             continue;
-        node.inputs.emplace(port.id, defaultBinding(port));
+        node.inputs.emplace(port.id, defaultBinding(port, PortStage::Inputs));
     }
     node.signatures.inputs = std::move(inputs);
     setOutputDeclarations(node, tool);
@@ -717,7 +722,7 @@ NodeId ProjectEditor::addNode(std::string_view flowId, const ToolDefinition &too
             validateLiteral(parameter.type, parameter.defaultValue);
             if (!node.signatures.initParams.emplace(parameter.id, parameter.type).second)
                 throw ContractError("初始化参数标识重复");
-            node.initParams.emplace(parameter.id, defaultBinding(parameter));
+            node.initParams.emplace(parameter.id, defaultBinding(parameter, PortStage::Init));
         }
     else
         for (const auto &parameter : contract.initParams)
@@ -727,7 +732,7 @@ NodeId ProjectEditor::addNode(std::string_view flowId, const ToolDefinition &too
         validateLiteral(parameter.type, parameter.defaultValue);
         if (!node.signatures.trainParams.emplace(parameter.id, parameter.type).second)
             throw ContractError("训练参数标识重复");
-        node.trainParams.emplace(parameter.id, defaultBinding(parameter));
+        node.trainParams.emplace(parameter.id, defaultBinding(parameter, PortStage::Train));
     }
     for (const auto &input : contract.inputs)
     {
@@ -736,7 +741,7 @@ NodeId ProjectEditor::addNode(std::string_view flowId, const ToolDefinition &too
         // first, `execute` the second, and the same number may legitimately exist in both.
         if (!node.signatures.inputs.emplace(input.id, input.type).second)
             throw ContractError("输入参数标识重复");
-        node.inputs.emplace(input.id, defaultBinding(input));
+        node.inputs.emplace(input.id, defaultBinding(input, PortStage::Inputs));
     }
     for (const auto &output : contract.outputs)
     {

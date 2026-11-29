@@ -63,10 +63,11 @@ QVariantMap portMetadata(const PortDefinition &port, PortStage stage)
     {
         row["dtype"] = static_cast<int>(*port.type.dtype);
     }
+    const auto boundType = isShapeType(port.type.type) ? TypeSpec{Type::Int} : port.type;
     if (port.minimum)
-        row["minimum"] = valueText(*port.minimum, port.type);
+        row["minimum"] = valueText(*port.minimum, boundType);
     if (port.maximum)
-        row["maximum"] = valueText(*port.maximum, port.type);
+        row["maximum"] = valueText(*port.maximum, boundType);
     if (port.step)
         row["step"] = valueText(*port.step, port.type);
     QVariantList options;
@@ -296,7 +297,7 @@ std::vector<ParameterListModel::Row> AppController::Impl::buildParameterRows() c
             editText = arrayText;
         else if (string)
             editText = q(*string);
-        else if (type.type == Type::Float)
+        else if (type.type == Type::Double)
             editText = isMissing(literal) ? QString{} : text;
         else
             editText = text;
@@ -314,7 +315,6 @@ std::vector<ParameterListModel::Row> AppController::Impl::buildParameterRows() c
             {"id", static_cast<uint>(id)},
             {"stage", static_cast<int>(stage)},
             {"recordScoped", recordScoped},
-            {"datasetEditor", trainingParameter && !recordScoped && tool && tool->training && std::ranges::any_of(tool->training->datasets, [&](const auto &dataset) { return dataset.parameter == id; })},
             {"datasetId", datasetId},
             {"recordId", recordId},
             {"name", declaration ? q(declaration->nameZh) : q(portLabel(id))},
@@ -345,49 +345,50 @@ std::vector<ParameterListModel::Row> AppController::Impl::buildParameterRows() c
             {"minimum", QString{}},
             {"maximum", QString{}},
             {"step", QString{}},
-            {"decimals", type.type == Type::Float ? kValueDisplayDecimals : -1},
+            {"decimals", type.type == Type::Double ? kValueDisplayDecimals : -1},
             {"canIncrement", false},
             {"canDecrement", false},
             {"inputMode", static_cast<int>(mode)}
         };
         if (type.type == Type::Int && (recordScoped || mode == BindingMode::Literal))
         {
-            if (const auto *value = std::get_if<std::int64_t>(&literal))
+            if (const auto *value = std::get_if<std::int32_t>(&literal))
             {
-                std::int64_t stepSize = 1;
+                std::int32_t stepSize = 1;
                 if (declaration && declaration->step)
                 {
-                    const auto *declared = std::get_if<std::int64_t>(&*declaration->step);
+                    const auto *declared = std::get_if<std::int32_t>(&*declaration->step);
                     if (declared && *declared > 0)
                         stepSize = *declared;
                 }
-                auto within = [&](std::int64_t candidate)
+                auto within = [&](std::int32_t candidate)
                 {
                     if (declaration && declaration->minimum)
-                        if (const auto *minimum = std::get_if<std::int64_t>(&*declaration->minimum);
+                        if (const auto *minimum = std::get_if<std::int32_t>(&*declaration->minimum);
                             minimum && candidate < *minimum)
                             return false;
                     if (declaration && declaration->maximum)
-                        if (const auto *maximum = std::get_if<std::int64_t>(&*declaration->maximum);
+                        if (const auto *maximum = std::get_if<std::int32_t>(&*declaration->maximum);
                             maximum && candidate > *maximum)
                             return false;
                     return true;
                 };
                 row["canIncrement"]
-                    = *value <= std::numeric_limits<std::int64_t>::max() - stepSize && within(*value + stepSize);
+                    = *value <= std::numeric_limits<std::int32_t>::max() - stepSize && within(*value + stepSize);
                 row["canDecrement"]
-                    = *value >= std::numeric_limits<std::int64_t>::min() + stepSize && within(*value - stepSize);
+                    = *value >= std::numeric_limits<std::int32_t>::min() + stepSize && within(*value - stepSize);
             }
         }
         if (declaration)
         {
+            const auto boundType = isShapeType(type.type) ? TypeSpec{Type::Int} : type;
             if (declaration->minimum)
-                row["minimum"] = valueText(*declaration->minimum, type);
+                row["minimum"] = valueText(*declaration->minimum, boundType);
             if (declaration->maximum)
-                row["maximum"] = valueText(*declaration->maximum, type);
+                row["maximum"] = valueText(*declaration->maximum, boundType);
             if (declaration->step)
                 row["step"] = valueText(*declaration->step, type);
-            if (declaration->decimals && type.type != Type::Float)
+            if (declaration->decimals && type.type != Type::Double)
                 row["decimals"] = *declaration->decimals;
         }
         result.push_back({key, nodeIdText, row.value("group").toString(), row.value("tab").toInt(), std::move(row)});
@@ -438,11 +439,21 @@ std::vector<ParameterListModel::Row> AppController::Impl::buildParameterRows() c
     {
         if (this->q->trainingAvailable())
         {
-            const_cast<AppController::Impl *>(this)->ensureTrainingSession();
+            auto *mutableSelf = const_cast<AppController::Impl *>(this);
+            if (editingAllowed())
+                mutableSelf->ensureTrainingSession();
+            else if (const auto view = mutableSelf->trainingViews.find(node->id);
+                     view != mutableSelf->trainingViews.end() && view->second.session.active())
+                mutableSelf->training = &view->second.session;
             for (const auto &port : tool->trainParams)
+            {
+                if (port.type.type == Type::TrainingSet)
+                    continue;
                 add(port.id, port.type, PortStage::Train, &port);
-            for (const auto &port : training->recordParameters())
-                add(port.id, port.type, PortStage::Train, &port, true);
+            }
+            if (training && training->active() && training->node() == node->id)
+                for (const auto &port : training->recordParameters())
+                    add(port.id, port.type, PortStage::Train, &port, true);
         }
         for (const auto &port : contract->initParams)
         {
@@ -586,15 +597,6 @@ void AppController::Impl::refreshParameterModel()
         parameterModelNode = 0;
         return;
     }
-    if (!readsAllowed())
-    {
-        if (parameterModelNode != node->id)
-        {
-            parameterModel.clear();
-            parameterModelNode = 0;
-        }
-        return;
-    }
     parameterModel.sync(buildParameterRows());
     parameterModelNode = node->id;
 }
@@ -620,7 +622,7 @@ QString AppController::outputTitle() const
 {
     const auto *node = impl_->currentNode();
     const auto result = node ? impl_->presentation.displaySnapshot(*node) : ResultSlot::Snapshot{};
-    return result && result->invocation == ProducedBy::Train ? QStringLiteral("训练输出") : QStringLiteral("输出参数");
+    return result && result->training ? QStringLiteral("训练输出") : QStringLiteral("输出参数");
 }
 
 } // namespace visionrt

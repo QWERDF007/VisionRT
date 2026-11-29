@@ -35,11 +35,11 @@ ToolDefinition integerTool()
     tool.nameZh = "整数";
     tool.kind        = ToolKind::Cpp;
     tool.inputs      = {
-        {1, "输入一", {Type::Int}, std::int64_t{10}},
-        {2, "输入二", {Type::Int}, std::int64_t{20}}
+        {1, "输入一", {Type::Int}, std::int32_t{10}},
+        {2, "输入二", {Type::Int}, std::int32_t{20}}
     };
     tool.initParams = {
-        {0, "初值", {Type::Int}, std::int64_t{1}}
+        {0, "初值", {Type::Int}, std::int32_t{1}}
     };
     tool.outputs = {
         {2, "输出", {Type::Int}}
@@ -90,7 +90,7 @@ void portProjectionRetainsIdentityAndRejectsInvalidReferences()
     rejects([&] { dependencyEdges(flow); });
 
     flow = editor.project().flows.front();
-    flow.nodes[0].signatures.outputs.at(2) = {Type::Array, DType::Float32, 2};
+    flow.nodes[0].signatures.outputs.at(2) = {Type::Array, DType::Double, 2};
     const auto incompatible = portRelations(flow);
     assert(incompatible.active.size() == 1 && incompatible.errors.size() == 2);
     assert((incompatible.active.front() == PortRelation{{source, 3}, {target, 2}}));
@@ -112,22 +112,22 @@ void cycleRejectionIsAtomic()
     const auto    spare = editor.addNode("flow_1", tool, {0, 0});
     editor.setBinding("flow_1", b, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{10},
+                          BindingMode::Upstream, std::int32_t{10},
                            SourcePort{a, 2}
     });
     editor.setBinding("flow_1", b, 2,
                       {
-                          BindingMode::Upstream, std::int64_t{20},
+                          BindingMode::Upstream, std::int32_t{20},
                            SourcePort{a, 2}
     });
     editor.setBinding("flow_1", c, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{10},
+                          BindingMode::Upstream, std::int32_t{10},
                            SourcePort{b, 2}
     });
     editor.setBinding("flow_1", a, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{10},
+                          BindingMode::Upstream, std::int32_t{10},
                            SourcePort{spare, 2}
     });
     assert(dependencyEdges(editor.project().flows.front()).size() == 3);
@@ -169,20 +169,20 @@ void inactiveDraftsOnlyDirty()
     assert(node(editor, a).inputs.at(1).mode == BindingMode::Literal);
     assert((node(editor, a).inputs.at(1).source == SourcePort{b, 2}));
     editor.markSaved();
-    editor.setLiteral("flow_1", b, 1, std::int64_t{99});
+    editor.setLiteral("flow_1", b, 1, std::int32_t{99});
     assert(editor.project().dirty);
     assert(node(editor, b).executionRevision == 1);
     assert(editor.project().flows.front().structureRevision == structure + 1);
     editor.markSaved();
-    assert(!editor.setLiteral("flow_1", b, 1, std::int64_t{99}));
+    assert(!editor.setLiteral("flow_1", b, 1, std::int32_t{99}));
     assert(!editor.project().dirty);
     editor.unbind("flow_1", b, 1);
     assert(node(editor, b).inputs.at(1).mode == BindingMode::Upstream);
     assert(!node(editor, b).inputs.at(1).source);
-    assert(std::get<std::int64_t>(node(editor, b).inputs.at(1).literal) == 99);
+    assert(std::get<std::int32_t>(node(editor, b).inputs.at(1).literal) == 99);
     editor.setMode("flow_1", b, 1, BindingMode::Literal);
     assert(node(editor, b).executionRevision == 3);
-    editor.setLiteral("flow_1", b, 0, std::int64_t{42}, PortStage::Init);
+    editor.setLiteral("flow_1", b, 0, std::int32_t{42}, PortStage::Init);
     assert(node(editor, b).executionRevision == 4);
     editor.markSaved();
     rejects([&] { editor.setLiteral("flow_1", b, 1, true); });
@@ -190,10 +190,10 @@ void inactiveDraftsOnlyDirty()
     assert(node(editor, b).executionRevision == 4);
 
     auto arrays                = integerTool();
-    arrays.inputs.front().type = {Type::Array, DType::Int64, 1};
+    arrays.inputs.front().type = {Type::Array, DType::Int, 1};
     const auto makeValue       = []
     {
-        return Array::fromNested(NestedVector<std::int64_t, 1>{2, 9});
+        return Array::fromNested(NestedVector<std::int32_t, 1>{2, 9});
     };
     arrays.inputs.front().defaultValue = makeValue();
     const auto arrayNode               = editor.addNode("flow_1", arrays, {2, 0});
@@ -215,25 +215,25 @@ void copiesRemapInternalSourcesAndPreserveOriginals()
     const auto downstream = editor.addNode("flow_1", tool, {0, 3});
     editor.setBinding("flow_1", a, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{71},
+                          BindingMode::Upstream, std::int32_t{71},
                            SourcePort{external, 2}
     });
     editor.setBinding("flow_1", b, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{72},
+                          BindingMode::Upstream, std::int32_t{72},
                            SourcePort{a, 2}
     });
     editor.setSource("flow_1", b, 2, SourcePort{external, 2});
     editor.setBinding("flow_1", downstream, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{73},
+                          BindingMode::Upstream, std::int32_t{73},
                            SourcePort{b, 2}
     });
     editor.setAlias("flow_1", a, "复制备注");
-    editor.setLiteral("flow_1", a, 0, std::int64_t{24}, PortStage::Init);
+    editor.setLiteral("flow_1", a, 0, std::int32_t{24}, PortStage::Init);
     const auto snapshot = editor.copySelection("flow_1", std::array{a, b});
     editor.setAlias("flow_1", a, "已修改");
-    editor.setLiteral("flow_1", a, 1, std::int64_t{99});
+    editor.setLiteral("flow_1", a, 1, std::int32_t{99});
     const auto mapping = editor.pasteSelection("flow_1", snapshot, {0, 0});
     const auto newA    = mapping.at(a);
     const auto newB    = mapping.at(b);
@@ -244,8 +244,8 @@ void copiesRemapInternalSourcesAndPreserveOriginals()
     assert(!node(editor, newB).inputs.at(2).source);
     assert((node(editor, downstream).inputs.at(1).source == SourcePort{b, 2}));
     assert(node(editor, newA).alias == "复制备注");
-    assert(std::get<std::int64_t>(node(editor, newA).initParams.at(0).literal) == 24);
-    assert(std::get<std::int64_t>(node(editor, newA).inputs.at(1).literal) == 71);
+    assert(std::get<std::int32_t>(node(editor, newA).initParams.at(0).literal) == 24);
+    assert(std::get<std::int32_t>(node(editor, newA).inputs.at(1).literal) == 71);
     assert(node(editor, newA).position.x == node(editor, newB).position.x);
     assert(node(editor, newB).position.y - node(editor, newA).position.y == 1);
     assert(node(editor, newA).position != node(editor, a).position);
@@ -257,7 +257,7 @@ void copiesRemapInternalSourcesAndPreserveOriginals()
     assert(copied.runSelected);
     assert(copied.nodes.size() == editor.project().flows.front().nodes.size());
     assert((copied.nodes[1].inputs.at(1).source == SourcePort{copied.nodes[0].id, 2}));
-    assert(std::get<std::int64_t>(copied.nodes[1].initParams.at(0).literal) == 24);
+    assert(std::get<std::int32_t>(copied.nodes[1].initParams.at(0).literal) == 24);
     assert(std::get<std::string>(copied.nodes[1].initParams.at(1).literal) == "flow_1");
     assert(std::get<std::string>(copied.nodes[1].initParams.at(2).literal) == "0");
 }
@@ -275,7 +275,7 @@ void movementAndDeletionAreAtomic()
     const auto    c    = editor.addNode("flow_1", tool, {2, 2});
     editor.setBinding("flow_1", c, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{10},
+                          BindingMode::Upstream, std::int32_t{10},
                            SourcePort{b, 2}
     });
     editor.setSource("flow_1", near, 1, SourcePort{b, 2});
@@ -332,8 +332,8 @@ void flowsAndBusyGuard()
     rejects([&] { (void)editor.copySelection("flow_1", std::array{a}); });
     rejects([&] { (void)editor.pasteSelection(third, CopiedSelection{}, {0, 0}); });
     rejects([&] { editor.setAlias("flow_1", a, "busy"); });
-    rejects([&] { editor.setLiteral("flow_1", a, 1, std::int64_t{4}); });
-    rejects([&] { editor.setLiteral("flow_1", a, 0, std::int64_t{4}, PortStage::Init); });
+    rejects([&] { editor.setLiteral("flow_1", a, 1, std::int32_t{4}); });
+    rejects([&] { editor.setLiteral("flow_1", a, 0, std::int32_t{4}, PortStage::Init); });
     rejects([&] { editor.setMode("flow_1", a, 1, BindingMode::Upstream); });
     rejects([&] { editor.unbind("flow_1", a, 1); });
     rejects([&] { editor.replaceProject({}); });
@@ -372,11 +372,11 @@ void exhaustedCountersAndCoordinateOverflowRejectWithoutChanges()
     exhausted.nextFlowId                                    = 2;
     exhausted.flows.front().nodes.front().executionRevision = std::numeric_limits<std::uint64_t>::max();
     editor.replaceProject(exhausted);
-    rejects([&] { editor.setLiteral("flow_1", a, 1, std::int64_t{123}); });
-    rejects([&] { editor.setLiteral("flow_1", a, 0, std::int64_t{123}, PortStage::Init); });
+    rejects([&] { editor.setLiteral("flow_1", a, 1, std::int32_t{123}); });
+    rejects([&] { editor.setLiteral("flow_1", a, 0, std::int32_t{123}, PortStage::Init); });
     assert(!editor.project().dirty);
-    assert(std::get<std::int64_t>(node(editor, a).inputs.at(1).literal) == 10);
-    assert(std::get<std::int64_t>(node(editor, a).initParams.at(0).literal) == 1);
+    assert(std::get<std::int32_t>(node(editor, a).inputs.at(1).literal) == 10);
+    assert(std::get<std::int32_t>(node(editor, a).initParams.at(0).literal) == 1);
     exhausted.flows.front().nodes.front().executionRevision = 0;
     exhausted.flows.front().structureRevision               = std::numeric_limits<std::uint64_t>::max();
     editor.replaceProject(exhausted);
@@ -385,7 +385,7 @@ void exhaustedCountersAndCoordinateOverflowRejectWithoutChanges()
         {
             editor.setBinding("flow_1", a, 1,
                               {
-                                  BindingMode::Upstream, std::int64_t{10},
+                                  BindingMode::Upstream, std::int32_t{10},
                                    SourcePort{b, 2}
             });
         });
@@ -418,7 +418,7 @@ void compatibilityAndRelationshipMenusUseEffectiveInputs()
     assert(std::find(candidates.begin(), candidates.end(), SourcePort{otherNode, 2}) == candidates.end());
     editor.setBinding("flow_1", b, 1,
                       {
-                          BindingMode::Upstream, std::int64_t{10},
+                          BindingMode::Upstream, std::int32_t{10},
                            SourcePort{a, 2}
     });
     const auto inputs = editor.compatibleInputs("flow_1", {a, 2});
@@ -445,7 +445,7 @@ void bindingEffectiveSourceDraftsAndOccupiedContract()
 
     // 1. Literal with old draft source
     editor.setBinding("flow_1", b, 1,
-                      {BindingMode::Literal, std::int64_t{42}, SourcePort{a, 2}});
+                      {BindingMode::Literal, std::int32_t{42}, SourcePort{a, 2}});
     assert(node(editor, b).inputs.at(1).mode == BindingMode::Literal);
     assert(node(editor, b).inputs.at(1).source == SourcePort(a, 2));
     assert(!effectiveSource(node(editor, b).inputs.at(1)).has_value());
@@ -501,19 +501,19 @@ void receiverOutputFollowsItsSource()
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_en": "source_flow_id",
       "name_zh": "源流程",
       "type": "string"
     },
     {
-      "id": 1,
+      "id": 2,
       "name_en": "source_node_seq",
       "name_zh": "源节点",
       "type": "string"
     },
     {
-      "id": 2,
+      "id": 3,
       "name_en": "source_port_id",
       "name_zh": "源端口",
       "type": "int"
@@ -525,22 +525,13 @@ void receiverOutputFollowsItsSource()
       "name_en": "value",
       "name_zh": "数据",
       "type_from": {
-        "flow": {
-          "stage": "init",
-          "id": 0
-        },
-        "node": {
-          "stage": "init",
-          "id": 1
-        },
-        "port": {
-          "stage": "init",
-          "id": 2
-        }
+        "flow": "init.1",
+        "node": "init.2",
+        "port": "init.3"
       }
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json",
                                                      {}, {ToolOrigin::Builtin, {}});
     ProjectEditor editor;
@@ -548,13 +539,13 @@ void receiverOutputFollowsItsSource()
     const auto sender = editor.addNode(sourceFlow, integerTool(), {});
     auto arrays = integerTool();
     arrays.nameEn = "test.arrays";
-    arrays.outputs.front().type = {Type::Array, DType::Float32, 2};
+    arrays.outputs.front().type = {Type::Array, DType::Double, 2};
     const auto arraySender = editor.addNode(sourceFlow, arrays, {1, 0});
     const auto receive = editor.addNode("flow_1", receiver, {});
     assert(!node(editor, receive).signatures.outputs.contains(2));
-    editor.setLiteral("flow_1", receive, 0, std::string(sourceFlow), PortStage::Init);
-    editor.setLiteral("flow_1", receive, 1, std::string(std::to_string(sender)), PortStage::Init);
-    editor.setLiteral("flow_1", receive, 2, std::int64_t{2}, PortStage::Init);
+    editor.setLiteral("flow_1", receive, 1, std::string(sourceFlow), PortStage::Init);
+    editor.setLiteral("flow_1", receive, 2, std::string(std::to_string(sender)), PortStage::Init);
+    editor.setLiteral("flow_1", receive, 3, std::int32_t{2}, PortStage::Init);
     assert(node(editor, receive).signatures.outputs.at(2) == TypeSpec{Type::Int});
     const auto sink = editor.addNode("flow_1", integerTool(), {0, 10});
     editor.setSource("flow_1", sink, 1, SourcePort{receive, 2});
@@ -569,11 +560,11 @@ void receiverOutputFollowsItsSource()
          {std::string("0") + std::to_string(sender), "+" + std::to_string(sender), " " + std::to_string(sender),
           std::to_string(sender) + " ", std::string("18446744073709551616")})
     {
-        editor.setLiteral("flow_1", receive, 1, value, PortStage::Init);
+        editor.setLiteral("flow_1", receive, 2, value, PortStage::Init);
         assert(!node(editor, receive).signatures.outputs.contains(2));
         assert(node(editor, receive).outputTypeErrors.at(2).find("源节点序号") != std::string::npos);
     }
-    editor.setLiteral("flow_1", receive, 1, std::string(std::to_string(arraySender)), PortStage::Init);
+    editor.setLiteral("flow_1", receive, 2, std::string(std::to_string(arraySender)), PortStage::Init);
     assert(node(editor, receive).signatures.outputs.at(2) == arrays.outputs.front().type);
     assert(node(editor, receive).executionRevision > revision);
     rejects([&] { dependencyEdges(editor.project().flows.front()); });
@@ -592,9 +583,9 @@ void receiverOutputFollowsItsSource()
     assert(editor.unbind("flow_1", otherSink, 1));
     assert(portRelations(editor.project().flows.front()).errors.empty());
     assert(dependencyEdges(editor.project().flows.front()).size() == 1);
-    editor.setLiteral("flow_1", receive, 2, std::int64_t{9}, PortStage::Init);
+    editor.setLiteral("flow_1", receive, 3, std::int32_t{9}, PortStage::Init);
     assert(!node(editor, receive).signatures.outputs.contains(2));
-    editor.setLiteral("flow_1", receive, 2, std::int64_t{2}, PortStage::Init);
+    editor.setLiteral("flow_1", receive, 3, std::int32_t{2}, PortStage::Init);
     assert(node(editor, receive).signatures.outputs.at(2) == arrays.outputs.front().type);
     editor.renameFlow(sourceFlow, "renamed");
     assert(node(editor, receive).signatures.outputs.at(2) == arrays.outputs.front().type);
@@ -605,9 +596,9 @@ void receiverOutputFollowsItsSource()
     assert(!node(editor, copied.at(receive)).signatures.outputs.contains(2));
     const auto chainFlow = editor.addFlow("chain");
     const auto chain = editor.addNode(chainFlow, receiver, {});
-    editor.setLiteral(chainFlow, chain, 0, std::string("flow_1"), PortStage::Init);
-    editor.setLiteral(chainFlow, chain, 1, std::string(std::to_string(receive)), PortStage::Init);
-    editor.setLiteral(chainFlow, chain, 2, std::int64_t{2}, PortStage::Init);
+    editor.setLiteral(chainFlow, chain, 1, std::string("flow_1"), PortStage::Init);
+    editor.setLiteral(chainFlow, chain, 2, std::string(std::to_string(receive)), PortStage::Init);
+    editor.setLiteral(chainFlow, chain, 3, std::int32_t{2}, PortStage::Init);
     assert(node(editor, chain).signatures.outputs.at(2) == arrays.outputs.front().type);
     auto exhausted = editor.project();
     for (auto &flow : exhausted.flows)
@@ -620,8 +611,8 @@ void receiverOutputFollowsItsSource()
     editor.removeNodes(sourceFlow, std::array{arraySender});
     assert(!node(editor, receive).signatures.outputs.contains(2));
     assert(!node(editor, chain).signatures.outputs.contains(2));
-    editor.setLiteral("flow_1", receive, 0, std::string(chainFlow), PortStage::Init);
-    editor.setLiteral("flow_1", receive, 1, std::string(std::to_string(chain)), PortStage::Init);
+    editor.setLiteral("flow_1", receive, 1, std::string(chainFlow), PortStage::Init);
+    editor.setLiteral("flow_1", receive, 2, std::string(std::to_string(chain)), PortStage::Init);
     assert(!node(editor, receive).signatures.outputs.contains(2));
     assert(!node(editor, chain).signatures.outputs.contains(2));
 }
@@ -634,14 +625,14 @@ void stageBindingsAndImageUpstreamOnlyContract()
     tool.version = "1";
     tool.kind    = ToolKind::Cpp;
     tool.initParams = {
-        {0, "初始化数值", {Type::Int}, std::int64_t{5}},
-        {1, "初始化图像", {Type::Image}, DataRef<Image>(Image{})}
+        {1, "初始化数值", {Type::Int}, std::int32_t{5}},
+        {2, "初始化图像", {Type::Image}, DataRef<Image>(Image{})}
     };
     tool.trainParams = {
-        {0, "训练路径", {Type::String}, std::string("model.zip")}
+        {1, "训练参数", {Type::String}, std::string("cfg")}
     };
     tool.inputs = {
-        {1, "输入数值", {Type::Int}, std::int64_t{1}},
+        {1, "输入数值", {Type::Int}, std::int32_t{1}},
         {2, "输入图像", {Type::Image}, DataRef<Image>(Image{})}
     };
     tool.outputs = {
@@ -655,24 +646,33 @@ void stageBindingsAndImageUpstreamOnlyContract()
     const auto    dst = editor.addNode("flow_1", tool, {0, 1});
 
     // Image ports in both Init and Inputs must default to Upstream and refuse Literal.
-    assert(node(editor, dst).initParams.at(1).mode == BindingMode::Upstream);
+    assert(node(editor, dst).initParams.at(2).mode == BindingMode::Upstream);
     assert(node(editor, dst).inputs.at(2).mode == BindingMode::Upstream);
-    rejects([&] { editor.setMode("flow_1", dst, 1, BindingMode::Literal, PortStage::Init); });
+    rejects([&] { editor.setMode("flow_1", dst, 2, BindingMode::Literal, PortStage::Init); });
     rejects([&] { editor.setMode("flow_1", dst, 2, BindingMode::Literal, PortStage::Inputs); });
 
+    // Host upstream-status port defaults to Upstream (unconnected, literal 0) and still allows Literal mode.
+    const auto &statusBinding = node(editor, dst).inputs.at(kUpstreamStatusPort);
+    assert(statusBinding.mode == BindingMode::Upstream && !statusBinding.source
+           && std::get<std::int32_t>(statusBinding.literal) == 0);
+    assert(editor.setMode("flow_1", dst, kUpstreamStatusPort, BindingMode::Literal, PortStage::Inputs));
+    assert(node(editor, dst).inputs.at(kUpstreamStatusPort).mode == BindingMode::Literal);
+    assert(editor.setMode("flow_1", dst, kUpstreamStatusPort, BindingMode::Upstream, PortStage::Inputs));
+    assert(node(editor, dst).inputs.at(kUpstreamStatusPort).mode == BindingMode::Upstream);
+
     // Non-image Init and Train ports default to Literal and can bind upstream.
-    assert(node(editor, dst).initParams.at(0).mode == BindingMode::Literal);
+    assert(node(editor, dst).initParams.at(1).mode == BindingMode::Literal);
     assert(node(editor, dst).trainParams.at(0).mode == BindingMode::Literal);
-    assert(editor.bindFreeInput("flow_1", {src, 2}, {dst, 0, PortStage::Init}));
+    assert(editor.bindFreeInput("flow_1", {src, 2}, {dst, 1, PortStage::Init}));
     assert(editor.bindFreeInput("flow_1", {src, 4}, {dst, 0, PortStage::Train}));
-    assert(editor.bindFreeInput("flow_1", {src, 3}, {dst, 1, PortStage::Init}));
+    assert(editor.bindFreeInput("flow_1", {src, 3}, {dst, 2, PortStage::Init}));
 
     const auto relations = portRelations(editor.project().flows.front());
     assert(relations.errors.empty() && relations.active.size() == 3);
     assert(dependencyEdges(editor.project().flows.front()).size() == 1);
 
     // Upstream-bound Init/Train ports refuse direct setLiteralWrites.
-    const std::array<LiteralWrite, 1> initWrite{{{PortStage::Init, 0, std::int64_t{9}}}};
+    const std::array<LiteralWrite, 1> initWrite{{{PortStage::Init, 1, std::int32_t{9}}}};
     const std::array<LiteralWrite, 1> trainWrite{{{PortStage::Train, 0, std::string("other.zip")}}};
     rejects([&] { editor.setLiteralWrites("flow_1", dst, initWrite); });
     rejects([&] { editor.setLiteralWrites("flow_1", dst, trainWrite); });
@@ -683,14 +683,14 @@ void stageBindingsAndImageUpstreamOnlyContract()
     // Copy & paste remaps internal Init/Train upstream sources.
     const auto copied = editor.copySelection("flow_1", std::array{src, dst});
     const auto mapped = editor.pasteSelection("flow_1", copied, {2, 0});
-    assert((node(editor, mapped.at(dst)).initParams.at(0).source == SourcePort{mapped.at(src), 2}));
+    assert((node(editor, mapped.at(dst)).initParams.at(1).source == SourcePort{mapped.at(src), 2}));
     assert((node(editor, mapped.at(dst)).trainParams.at(0).source == SourcePort{mapped.at(src), 4}));
 
     // Removing source clears Init/Train upstream sources.
     editor.removeNodes("flow_1", std::array{src});
-    assert(!node(editor, dst).initParams.at(0).source);
+    assert(!node(editor, dst).initParams.at(1).source);
     assert(!node(editor, dst).trainParams.at(0).source);
-    assert(node(editor, dst).initParams.at(1).mode == BindingMode::Upstream && !node(editor, dst).initParams.at(1).source);
+    assert(node(editor, dst).initParams.at(2).mode == BindingMode::Upstream && !node(editor, dst).initParams.at(2).source);
 }
 
 int main()

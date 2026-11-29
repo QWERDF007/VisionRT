@@ -87,7 +87,7 @@ try
       "type": "rectangle"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })",
                                                       root / "tools/custom/lazy/tool.json",
                                                       {
@@ -129,7 +129,7 @@ try
                       << (value ? value->status.message : "missing") << " detail="
                       << (value ? value->status.detail : "") << '\n';
         assert(value && value->status.code == 0);
-        assert(std::get<std::int64_t>(value->outputs.at(2)) == 7);
+        assert(std::get<std::int32_t>(value->outputs.at(2)) == 7);
         const auto &rois = std::get<visionrt::Rectangle>(value->outputs.at(3)).get();
         assert(rois.size() == 1 && rois.front().size() == 1);
         assert((rois.front().front() == std::vector<double>{2, 10.5, 20.5, 30.0, 40.0, 15.0}));

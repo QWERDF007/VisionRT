@@ -10,8 +10,8 @@ namespace {
 
 // Port numbers, never names: a plugin tool keys its values by the number its declaration reserved.
 // The fixture declarations used by the tests declare init[0], inputs[1] and outputs[2].
-constexpr visionrt::PortId kInitCode      = 0;
-constexpr visionrt::PortId kInitInitial   = 0;
+constexpr visionrt::PortId kInitCode      = 1;
+constexpr visionrt::PortId kInitInitial   = 1;
 constexpr visionrt::PortId kInputX        = 1;
 constexpr visionrt::PortId kOutputValue   = 2;
 constexpr visionrt::PortId kOutputY       = 2;
@@ -44,7 +44,7 @@ public:
     {
         std::this_thread::sleep_for(std::chrono::milliseconds(80));
         visionrt::Values out;
-        out.emplace(kOutputY, std::int64_t{42});
+        out.emplace(kOutputY, std::int32_t{42});
         return visionrt::toolResult(std::move(out), {0, "ok"});
     }
 
@@ -71,9 +71,9 @@ public:
     {
     const auto &params = configuration.parameters;
         const auto it = params.find(kInitInitial);
-        if (it != params.end() && std::holds_alternative<std::int64_t>(it->second))
+        if (it != params.end() && std::holds_alternative<std::int32_t>(it->second))
         {
-            count_ = std::get<std::int64_t>(it->second);
+            count_ = std::get<std::int32_t>(it->second);
         }
         else
         {
@@ -97,7 +97,7 @@ public:
     }
 
 private:
-    std::int64_t count_ = 0;
+    std::int32_t count_ = 0;
 };
 
 class FailInitTool final : public visionrt::IToolInstance
@@ -151,11 +151,11 @@ public:
     visionrt::ToolResult execute(const visionrt::Values &in) override
     {
         visionrt::Values out;
-        std::int64_t     x  = 0;
+        std::int32_t     x  = 0;
         const auto       it = in.find(kInputX);
-        if (it != in.end() && std::holds_alternative<std::int64_t>(it->second))
+        if (it != in.end() && std::holds_alternative<std::int32_t>(it->second))
         {
-            x = std::get<std::int64_t>(it->second);
+            x = std::get<std::int32_t>(it->second);
         }
         out.emplace(kOutputY, x * 2);
         return visionrt::toolResult(std::move(out), {0, "ok"});
@@ -231,7 +231,7 @@ public:
     visionrt::ToolStatus initialize(const visionrt::ToolConfiguration &configuration) override
     {
     const auto &parameters = configuration.parameters;
-        code = std::get<std::int64_t>(parameters.at(kInitCode));
+        code = std::get<std::int32_t>(parameters.at(kInitCode));
         return {};
     }
 
@@ -246,10 +246,10 @@ public:
     }
 
 private:
-    std::int64_t code = 0;
+    std::int32_t code = 0;
 };
 
-template<class Tool = void, std::int64_t StatusCode = 0>
+template<class Tool = void, std::int32_t StatusCode = 0>
 visionrt::IToolInstance *VT_CALL pluginCreate(visionrt::ToolStatus *status) noexcept
 {
     try

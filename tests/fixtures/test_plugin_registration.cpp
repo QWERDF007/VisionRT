@@ -13,7 +13,7 @@ constexpr visionrt::PortId kOutputValue = 2;
 class ValueTool final : public visionrt::IToolInstance
 {
 public:
-    explicit ValueTool(std::int64_t value)
+    explicit ValueTool(std::int32_t value)
         : value_(value)
     {
     }
@@ -35,10 +35,10 @@ public:
     }
 
 private:
-    std::int64_t value_;
+    std::int32_t value_;
 };
 
-template<std::int64_t Value>
+template<std::int32_t Value>
 visionrt::IToolInstance *VT_CALL create(visionrt::ToolStatus *status) noexcept
 {
     try

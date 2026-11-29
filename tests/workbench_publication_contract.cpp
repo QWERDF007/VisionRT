@@ -53,10 +53,10 @@ try
     definition.kind        = ToolKind::PythonClass;
     definition.entry       = {"publication", "tool.py", "Tool"};
     definition.initParams = {
-        {1, "初始化值", {Type::Int}, std::int64_t{10}}
+        {1, "初始化值", {Type::Int}, std::int32_t{10}}
     };
     definition.inputs = {
-        {1, "值", {Type::Int}, std::int64_t{1}}
+        {1, "值", {Type::Int}, std::int32_t{1}}
     };
     definition.outputs = {
         {2, "值", {Type::Int}},
@@ -121,7 +121,7 @@ class Tool:
     const auto firstRect  = outputs->capture(kRectOutput);
     const auto firstNote  = outputs->capture(kNoteOutput);
     require(firstValue && firstImage && firstRect && firstNote, "publication success lost an output");
-    require(std::get<std::int64_t>(firstValue->value) == 1, "publication success has the wrong value");
+    require(std::get<std::int32_t>(firstValue->value) == 1, "publication success has the wrong value");
     require(std::get<DataRef<Image>>(firstImage->value).get()[0].at<std::uint8_t>(0, 0) == 11,
             "publication image does not carry the initialized value");
     require(std::get<visionrt::Rectangle>(firstRect->value).get()[0][0][1] == 1.0, "publication rectangle is malformed");
@@ -134,12 +134,12 @@ class Tool:
     require(app.setParameter(kValueInput, false, "2"), "publication value change was rejected");
     idle();
     require(outputs->capture(kValueOutput)->publication == firstPublication
-                && std::get<std::int64_t>(outputs->capture(kValueOutput)->value) == 1,
+                && std::get<std::int32_t>(outputs->capture(kValueOutput)->value) == 1,
             "changing a normal parameter replaced the published result");
     require(app.setParameter(kInitValueInput, true, "20"), "publication init change was rejected");
     idle();
     require(outputs->capture(kValueOutput)->publication == firstPublication
-                && std::get<std::int64_t>(outputs->capture(kValueOutput)->value) == 1,
+                && std::get<std::int32_t>(outputs->capture(kValueOutput)->value) == 1,
             "changing an init parameter replaced the published result");
     app.runNode();
     idle();
@@ -152,7 +152,7 @@ class Tool:
     require(secondImage->publication == secondValue->publication && secondRect->publication == secondValue->publication
                 && secondNote->publication == secondValue->publication,
             "publication rerun is not atomic");
-    require(std::get<std::int64_t>(secondValue->value) == 2, "publication rerun has the wrong value");
+    require(std::get<std::int32_t>(secondValue->value) == 2, "publication rerun has the wrong value");
     require(std::get<DataRef<Image>>(secondImage->value).get()[0].at<std::uint8_t>(0, 0) == 22,
             "publication rerun did not apply the changed init parameter");
     require(std::get<std::string>(secondNote->value) == "20:2", "publication rerun has the wrong note");

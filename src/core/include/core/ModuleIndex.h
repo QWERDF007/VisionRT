@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core/Export.h"
-#include "core/ToolIntegrations.h"
 
 #include <filesystem>
 #include <map>
@@ -16,9 +15,8 @@ struct ModuleEntry
 
 struct ToolIndexEntry
 {
-    std::string      module;
-    std::string      definition;
-    ToolIntegrations integrations;
+    std::string module;
+    std::string definition;
 };
 
 struct ModuleIndex

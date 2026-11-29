@@ -20,10 +20,10 @@ inline constexpr PortId Value    = 2;
 // The cross-flow receiver is a declaration, so its numbers follow the same declaration order. The
 // source port travels as an integer value: it names another node's output by number.
 namespace ReceiveInitPorts {
-inline constexpr PortId SourceFlow = 0;
-inline constexpr PortId SourceNode = 1;
-inline constexpr PortId SourcePort = 2;
-inline constexpr PortId Timeout    = 3;
+inline constexpr PortId SourceFlow = 1;
+inline constexpr PortId SourceNode = 2;
+inline constexpr PortId SourcePort = 3;
+inline constexpr PortId Timeout    = 4;
 }
 namespace ReceivePorts {
 inline constexpr PortId Value               = 2;
@@ -50,13 +50,13 @@ VISIONRT_CORE_API void setOutputDeclarations(NodeDefinition &node, const ToolDef
 VISIONRT_CORE_API void resolveOutputTypes(ProjectDefinition &project);
 VISIONRT_CORE_API TypeMap resolvedOutputTypes(const ToolDefinition &contract);
 
-VISIONRT_CORE_API std::map<std::string, std::filesystem::path> resolveModelReferences(
+VISIONRT_CORE_API std::filesystem::path resolveModelPath(
     const Values &trainValues, const ToolDefinition &definition, const std::filesystem::path &resourceRoot);
-VISIONRT_CORE_API std::map<std::string, std::filesystem::path> nodeModelReferences(
+VISIONRT_CORE_API std::filesystem::path nodeModelPath(
     const NodeDefinition &node, const ToolDefinition &definition, const std::filesystem::path &resourceRoot);
 
 // Hydrates persisted TrainingSet metadata in a node's training parameters by reading original
-// images from the node's configured training resource ZIP archive(s) resolved against resourceRoot.
+// images from the node's configured training resource ZIP archive resolved against resourceRoot.
 VISIONRT_CORE_API Values hydrateNodeTrainingSets(const NodeDefinition &node, const ToolDefinition &definition,
                                                  const std::filesystem::path &resourceRoot,
                                                  std::string *error = nullptr);

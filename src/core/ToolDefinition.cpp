@@ -24,7 +24,7 @@ namespace {
 
 PortId floorId(PortStage stage) noexcept
 {
-    return stage == PortStage::Init || stage == PortStage::Train ? 0 : stage == PortStage::Inputs ? 1 : 2;
+    return stage == PortStage::Outputs ? 2 : 1;
 }
 
 void validateNumericPortValue(const PortValue &val, Type type, const std::string &fieldName, PortId portId)
@@ -32,16 +32,16 @@ void validateNumericPortValue(const PortValue &val, Type type, const std::string
     const auto where = "，参数：" + portLabel(portId);
     if (type == Type::Int)
     {
-        if (!std::holds_alternative<std::int64_t>(val))
+        if (!std::holds_alternative<std::int32_t>(val))
         {
             throw ContractError(fieldName + " type mismatch (expected Int)" + where);
         }
     }
-    else if (type == Type::Float)
+    else if (type == Type::Double)
     {
         if (!std::holds_alternative<double>(val))
         {
-            throw ContractError(fieldName + " type mismatch (expected Float)" + where);
+            throw ContractError(fieldName + " type mismatch (expected Double)" + where);
         }
         if (!std::isfinite(std::get<double>(val)))
         {
@@ -50,14 +50,14 @@ void validateNumericPortValue(const PortValue &val, Type type, const std::string
     }
     else
     {
-        throw ContractError(fieldName + " requires an Int or Float port" + where);
+        throw ContractError(fieldName + " requires an Int or Double port" + where);
     }
 }
 
 bool lessNumber(const PortValue &left, const PortValue &right, Type type)
 {
     if (type == Type::Int)
-        return std::get<std::int64_t>(left) < std::get<std::int64_t>(right);
+        return std::get<std::int32_t>(left) < std::get<std::int32_t>(right);
     return std::get<double>(left) < std::get<double>(right);
 }
 
@@ -88,12 +88,30 @@ const PortDefinition *findPort(const ToolDefinition &def, const PortRef &referen
     return findPort(stagePorts(def, reference.stage), reference.id);
 }
 
+void requireContiguousBusinessIds(const std::vector<PortDefinition> &ports, PortStage stage, PortId startId,
+                                  bool isDatasetField = false)
+{
+    std::set<PortId> ids;
+    for (const auto &port : ports)
+        if (isDatasetField || !isReservedPort(stage, port.id))
+            ids.insert(port.id);
+    PortId expected = startId;
+    for (const PortId id : ids)
+    {
+        if (id != expected)
+            throw ContractError(std::string(isDatasetField ? "训练字段" : stageName(stage)) + " 端口编号必须从 "
+                                + std::to_string(startId) + " 连续递增，缺少或错位：" + std::to_string(expected));
+        ++expected;
+    }
+}
+
 // A declaration never repeats what the type already says, so an output carries display hints and
 // relations only: values, constraints and editors belong to the editing side.
-void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage)
+void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage, bool isDatasetField = false)
 {
     const bool       output = stage == PortStage::Outputs;
     std::set<PortId> ids;
+    int              easyTouchCount = 0;
 
     for (const auto &port : ports)
     {
@@ -113,33 +131,66 @@ void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage)
             if (!isMissing(port.defaultValue) || port.editor != EditorKind::Default || port.minimum || port.maximum
                 || port.step || port.decimals || !port.options.empty() || port.optionsProvider != OptionsProvider::None
                 || port.image || port.alignment || port.sameGeometryAs || port.colorOrder != ColorOrder::Automatic
-                || port.imageVisible)
+                || port.imageVisible || port.easyTouch || port.maxRecords != 0 || !port.fields.empty())
                 throw ContractError("type_from cannot have concrete value or display attributes: " + port.nameZh);
             continue;
         }
         validateTypeSpec(port.type);
         if (stage == PortStage::Train && port.type.type == Type::Image)
             throw ContractError("训练阶段不支持图像类型参数：" + port.nameZh);
+        if (isDatasetField && port.type.type == Type::TrainingSet)
+            throw ContractError("训练数据集字段不能嵌套 training_set：" + port.nameZh);
 
         if (output)
         {
             if (port.editor != EditorKind::Default || port.minimum || port.maximum || port.step || port.decimals
-                || !port.options.empty() || port.optionsProvider != OptionsProvider::None || port.alignment)
+                || !port.options.empty() || port.optionsProvider != OptionsProvider::None || port.alignment
+                || port.easyTouch || port.maxRecords != 0 || !port.fields.empty())
                 throw ContractError("输出端口不能包含输入编辑配置：" + port.nameZh);
         }
+        if (port.maxRecords != 0 || !port.fields.empty())
+        {
+            if (stage != PortStage::Train || isDatasetField || port.type != TypeSpec{Type::TrainingSet})
+                throw ContractError("max_records 与 fields 仅支持训练阶段的 training_set 参数：" + port.nameZh);
+        }
+        if (port.type == TypeSpec{Type::TrainingSet})
+        {
+            if (port.maxRecords < 0)
+                throw ContractError("训练记录上限不能为负数：" + port.nameZh);
+            validatePorts(port.fields, PortStage::Train, true);
+            requireContiguousBusinessIds(port.fields, PortStage::Train, 1, true);
+        }
+        if (port.easyTouch)
+        {
+            if (!isShapeType(port.type.type) || !(stage == PortStage::Inputs || isDatasetField))
+                throw ContractError("easy_touch 仅支持输入阶段或训练数据集字段的形状端口：" + port.nameZh);
+            if (++easyTouchCount > 1)
+                throw ContractError("同一输入列表或训练数据集最多声明一个 easy_touch 端口：" + port.nameZh);
+        }
+
         const bool pathEditor = port.editor == EditorKind::Path;
         if (port.editor == EditorKind::Rect && port.type.type != Type::Rectangle)
             throw ContractError("矩形编辑器要求 ROI 类型端口：" + port.nameZh);
         if (pathEditor && port.type != TypeSpec{Type::String})
             throw ContractError("路径编辑器要求 String 类型端口：" + port.nameZh);
 
-        const bool numeric = (port.type.type == Type::Int || port.type.type == Type::Float);
+        const bool numeric = (port.type.type == Type::Int || port.type.type == Type::Double);
+        const bool shape   = isShapeType(port.type.type);
+        if (!shape && (port.minRegions != 0 || port.maxRegions != 0))
+            throw ContractError("形状数量约束只适用于形状类型端口：" + port.nameZh);
+        if (shape)
+        {
+            if (port.minRegions < 0 || port.maxRegions < 0)
+                throw ContractError("形状数量约束不能为负数：" + port.nameZh);
+            if (port.maxRegions > 0 && port.minRegions > port.maxRegions)
+                throw ContractError("最小值不能大于最大值：" + port.nameZh);
+        }
         if (!numeric)
         {
             if (port.minimum.has_value() || port.maximum.has_value() || port.step.has_value()
                 || port.decimals.has_value())
             {
-                throw ContractError("Numeric constraints (min, max, step, decimals) require an Int or Float port: "
+                throw ContractError("Numeric constraints (min, max, step, decimals) require an Int or Double port: "
                                     + port.nameZh);
             }
             if (!isMissing(port.defaultValue))
@@ -167,7 +218,7 @@ void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage)
             if (port.step.has_value())
             {
                 validateNumericPortValue(*port.step, port.type.type, "step", port.id);
-                const PortValue zero = port.type.type == Type::Int ? PortValue{std::int64_t{0}} : PortValue{0.0};
+                const PortValue zero = port.type.type == Type::Int ? PortValue{std::int32_t{0}} : PortValue{0.0};
                 if (!lessNumber(zero, *port.step, port.type.type))
                 {
                     throw ContractError("步长必须大于零：" + port.nameZh);
@@ -279,7 +330,7 @@ std::vector<EditorKind> editorChoices(const TypeSpec &type)
     switch (type.type)
     {
     case Type::Int:
-    case Type::Float:
+    case Type::Double:
         return {EditorKind::Number};
     case Type::Bool:
         return {EditorKind::Bool, EditorKind::Switch};
@@ -300,9 +351,10 @@ void stripHostPorts(ToolDefinition &def)
 {
     for (auto *list : {&def.initParams, &def.inputs, &def.outputs, &def.trainParams})
     {
-        const auto stage = list == &def.outputs ? PortStage::Outputs
-                         : list == &def.inputs  ? PortStage::Inputs
-                                                : PortStage::Init;
+        const auto stage = list == &def.outputs     ? PortStage::Outputs
+                         : list == &def.inputs      ? PortStage::Inputs
+                         : list == &def.trainParams ? PortStage::Train
+                                                    : PortStage::Init;
         std::erase_if(*list, [stage](const PortDefinition &port) { return isReservedPort(stage, port.id); });
     }
 }
@@ -441,7 +493,7 @@ std::vector<std::string> retypePort(ToolDefinition &def, PortStage stage, PortId
     // Scalar constraints mean the same thing only inside one numeric kind: an int bound is not a
     // float bound, so crossing kinds clears them instead of reinterpreting the numbers.
     const bool keepsNumericConstraints
-        = oldType.type == newType.type && (newType.type == Type::Int || newType.type == Type::Float);
+        = oldType.type == newType.type && (newType.type == Type::Int || newType.type == Type::Double);
     if (!keepsNumericConstraints)
     {
         if (port.minimum)
@@ -507,6 +559,17 @@ std::vector<std::string> retypePort(ToolDefinition &def, PortStage stage, PortId
     {
         port.imageVisible = false;
         note("图像显示");
+    }
+    if (port.easyTouch && !isShapeType(newType.type))
+    {
+        port.easyTouch = false;
+        note("EasyTouch");
+    }
+    if ((port.maxRecords != 0 || !port.fields.empty()) && newType != TypeSpec{Type::TrainingSet})
+    {
+        port.maxRecords = 0;
+        port.fields.clear();
+        note("训练数据集字段");
     }
 
     // References other ports make to this one stay valid only while it still satisfies them.
@@ -615,14 +678,35 @@ std::vector<std::string> erasePort(ToolDefinition &def, PortStage stage, PortId 
 void normalizeToolDefinition(ToolDefinition &def)
 {
     for (auto &port : def.initParams) port.tab = ParameterTab::Initialization;
-    for (auto &port : def.trainParams) port.tab = ParameterTab::Training;
-    if (def.training)
-        for (auto &dataset : def.training->datasets)
-            for (auto &field : dataset.fields)
+
+    const bool hasBusinessTrainParams = std::any_of(
+        def.trainParams.begin(), def.trainParams.end(),
+        [](const PortDefinition &port) { return !isReservedPort(PortStage::Train, port.id); });
+    if (hasBusinessTrainParams)
+    {
+        std::vector<PortDefinition> trainParams;
+        trainParams.reserve(def.trainParams.size() + 1);
+        trainParams.push_back(hostPort(PortStage::Train, kModelPathPort));
+        for (auto &port : def.trainParams)
+        {
+            if (isReservedPort(PortStage::Train, port.id))
+                continue;
+            port.tab = ParameterTab::Training;
+            for (auto &field : port.fields)
             {
                 field.tab = ParameterTab::Training;
-                if (isMissing(field.defaultValue)) field.defaultValue = defaultValue(field.type);
+                if (isMissing(field.defaultValue))
+                    field.defaultValue = defaultValue(field.type);
             }
+            trainParams.push_back(std::move(port));
+        }
+        def.trainParams = std::move(trainParams);
+    }
+    else
+    {
+        def.trainParams.clear();
+    }
+
     // Every contract carries the two status outputs, whatever the node model: the tool writes them
     // like any other port and the host never adds or rewrites one. Materialising here keeps a
     // hand-built contract and a parsed declaration identical.
@@ -654,7 +738,7 @@ void normalizeToolDefinition(ToolDefinition &def)
                 throw ContractError("upstream_status 不接受 options 约束：" + def.nameEn);
             if (port.minimum || port.maximum || port.step || port.decimals)
                 throw ContractError("upstream_status 不接受数值范围约束：" + def.nameEn);
-            if (!isMissing(port.defaultValue) && !equalValues(port.defaultValue, PortValue{std::int64_t{0}}))
+            if (!isMissing(port.defaultValue) && !equalValues(port.defaultValue, PortValue{std::int32_t{0}}))
                 throw ContractError("upstream_status 的默认值必须为 0：" + def.nameEn);
         }
         def.inputs = std::move(inputs);
@@ -671,9 +755,10 @@ void normalizeToolDefinition(ToolDefinition &def)
     for (auto *list : {&def.initParams, &def.inputs, &def.outputs, &def.trainParams})
         for (auto &port : *list)
             if (!port.typeFrom
-                && !isReservedPort(list == &def.outputs  ? PortStage::Outputs
-                                   : list == &def.inputs ? PortStage::Inputs
-                                                         : list == &def.trainParams ? PortStage::Train : PortStage::Init,
+                && !isReservedPort(list == &def.outputs     ? PortStage::Outputs
+                                   : list == &def.inputs    ? PortStage::Inputs
+                                   : list == &def.trainParams ? PortStage::Train
+                                                              : PortStage::Init,
                                    port.id)
                 && isMissing(port.defaultValue))
                 port.defaultValue = defaultValue(port.type);
@@ -727,36 +812,22 @@ void validateToolDefinition(const ToolDefinition &def)
     validatePorts(def.inputs, PortStage::Inputs);
     validatePorts(def.outputs, PortStage::Outputs);
 
-    if (def.training)
+    requireContiguousBusinessIds(def.inputs, PortStage::Inputs, 1);
+    requireContiguousBusinessIds(def.outputs, PortStage::Outputs, 2);
+    requireContiguousBusinessIds(def.trainParams, PortStage::Train, 1);
+    if (def.nodeModel == NodeModel::Fixed)
+        requireContiguousBusinessIds(def.initParams, PortStage::Init, 1);
+
+    if (!def.trainParams.empty())
     {
-        const auto &spec = *def.training;
-        std::set<PortId> datasets;
-        for (const auto &dataset : spec.datasets)
-        {
-            const auto *parameter = findPort(def.trainParams, dataset.parameter);
-            if (!datasets.insert(dataset.parameter).second || !parameter || parameter->type != TypeSpec{Type::TrainingSet})
-                throw ContractError("训练数据编辑必须关联唯一的训练集参数");
-            if (dataset.image)
-            {
-                const auto *image = findPort(def, *dataset.image);
-                if (!image || image->type != TypeSpec{Type::Image}) throw ContractError("训练图像来源必须引用图像参数");
-            }
-            if (dataset.maxRecords < 0) throw ContractError("训练记录上限不能为负数");
-            validatePorts(dataset.fields, PortStage::Train);
-        }
-        std::set<std::string> artifacts;
-        std::set<PortId> targets, sources;
-        for (const auto &artifact : spec.artifacts)
-        {
-            const auto *target = findPort(def.trainParams, artifact.target.id);
-            const auto *output = findPort(def.outputs, artifact.sourcePort);
-            if (!artifacts.insert(artifact.id).second || !targets.insert(artifact.target.id).second
-                || !sources.insert(artifact.sourcePort).second || artifact.id.empty() || artifact.format.empty()
-                || artifact.version < 1 || artifact.target.stage != PortStage::Train
-                || !target || target->type != TypeSpec{Type::String}
-                || !output || output->type != TypeSpec{Type::String} || output->producedBy == ProducedBy::Execute)
-                throw ContractError("模型产物必须关联唯一的训练路径参数与共享路径输出");
-        }
+        const auto *modelPort = findPort(def.trainParams, kModelPathPort);
+        if (!modelPort || modelPort->type != TypeSpec{Type::String})
+            throw ContractError("带训练参数的工具必须包含宿主模型路径端口 train_params.0：" + def.nameEn);
+        const bool hasBusiness = std::any_of(
+            def.trainParams.begin(), def.trainParams.end(),
+            [](const PortDefinition &port) { return !isReservedPort(PortStage::Train, port.id); });
+        if (!hasBusiness)
+            throw ContractError("train_params 不能仅包含宿主模型路径端口：" + def.nameEn);
     }
 
     const auto requireImage = [&](const PortRef &reference, const char *context)
@@ -841,11 +912,11 @@ void validateToolDefinition(const ToolDefinition &def)
                 = mode && mode->type == TypeSpec{Type::Int} && mode->options.size() == 2
                && std::any_of(
                       mode->options.begin(), mode->options.end(), [](const auto &value)
-                      { return equalValues(value.value, PortValue{std::int64_t{static_cast<int>(BindingMode::Literal)}}); })
+                      { return equalValues(value.value, PortValue{std::int32_t{static_cast<int>(BindingMode::Literal)}}); })
                && std::any_of(
                       mode->options.begin(), mode->options.end(), [](const auto &value)
-                      { return equalValues(value.value, PortValue{std::int64_t{static_cast<int>(BindingMode::Upstream)}}); })
-               && equalValues(mode->defaultValue, PortValue{std::int64_t{static_cast<int>(BindingMode::Literal)}});
+                      { return equalValues(value.value, PortValue{std::int32_t{static_cast<int>(BindingMode::Upstream)}}); })
+               && equalValues(mode->defaultValue, PortValue{std::int32_t{static_cast<int>(BindingMode::Literal)}});
             if (!validMode)
                 throw ContractError("条件节点必须声明整数条件来源，选项 Literal/Upstream，默认 Literal：" + def.nameEn);
             const std::array<PortId, 4> branches{2, 3, 4, 5};

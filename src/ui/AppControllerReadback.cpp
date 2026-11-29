@@ -20,7 +20,7 @@ void AppController::Impl::beginDrain(std::function<void()> continuation)
     if (pendingTraining)
     {
         pendingTraining.reset();
-        pendingTrainingArtifacts.clear();
+        pendingTrainingModel.reset();
         editor.setBusy(state != RuntimeState::Idle);
         emit q->runtimeChanged();
     }

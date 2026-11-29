@@ -64,6 +64,8 @@ class VISIONRT_UI_API AppController : public QObject
     Q_PROPERTY(int drawShape READ drawShape NOTIFY resultsChanged)
     Q_PROPERTY(bool trainingAvailable READ trainingAvailable NOTIFY trainingChanged)
     Q_PROPERTY(bool trainingMode READ trainingMode WRITE setTrainingMode NOTIFY trainingChanged)
+    Q_PROPERTY(QVariantList trainingDatasets READ trainingDatasets NOTIFY trainingChanged)
+    Q_PROPERTY(int selectedTrainingDataset READ selectedTrainingDataset NOTIFY trainingChanged)
     Q_PROPERTY(QVariantList trainingRecords READ trainingRecords NOTIFY trainingChanged)
     Q_PROPERTY(QAbstractListModel *trainingRecordModel READ trainingRecordModel CONSTANT)
     Q_PROPERTY(QString selectedTrainingDraftRecord READ selectedTrainingDraftRecord NOTIFY trainingChanged)
@@ -147,6 +149,8 @@ public:
     bool                trainingAvailable() const;
     bool                trainingMode() const;
     void                setTrainingMode(bool value);
+    QVariantList        trainingDatasets() const;
+    int                 selectedTrainingDataset() const;
     QVariantList        trainingRecords() const;
     QAbstractListModel *trainingRecordModel() const;
     QString             selectedTrainingDraftRecord() const;

@@ -101,10 +101,8 @@ void roiParameterContract()
     {
       "name_zh": "图像",
       "type": "image",
-      "display": {
-        "color_order": "bgr",
-        "visible": true
-      },
+      "color_order": "bgr",
+      "visible": true,
       "id": 2
     },
     {
@@ -115,16 +113,11 @@ void roiParameterContract()
     {
       "name_zh": "源矩形",
       "type": "rectangle",
-      "relations": {
-        "image": {
-          "stage": "outputs",
-          "id": 2
-        }
-      },
+      "image": "outputs.2",
       "id": 4
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     write("python/custom/roi/editor.py",
           "import numpy as np\ndef run(inputs):\n"
@@ -159,12 +152,7 @@ void roiParameterContract()
       "default": [
         []
       ],
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 1
-        }
-      },
+      "image": "inputs.1",
       "id": 2
     },
     {
@@ -181,15 +169,8 @@ void roiParameterContract()
           ]
         ]
       ],
-      "ui": {
-        "editor": "rect"
-      },
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 1
-        }
-      },
+      "editor": "rect",
+      "image": "inputs.1",
       "id": 3
     },
     {
@@ -206,15 +187,8 @@ void roiParameterContract()
           ]
         ]
       ],
-      "ui": {
-        "editor": "rect"
-      },
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 1
-        }
-      },
+      "editor": "rect",
+      "image": "inputs.1",
       "id": 4
     },
     {
@@ -222,12 +196,7 @@ void roiParameterContract()
       "name_zh": "圆",
       "type": "circle",
       "default": [],
-      "relations": {
-        "image": {
-          "stage": "inputs",
-          "id": 1
-        }
-      }
+      "image": "inputs.1"
     }
   ],
   "outputs": [
@@ -239,86 +208,54 @@ void roiParameterContract()
     {
       "name_zh": "图像",
       "type": "image",
-      "relations": {
-        "same_geometry_as": {
-          "stage": "inputs",
-          "id": 1
-        }
-      },
-      "display": {
-        "color_order": "bgr",
-        "visible": true
-      },
+      "same_geometry_as": "inputs.1",
+      "color_order": "bgr",
+      "visible": true,
       "id": 3
     },
     {
       "name_zh": "结果区域",
       "type": "rectangle",
-      "relations": {
-        "image": {
-          "stage": "outputs",
-          "id": 3
-        }
-      },
+      "image": "outputs.3",
       "id": 4
     },
     {
       "name_zh": "其他坐标图像",
       "type": "image",
-      "display": {
-        "visible": true
-      },
+      "visible": true,
       "id": 5
     },
     {
       "name_zh": "空图像输出",
       "type": "image",
-      "display": {
-        "visible": true
-      },
+      "visible": true,
       "id": 6
     },
     {
       "name_zh": "裁剪坐标图像",
       "type": "image",
-      "display": {
-        "visible": true
-      },
+      "visible": true,
       "id": 7
     },
     {
       "name_zh": "裁剪坐标区域",
       "type": "rectangle",
-      "relations": {
-        "image": {
-          "stage": "outputs",
-          "id": 7
-        }
-      },
+      "image": "outputs.7",
       "id": 8
     },
     {
       "name_zh": "原点坐标",
-      "type": {
-        "type": "array",
-        "dtype": "float64",
-        "rank": 2
-      },
+      "type": "double[][]",
       "id": 9
     },
     {
       "name_zh": "其他坐标区域",
       "type": "rectangle",
-      "relations": {
-        "image": {
-          "stage": "outputs",
-          "id": 5
-        }
-      },
+      "image": "outputs.5",
       "id": 10
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
 
     AppController app(1, directory.path());

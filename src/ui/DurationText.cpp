@@ -32,35 +32,13 @@ NodeTimingText nodeTimingText(const NodeSnapshot *snapshot)
     if (!enteredExecution(snapshot))
         return {};
 
-    const auto &t  = snapshot->timing;
-    const auto  op = t.pythonBridge ? t.pythonCallMs : t.adapterExecuteMs;
-    const bool  opMeasured = t.pythonBridge ? t.pythonCallMeasured : t.toolCallMeasured;
+    const auto &t = snapshot->timing;
 
     NodeTimingText text;
-    text.total = stageText(true, t.totalMs);
-    // The tool API call is the tool's own work: the execute boundary for a native tool, the real
-    // function or class-method call for a Python one, where the bridge cost belongs to the
-    // neighbouring stages. It is the middle line of the hover card, between the two aggregates.
-    text.toolCall = stageText(opMeasured, op);
-    // Hover-card phases. Bridging is counted once: the GIL wait and input mapping are preparation,
-    // the output copy belongs to post-processing, and the function call is the operator time. Only
-    // stages that were actually measured contribute, so a stale field can never leak into a sum.
-    const bool preprocessMeasured  = t.prepareMeasured || t.initMeasured || t.pythonInputMeasured;
-    const bool postprocessMeasured = t.validateMeasured || t.pythonOutputMeasured;
-    double     preprocessMs        = 0.0;
-    double     postprocessMs       = 0.0;
-    if (t.prepareMeasured)
-        preprocessMs += t.prepareMs;
-    if (t.initMeasured)
-        preprocessMs += t.initMs;
-    if (t.pythonInputMeasured)
-        preprocessMs += t.waitGilMs + t.pythonInputMs;
-    if (t.validateMeasured)
-        postprocessMs += t.validateMs;
-    if (t.pythonOutputMeasured)
-        postprocessMs += t.pythonOutputMs;
-    text.preprocess  = stageText(preprocessMeasured, preprocessMs);
-    text.postprocess = stageText(postprocessMeasured, postprocessMs);
+    text.total       = stageText(true, t.totalMs);
+    text.toolCall    = stageText(true, t.totalMs);
+    text.preprocess  = {};
+    text.postprocess = {};
     text.prepare     = stageText(t.prepareMeasured, t.prepareMs);
     text.init        = stageText(t.initMeasured, t.initMs);
     text.validate    = stageText(t.validateMeasured, t.validateMs);

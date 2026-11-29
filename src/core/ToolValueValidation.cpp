@@ -11,9 +11,9 @@ namespace {
 
 std::string numberText(const PortValue &value)
 {
-    if (std::holds_alternative<std::int64_t>(value))
+    if (std::holds_alternative<std::int32_t>(value))
     {
-        return std::to_string(std::get<std::int64_t>(value));
+        return std::to_string(std::get<std::int32_t>(value));
     }
     return std::to_string(std::get<double>(value));
 }
@@ -22,7 +22,7 @@ bool lessNumber(const PortValue &left, const PortValue &right, Type type)
 {
     if (type == Type::Int)
     {
-        return std::get<std::int64_t>(left) < std::get<std::int64_t>(right);
+        return std::get<std::int32_t>(left) < std::get<std::int32_t>(right);
     }
     return std::get<double>(left) < std::get<double>(right);
 }
@@ -50,23 +50,26 @@ void validateToolValue(const PortDefinition &port, const PortValue &value, Value
         throw ContractError(port.nameZh + " 的值不在允许的选项内");
     }
 
-    if (isShapeType(port.type.type) && (port.minRegions || port.maxRegions))
+    if (isShapeType(port.type.type))
     {
-        const auto &groups = *shapeRegions(value);
-        if (groups.empty() && port.minRegions > 0 && completeness == ValueCompleteness::Complete)
-            throw ContractError(port.nameZh + " 的区域数量少于声明下限");
-        for (const auto &group : groups)
+        if (port.minRegions > 0 || port.maxRegions > 0)
         {
-            if (completeness == ValueCompleteness::Complete && group.size() < static_cast<std::size_t>(port.minRegions))
+            const auto &groups = *shapeRegions(value);
+            if (groups.empty() && port.minRegions > 0 && completeness == ValueCompleteness::Complete)
                 throw ContractError(port.nameZh + " 的区域数量少于声明下限");
-            if (port.maxRegions && group.size() > static_cast<std::size_t>(port.maxRegions))
-                throw ContractError(port.nameZh + " 的区域数量超过声明上限");
+            for (const auto &group : groups)
+            {
+                if (completeness == ValueCompleteness::Complete
+                    && group.size() < static_cast<std::size_t>(port.minRegions))
+                    throw ContractError(port.nameZh + " 的区域数量少于声明下限");
+                if (port.maxRegions > 0 && group.size() > static_cast<std::size_t>(port.maxRegions))
+                    throw ContractError(port.nameZh + " 的区域数量超过声明上限");
+            }
         }
     }
-
-    if (port.minimum || port.maximum)
+    else if (port.minimum || port.maximum)
     {
-        if (port.type.type == Type::Float && !std::isfinite(std::get<double>(value)))
+        if (port.type.type == Type::Double && !std::isfinite(std::get<double>(value)))
         {
             throw ContractError(port.nameZh + " 的值必须为有限数值");
         }
@@ -101,7 +104,7 @@ void validateToolOutput(const PortDefinition &port, const PortValue &value, cons
 }
 
 ToolStatus validateToolExecution(const std::vector<PortDefinition> &ports, Values &outputs,
-                                 const std::string &detail, ProducedBy phase)
+                                 const std::string &detail, bool training)
 {
     const auto codeIt = outputs.find(kStatusCodePort);
     if (codeIt == outputs.end())
@@ -110,12 +113,12 @@ ToolStatus validateToolExecution(const std::vector<PortDefinition> &ports, Value
     if (messageIt == outputs.end())
         throw ContractError("缺少状态消息端口：" + portLabel(kStatusMessagePort));
 
-    if (!std::holds_alternative<std::int64_t>(codeIt->second))
+    if (!std::holds_alternative<std::int32_t>(codeIt->second))
         throw ContractError("状态码端口类型必须为整数");
     if (!std::holds_alternative<std::string>(messageIt->second))
         throw ContractError("状态消息端口类型必须为字符串");
 
-    const auto code = std::get<std::int64_t>(codeIt->second);
+    const auto  code    = std::get<std::int32_t>(codeIt->second);
     const auto &message = std::get<std::string>(messageIt->second);
 
     validateUtf8(message);
@@ -123,27 +126,16 @@ ToolStatus validateToolExecution(const std::vector<PortDefinition> &ports, Value
 
     ToolStatus status{code, message, detail};
 
-    // The one completion point for a tool answer: every declared business output must be published.
-    // The host never fills one from the declaration, so a successful status can never disguise a
-    // result the tool did not produce.
     std::set<PortId> declared;
     for (const auto &port : ports)
     {
         declared.insert(port.id);
         if (isReservedPort(PortStage::Outputs, port.id))
             continue;
-        if (port.producedBy != ProducedBy::Both && port.producedBy != phase)
-        {
-            outputs.insert_or_assign(port.id, Missing{});
-            continue;
-        }
         const auto found = outputs.find(port.id);
         if (found == outputs.end() || isMissing(found->second))
         {
-            // A failing invocation may leave a business port empty. Keeping it empty — instead of
-            // substituting the declared default — is what lets a downstream gate tell "no value was
-            // produced" from a real false/zero value.
-            if (!status)
+            if (!status || training)
             {
                 outputs.insert_or_assign(port.id, Missing{});
                 continue;

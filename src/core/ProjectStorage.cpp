@@ -281,7 +281,8 @@ void reconcileStageBindings(ProjectLoadResult &result, const FlowDefinition &flo
         else
         {
             binding.literal = defaultValue(port);
-            if (port.type.type == Type::Image || isMissing(binding.literal))
+            if (port.type.type == Type::Image || isMissing(binding.literal)
+                || (stage == PortStage::Inputs && isReservedPort(PortStage::Inputs, port.id)))
                 binding.mode = BindingMode::Upstream;
             if (!(stage == PortStage::Inputs && isReservedPort(PortStage::Inputs, port.id)))
             {
@@ -436,7 +437,7 @@ ProjectLoadResult decodeProject(const ValueJson::Document &document, const ToolR
     json::fields(root, {"format_version", "project", "flows"}, "root");
     if (!root.value("format_version").isDouble())
         invalid("format_version 必须是整数");
-    const auto version = std::get<std::int64_t>(document.decode({"format_version"}, {Type::Int}));
+    const auto version = std::get<std::int32_t>(document.decode({"format_version"}, {Type::Int}));
     if (version != projectFormatVersion)
         invalid("format_version 不受支持，要求 " + std::to_string(projectFormatVersion)
                 + "，实际 " + std::to_string(version));
@@ -679,8 +680,8 @@ ProjectLoadResult decodeProject(const ValueJson::Document &document, const ToolR
             if (!laidOut.insert(id).second)
                 invalid("layout 节点重复：" + std::to_string(id));
             const QStringList itemPath{"flows", QString::number(flowIndex), "layout", QString::number(i)};
-            const auto col = std::get<std::int64_t>(document.decode(itemPath + QStringList{"col"}, {Type::Int}));
-            const auto row = std::get<std::int64_t>(document.decode(itemPath + QStringList{"row"}, {Type::Int}));
+            const auto col = std::get<std::int32_t>(document.decode(itemPath + QStringList{"col"}, {Type::Int}));
+            const auto row = std::get<std::int32_t>(document.decode(itemPath + QStringList{"row"}, {Type::Int}));
             if (col < std::numeric_limits<int>::min() || col > std::numeric_limits<int>::max()
                 || row < std::numeric_limits<int>::min() || row > std::numeric_limits<int>::max())
                 invalid("layout 坐标超出有符号整数范围");
@@ -848,7 +849,9 @@ ProjectLoadResult decodeProject(const ValueJson::Document &document, const ToolR
                     const auto sig     = node.signatures.stageTypes(stage).find(id);
                     const bool isImage = sig != node.signatures.stageTypes(stage).end()
                                       && sig->second.type == Type::Image;
-                    binding->second.mode = isImage ? BindingMode::Upstream : BindingMode::Literal;
+                    const bool keepUpstream = isImage
+                                           || (stage == PortStage::Inputs && isReservedPort(PortStage::Inputs, id));
+                    binding->second.mode = keepUpstream ? BindingMode::Upstream : BindingMode::Literal;
                     binding->second.source.reset();
                 }
                 diagnose(result, ProjectStorageCode::InvalidReference, flow, node, field,
@@ -931,7 +934,8 @@ QJsonObject encodeProject(const ProjectDefinition &project)
                     if (wired && isMissing(binding.literal))
                         continue;
                     if (stage == PortStage::Inputs && isReservedPort(PortStage::Inputs, id)
-                        && binding.mode == BindingMode::Literal && isMissing(binding.literal))
+                        && binding.mode == BindingMode::Upstream
+                        && (isMissing(binding.literal) || equalValues(binding.literal, PortValue{std::int32_t{0}})))
                         continue;
                     QJsonObject item{
                         { "port", static_cast<double>(id)},

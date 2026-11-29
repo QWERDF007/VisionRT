@@ -48,7 +48,7 @@ public:
 
     ToolResult execute(const Values &) override
     {
-        return {{{0, std::int64_t{0}}, {1, std::string{}}}, {}};
+        return {{{0, std::int32_t{0}}, {1, std::string{}}}, {}};
     }
 
     ToolStatus release() override
@@ -68,7 +68,7 @@ public:
     ToolStatus initialize(const ToolConfiguration &configuration) override { return {}; }
     ToolResult execute(const Values &) override
     {
-        return {{{0, std::int64_t{9}}, {1, std::string("资源读取失败")}}, "实际资源路径"};
+        return {{{0, std::int32_t{9}}, {1, std::string("资源读取失败")}}, "实际资源路径"};
     }
     ToolStatus release() override { return {}; }
 };
@@ -227,13 +227,13 @@ try
             "a tool result was labeled as a framework failure");
     require(engine.pollLatest().diagnostics.empty(), "polling replayed the tool failure");
     business.nameEn = "InvalidInitialization";
-    business.initParams.push_back({3, "参数", {Type::Int}, std::int64_t{1}});
+    business.initParams.push_back({1, "参数", {Type::Int}, std::int32_t{1}});
     registry.addDefinition(business);
     registry.registerCpp(business, [] { return std::make_unique<BusinessFailure>(); });
     ProjectEditor invalid;
     invalid.addNode(invalid.project().flows.front().id, *registry.find(business.nameEn), {0, 0});
     auto invalidProject = invalid.project();
-    invalidProject.flows.front().nodes.front().initParams[3].literal = std::string("wrong type");
+    invalidProject.flows.front().nodes.front().initParams[1].literal = std::string("wrong type");
     require(engine.start(invalidProject, registry, RunMode::Once).code == 0, "initialization rejection run refused");
     const auto invalidResult = settle();
     require(invalidResult.diagnostics.size() == 1

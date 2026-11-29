@@ -109,7 +109,7 @@ void resolveOutputTypes(ProjectDefinition &project)
         const auto portValue    = node.initParams.find(reference->second.portParameter.id);
         const auto *portCell    = portValue == node.initParams.end() || portValue->second.mode != BindingMode::Literal
                                       ? nullptr
-                                      : std::get_if<std::int64_t>(&portValue->second.literal);
+                                      : std::get_if<std::int32_t>(&portValue->second.literal);
         const PortId sourcePort = portCell && *portCell > 0 ? static_cast<PortId>(*portCell) : 0;
         const bool   sourcePortOk = sourcePort != 0;
         std::optional<TypeSpec> type;
@@ -313,7 +313,7 @@ Values nodeParameters(const NodeDefinition &node, const ToolDefinition &definiti
         parameters.emplace(kVariablesInitPort, Array::fromNested(std::move(variables)));
         parameters.emplace(kProgramInitPort, Array::fromNested(std::move(program)));
         if (definition.nodeModel == NodeModel::Condition)
-            parameters.emplace(kConditionModePort, static_cast<std::int64_t>(conditionUsesUpstream(node) ? BindingMode::Upstream : BindingMode::Literal));
+            parameters.emplace(kConditionModePort, static_cast<std::int32_t>(conditionUsesUpstream(node) ? BindingMode::Upstream : BindingMode::Literal));
         return parameters;
     }
     for (const auto &port : definition.initParams)
@@ -325,34 +325,29 @@ Values nodeParameters(const NodeDefinition &node, const ToolDefinition &definiti
     return parameters;
 }
 
-std::map<std::string, std::filesystem::path> resolveModelReferences(
+std::filesystem::path resolveModelPath(
     const Values &trainValues, const ToolDefinition &definition, const std::filesystem::path &resourceRoot)
 {
-    std::map<std::string, std::filesystem::path> result;
-    if (!definition.training)
-        return result;
-    for (const auto &artifact : definition.training->artifacts)
-    {
-        const auto parameter = trainValues.find(artifact.target.id);
-        if (parameter == trainValues.end())
-            continue;
-        const auto *text = std::get_if<std::string>(&parameter->second);
-        if (!text || text->empty())
-            continue;
-        const auto file = pathFromUtf8(*text);
-        result.emplace(artifact.id, (file.is_absolute() ? file : resourceRoot / file).lexically_normal());
-    }
-    return result;
+    if (definition.trainParams.empty())
+        return {};
+    const auto parameter = trainValues.find(kModelPathPort);
+    if (parameter == trainValues.end())
+        return {};
+    const auto *text = std::get_if<std::string>(&parameter->second);
+    if (!text || text->empty())
+        return {};
+    const auto file = pathFromUtf8(*text);
+    return (file.is_absolute() ? file : resourceRoot / file).lexically_normal();
 }
 
-std::map<std::string, std::filesystem::path> nodeModelReferences(
+std::filesystem::path nodeModelPath(
     const NodeDefinition &node, const ToolDefinition &definition, const std::filesystem::path &resourceRoot)
 {
     Values trainValues;
     for (const auto &[id, binding] : node.trainParams)
         if (binding.mode == BindingMode::Literal)
             trainValues.emplace(id, binding.literal);
-    return resolveModelReferences(trainValues, definition, resourceRoot);
+    return resolveModelPath(trainValues, definition, resourceRoot);
 }
 
 Values hydrateNodeTrainingSets(const NodeDefinition &node, const ToolDefinition &definition,
@@ -361,7 +356,15 @@ Values hydrateNodeTrainingSets(const NodeDefinition &node, const ToolDefinition 
     Values hydrated;
     for (const auto &[id, binding] : node.trainParams)
         hydrated.emplace(id, copyProjectLiteral(binding.literal));
-    if (!definition.training || definition.training->datasets.empty())
+
+    bool hasDatasets = false;
+    for (const auto &port : definition.trainParams)
+        if (port.type == TypeSpec{Type::TrainingSet})
+        {
+            hasDatasets = true;
+            break;
+        }
+    if (!hasDatasets)
         return hydrated;
 
     auto appendError = [&](const std::string &message)
@@ -373,19 +376,21 @@ Values hydrateNodeTrainingSets(const NodeDefinition &node, const ToolDefinition 
         *error += message;
     };
 
-    const auto models = nodeModelReferences(node, definition, resourceRoot);
-    std::map<std::filesystem::path, std::vector<TrainingArchiveImage>> cache;
-    std::set<std::filesystem::path>                                            failedArchives;
+    const auto                                       archivePath = nodeModelPath(node, definition, resourceRoot);
+    std::optional<std::vector<TrainingArchiveImage>> cachedImages;
+    bool                                             archiveFailed = false;
 
-    for (const auto &datasetSpec : definition.training->datasets)
+    for (const auto &port : definition.trainParams)
     {
-        const auto paramIt = hydrated.find(datasetSpec.parameter);
+        if (port.type != TypeSpec{Type::TrainingSet})
+            continue;
+        const auto paramIt = hydrated.find(port.id);
         if (paramIt == hydrated.end())
             continue;
         const auto *existing = std::get_if<DataRef<TrainingSet>>(&paramIt->second);
         if (!existing)
             continue;
-        const auto &srcSet = existing->get();
+        const auto &srcSet      = existing->get();
         bool        needsPixels = false;
         for (const auto &[imgId, img] : srcSet.images)
             if (img.pixels.empty())
@@ -401,38 +406,37 @@ Values hydrateNodeTrainingSets(const NodeDefinition &node, const ToolDefinition 
             if (!img.pixels.empty())
                 img.pixels = img.pixels.clone();
 
-        bool loadedFromArchive = false;
-        for (const auto &[artifactId, archivePath] : models)
+        if (archivePath.empty())
         {
-            if (failedArchives.contains(archivePath))
-                continue;
-            if (!cache.contains(archivePath))
+            appendError("节点尚未配置训练资源包路径，无法还原训练原图");
+            paramIt->second = DataRef<TrainingSet>(std::move(updated));
+            continue;
+        }
+        if (!cachedImages && !archiveFailed)
+        {
+            try
             {
-                try
-                {
-                    cache.emplace(archivePath, TrainingArchive::readImages(archivePath));
-                }
-                catch (const std::exception &ex)
-                {
-                    failedArchives.insert(archivePath);
-                    appendError("无法从训练资源包加载原图（" + artifactId + "）：" + ex.what());
-                    continue;
-                }
+                cachedImages = TrainingArchive::readImages(archivePath);
             }
-            for (const auto &stored : cache.at(archivePath))
+            catch (const std::exception &ex)
             {
-                if (stored.datasetPort != datasetSpec.parameter)
+                archiveFailed = true;
+                appendError("无法从训练资源包加载原图：" + std::string(ex.what()));
+            }
+        }
+        if (cachedImages)
+        {
+            for (const auto &stored : *cachedImages)
+            {
+                if (stored.datasetPort != port.id)
                     continue;
                 if (const auto target = updated.images.find(stored.imageId); target != updated.images.end())
                 {
                     target->second.pixels     = stored.pixels.clone();
                     target->second.colorOrder = stored.colorOrder;
-                    loadedFromArchive         = true;
                 }
             }
         }
-        if (!loadedFromArchive && models.empty())
-            appendError("节点尚未配置训练资源包路径，无法还原训练原图");
         paramIt->second = DataRef<TrainingSet>(std::move(updated));
     }
     return hydrated;

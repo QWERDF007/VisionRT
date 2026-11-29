@@ -67,7 +67,7 @@ Dialog {
                     name: "结果1",
                     symbol: "r1",
                     expression: "",
-                    type: conditionMode ? PortType.Bool : PortType.Float,
+                    type: conditionMode ? PortType.Bool : PortType.Double,
                     dtype: -1,
                     rank: -1,
                     exposed: !conditionMode
@@ -105,7 +105,7 @@ Dialog {
             portId: allocatePort(),
             name: "变量" + (rows.length + 1),
             symbol: "v" + (rows.length + 1),
-            type: PortType.Float,
+            type: PortType.Double,
             dtype: -1,
             rank: -1,
             allowMissing: false
@@ -120,7 +120,7 @@ Dialog {
             name: "结果" + (rows.length + 1),
             symbol: "r" + (rows.length + 1),
             expression: "",
-            type: conditionMode ? PortType.Bool : PortType.Float,
+            type: conditionMode ? PortType.Bool : PortType.Double,
             dtype: -1,
             rank: -1,
             exposed: !conditionMode
@@ -165,7 +165,7 @@ Dialog {
         row.type = type;
         if (type === PortType.Array) {
             if (root.dtypeValues.indexOf(row.dtype) < 0)
-                row.dtype = DType.Float64;
+                row.dtype = DType.Double;
             if (!(row.rank >= 1 && row.rank <= 4))
                 row.rank = 1;
         } else {
@@ -181,8 +181,8 @@ Dialog {
         return true;
     }
 
-    readonly property var typeValues: [PortType.Int, PortType.Float, PortType.Bool, PortType.String, PortType.Array]
-    readonly property var dtypeValues: [DType.UInt8, DType.Int32, DType.Int64, DType.Float32, DType.Float64, DType.Bool, DType.String]
+    readonly property var typeValues: [PortType.Int, PortType.Double, PortType.Bool, PortType.String, PortType.Array]
+    readonly property var dtypeValues: [DType.Int, DType.Double, DType.Bool, DType.String]
     function typeLabel(value) {
         let text = app.typeDescription(value, -1, -1);
         return text.length > 0 ? text : value;
@@ -215,8 +215,8 @@ Dialog {
             id: dtypeCombo
             Layout.preferredWidth: 110
             visible: typeRow.rowData.type === PortType.Array
-            model: ["uint8", "int32", "int64", "float32", "float64", "bool", "string"]
-            currentIndex: Math.max(0, root.dtypeValues.indexOf(typeRow.rowData.dtype ?? DType.Float64))
+            model: ["int", "double", "bool", "string"]
+            currentIndex: Math.max(0, root.dtypeValues.indexOf(typeRow.rowData.dtype ?? DType.Double))
             onActivated: typeRow.programRow ? root.updateProgram(typeRow.rowIndex, "dtype", root.dtypeValues[dtypeCombo.currentIndex]) : root.updateVariable(typeRow.rowIndex, "dtype", root.dtypeValues[dtypeCombo.currentIndex])
         }
         QuiSpinEditor {

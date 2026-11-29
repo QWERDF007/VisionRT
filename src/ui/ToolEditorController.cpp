@@ -35,7 +35,7 @@ bool sameTool(const ToolDefinition &a, const ToolDefinition &b)
            && a.entry.file == b.entry.file && a.entry.symbol == b.entry.symbol
            && a.hostBinding == b.hostBinding && samePorts(a.inputs, b.inputs)
            && samePorts(a.outputs, b.outputs) && samePorts(a.initParams, b.initParams)
-           && samePorts(a.trainParams, b.trainParams) && a.training == b.training;
+           && samePorts(a.trainParams, b.trainParams);
 }
 
 QStringList splitCategory(const std::string &path)

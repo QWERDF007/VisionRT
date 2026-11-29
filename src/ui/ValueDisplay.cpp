@@ -38,7 +38,7 @@ QString displayValueText(const PortValue &value, const TypeSpec &type)
     if (std::holds_alternative<Direction>(value) || std::holds_alternative<CoordinateFrame2D>(value))
         return floatingJsonText(ValueJson::encode(value, type, ValueJson::Purpose::Display));
     if (std::holds_alternative<double>(value)
-        || (array && (array->dtype() == DType::Float32 || array->dtype() == DType::Float64)))
+        || (array && array->dtype() == DType::Double))
         return floatingJsonText(ValueJson::encode(value, type, ValueJson::Purpose::Display));
     return ValueJson::text(value, type, ValueJson::Purpose::Display);
 }

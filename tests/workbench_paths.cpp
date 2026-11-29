@@ -88,39 +88,31 @@ void pathEditorsContract()
       "name_zh": "文件",
       "type": "string",
       "default": "original file",
-      "ui": {
-        "editor": "path"
-      },
+      "editor": "path",
       "id": 1
     },
     {
       "name_zh": "目录",
       "type": "string",
       "default": "original folder",
-      "ui": {
-        "editor": "path"
-      },
+      "editor": "path",
       "id": 2
     },
     {
       "name_zh": "模式",
       "type": "string",
       "default": "file",
-      "constraints": {
-        "options": [
-          "file",
-          "directory"
-        ]
-      },
+      "options": [
+        "file",
+        "directory"
+      ],
       "id": 3
     },
     {
       "name_zh": "动态路径",
       "type": "string",
       "default": "original path",
-      "ui": {
-        "editor": "path"
-      },
+      "editor": "path",
       "id": 4
     }
   ],
@@ -131,7 +123,7 @@ void pathEditorsContract()
       "id": 2
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     const QString nested = QStringLiteral("测试 空格/") + QString(40, 'a') + "/" + QString(40, 'b');
     const QString folderName = QStringLiteral("选择的目录 # %");

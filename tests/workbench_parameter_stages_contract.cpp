@@ -45,29 +45,24 @@ try
     tool.kind = ToolKind::PythonFunction;
     tool.entry = {"stages", "tool.py", "run"};
     {
-        PortDefinition image; image.id = 0; image.nameZh = "图像"; image.type = {Type::Image}; image.imageVisible = true;
-        PortDefinition roi; roi.id = 1; roi.nameZh = "区域"; roi.type = {Type::Circle}; roi.image = {PortStage::Init, 0};
-        PortDefinition factor; factor.id = 2; factor.nameZh = "系数"; factor.type = {Type::Int}; factor.defaultValue = std::int64_t{10};
+        PortDefinition image; image.id = 1; image.nameZh = "图像"; image.type = {Type::Image}; image.imageVisible = true;
+        PortDefinition roi; roi.id = 2; roi.nameZh = "区域"; roi.type = {Type::Circle}; roi.image = {PortStage::Init, 1};
+        PortDefinition factor; factor.id = 3; factor.nameZh = "系数"; factor.type = {Type::Int}; factor.defaultValue = std::int32_t{10};
         tool.initParams = {image, roi, factor};
     }
     {
-        PortDefinition trainInt; trainInt.id = 0; trainInt.nameZh = "训练阈值"; trainInt.type = {Type::Int}; trainInt.defaultValue = std::int64_t{5};
-        PortDefinition roi; roi.id = 1; roi.nameZh = "区域"; roi.type = {Type::Circle}; roi.image = {PortStage::Inputs, 1};
-        tool.trainParams = {trainInt, roi};
+        PortDefinition trainInt; trainInt.id = 1; trainInt.nameZh = "训练阈值"; trainInt.type = {Type::Int}; trainInt.defaultValue = std::int32_t{5};
+        PortDefinition roi; roi.id = 2; roi.nameZh = "区域"; roi.type = {Type::Circle}; roi.image = {PortStage::Inputs, 1};
+        PortDefinition ds1; ds1.id = 3; ds1.nameZh = "样本"; ds1.type = {Type::TrainingSet};
+        PortDefinition ds2; ds2.id = 4; ds2.nameZh = "样本二"; ds2.type = {Type::TrainingSet};
+        ds2.fields = {{1, "计数", {Type::Int}, std::int32_t{5}}};
+        tool.trainParams = {trainInt, roi, ds1, ds2};
     }
     {
         PortDefinition image; image.id = 1; image.nameZh = "图像"; image.type = {Type::Image}; image.imageVisible = true;
         PortDefinition roi; roi.id = 2; roi.nameZh = "区域"; roi.type = {Type::Circle}; roi.image = {PortStage::Inputs, 1};
         tool.inputs = {image, roi};
     }
-    tool.training.emplace();
-    for (PortId id : {2u, 3u})
-    {
-        PortDefinition dataset; dataset.id = id; dataset.nameZh = "样本"; dataset.type = {Type::TrainingSet};
-        tool.trainParams.push_back(dataset);
-        tool.training->datasets.push_back({id, PortRef{PortStage::Inputs, 1}, 0, {}});
-    }
-    tool.training->datasets.back().fields = {{0, "计数", {Type::Int}, std::int64_t{5}}};
     writeToolDefinitionFile(std::filesystem::path((root + "/tools-package/tools/custom/stages/tool.json").toStdWString()), tool);
     QImage pixels(100, 80, QImage::Format_RGB888); pixels.fill(QColor(20, 80, 180));
     const auto file = root + "/参数图像.png";
@@ -92,17 +87,17 @@ try
         require(offered, "type selector offers all ordinary parameter types");
     }
     // Image parameters stay upstream-only; ordinary Init/Train parameters toggle freely between literal and upstream.
-    require(!app.setParameterMode(0, false, static_cast<int>(PortStage::Init)), "init image must reject literal mode");
+    require(!app.setParameterMode(1, false, static_cast<int>(PortStage::Init)), "init image must reject literal mode");
     require(!app.setParameterMode(1, false, static_cast<int>(PortStage::Inputs)), "input image must reject literal mode");
-    require(app.setParameterMode(2, true, static_cast<int>(PortStage::Init)), "init non-image parameter must switch to upstream");
+    require(app.setParameterMode(3, true, static_cast<int>(PortStage::Init)), "init non-image parameter must switch to upstream");
     settle();
-    require(app.setParameterMode(2, false, static_cast<int>(PortStage::Init)), "init non-image parameter must switch back to literal");
+    require(app.setParameterMode(3, false, static_cast<int>(PortStage::Init)), "init non-image parameter must switch back to literal");
     settle();
-    require(app.setParameterMode(0, true, static_cast<int>(PortStage::Train)), "train non-image parameter must switch to upstream");
+    require(app.setParameterMode(1, true, static_cast<int>(PortStage::Train)), "train non-image parameter must switch to upstream");
     settle();
-    require(app.setParameterMode(0, false, static_cast<int>(PortStage::Train)), "train non-image parameter must switch back to literal");
+    require(app.setParameterMode(1, false, static_cast<int>(PortStage::Train)), "train non-image parameter must switch back to literal");
     settle();
-    require(app.bindInput(app.portContext(0, false, static_cast<int>(PortStage::Init)), readerNode, 2),
+    require(app.bindInput(app.portContext(1, false, static_cast<int>(PortStage::Init)), readerNode, 2),
             "init image binds to upstream ReadImage");
     settle();
     require(app.bindInput(app.portContext(1, false, static_cast<int>(PortStage::Inputs)), readerNode, 2),
@@ -111,6 +106,8 @@ try
     for (const auto &entry : app.parameters())
     {
         const auto row = entry.toMap();
+        require(row.value("type").toInt() != static_cast<int>(Type::TrainingSet),
+                "TrainingSet parameters are hidden from the parameter panel");
         if (row.value("type").toInt() == static_cast<int>(Type::Image))
             require(row.value("inputMode").toInt() == static_cast<int>(BindingMode::Upstream)
                         && !row.value("literal").toString().contains(QStringLiteral("\"images\"")),
@@ -121,7 +118,7 @@ try
     app.attachViewport(&viewport);
     for (auto stage : {PortStage::Init, PortStage::Train, PortStage::Inputs})
     {
-        const int roiPort = stage == PortStage::Inputs ? 2 : 1;
+        const int roiPort = 2;
         require(app.startParameterRoi(roiPort, static_cast<int>(stage), ImageViewport::DrawCircle, false),
                 "ROI editor supports each parameter stage");
         const auto kind = stage == PortStage::Init ? RoiTargetKind::Initialization : stage == PortStage::Train ? RoiTargetKind::TrainingParameter : RoiTargetKind::Input;
@@ -142,20 +139,21 @@ try
         require(found, "canvas writes the selected stage without changing the same numbered peer");
         app.endRoiPreview();
     }
-    require(app.selectTrainingDataset(3), "second dataset is selectable");
-    require(app.addTrainingRecord(3), "an imageless dataset record is editable");
-    require(app.stepIntegerParameter(0, false, 1, "5", static_cast<int>(PortStage::Train), app.selectedTrainingDraftRecord()), "record integer stepping uses its own field declaration");
+    require(app.trainingDatasets().size() == 2, "multi-dataset list exposed for left sidebar switcher");
+    require(app.selectTrainingDataset(4), "second dataset is selectable");
+    require(app.addTrainingRecord(4), "an imageless dataset record is editable");
+    require(app.stepIntegerParameter(1, false, 1, "5", static_cast<int>(PortStage::Train), app.selectedTrainingDraftRecord()), "record integer stepping uses its own field declaration");
     bool stepped = false;
     for (const auto &entry : app.parameters())
     {
         const auto row = entry.toMap();
-        if (row.value("recordScoped").toBool() && row.value("id").toInt() == 0) stepped = row.value("valueText").toString() == "6";
+        if (row.value("recordScoped").toBool() && row.value("id").toInt() == 1) stepped = row.value("valueText").toString() == "6";
     }
     require(stepped, "record integer does not use the same numbered top-level train parameter");
     const auto draftOnly = app.workspaceEnabled();
     settle();
     require(draftOnly, "stepping a training field does not reinitialize the node");
-    require(app.selectTrainingDataset(2), "first dataset is selectable");
+    require(app.selectTrainingDataset(3), "first dataset is selectable");
     QStringList tabs;
     for (const auto &entry : app.parameterTabs()) tabs.push_back(entry.toMap().value("name").toString());
     require(tabs == QStringList{"基本输入", "初始化", "训练", "预处理", "检测", "结果处理"}, "peer parameter tab order");

@@ -28,17 +28,17 @@ QuiStepperField {
 
     RegularExpressionValidator {
         id: intKeystrokeValidator
-        regularExpression: /^[+-]?\d{0,19}$/
+        regularExpression: /^[+-]?\d{0,10}$/
     }
 
-    function _isValidInt64(raw) {
+    function _isValidInt32(raw) {
         const trimmed = String(raw).trim();
         if (!/^[+-]?\d+$/.test(trimmed))
             return false;
         const negative = trimmed.startsWith("-");
         let digits = (trimmed.startsWith("+") || negative) ? trimmed.slice(1) : trimmed;
         digits = digits.replace(/^0+/, "") || "0";
-        const limit = negative ? "9223372036854775808" : "9223372036854775807";
+        const limit = negative ? "2147483648" : "2147483647";
         if (digits.length !== limit.length)
             return digits.length < limit.length;
         return digits <= limit;
@@ -80,7 +80,7 @@ QuiStepperField {
             return;
         }
         const trimmed = text.trim();
-        if (!_isValidInt64(trimmed) || !commitValue || commitValue(trimmed) !== true) {
+        if (!_isValidInt32(trimmed) || !commitValue || commitValue(trimmed) !== true) {
             rejected(text);
             sync(true);
             return;
@@ -92,7 +92,7 @@ QuiStepperField {
         if (_skipRequest || !enabled || readOnly || inputItem.inputMethodComposing)
             return;
         const trimmed = text.trim();
-        if (!_isValidInt64(trimmed) || !stepValue || stepValue(-1, trimmed) !== true) {
+        if (!_isValidInt32(trimmed) || !stepValue || stepValue(-1, trimmed) !== true) {
             rejected(text);
             sync(true);
             return;
@@ -103,7 +103,7 @@ QuiStepperField {
         if (_skipRequest || !enabled || readOnly || inputItem.inputMethodComposing)
             return;
         const trimmed = text.trim();
-        if (!_isValidInt64(trimmed) || !stepValue || stepValue(1, trimmed) !== true) {
+        if (!_isValidInt32(trimmed) || !stepValue || stepValue(1, trimmed) !== true) {
             rejected(text);
             sync(true);
             return;

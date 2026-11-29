@@ -62,8 +62,8 @@ public:
         }
         request_.flowId       = std::get<std::string>(flow->second);
         request_.nodeSequence = std::get<std::string>(node->second);
-        request_.port         = static_cast<PortId>(std::get<std::int64_t>(port->second));
-        const auto timeout    = std::get<std::int64_t>(parameters.at(ReceiveInitPorts::Timeout));
+        request_.port         = static_cast<PortId>(std::get<std::int32_t>(port->second));
+        const auto timeout    = std::get<std::int32_t>(parameters.at(ReceiveInitPorts::Timeout));
         if (timeout < 0)
             return {1, "timeout_ms 必须为非负整数"};
         request_.timeout = std::chrono::milliseconds(timeout);

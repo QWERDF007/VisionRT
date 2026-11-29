@@ -59,29 +59,9 @@ int main(int argc, char **argv)
     def.entry.file    = "tool.py";
     def.entry.symbol  = "execute";
     def.inputs.push_back(
-        PortDefinition{.id = 1, .nameZh = "阈值", .type = TypeSpec{Type::Int}, .defaultValue = std::int64_t(128)});
+        PortDefinition{.id = 1, .nameZh = "阈值", .type = TypeSpec{Type::Int}, .defaultValue = std::int32_t(128)});
     def.inputs.push_back(PortDefinition{.id = 2, .nameZh = "图像", .type = TypeSpec{Type::Image}});
     def.outputs.push_back(PortDefinition{.id = 2, .nameZh = "输出图像", .type = TypeSpec{Type::Image}});
-
-    ParameterLocator locator;
-    locator.algorithm       = "LocateTestRegion";
-    locator.imageSource     = 2;
-    locator.regionTarget    = 3;
-    locator.frameInput      = 11;
-    locator.searchInput     = 12;
-    locator.searchRadius    = 72;
-    locator.candidateOutput = 15;
-    locator.previewOutput   = 16;
-    locator.validOutput     = 17;
-    locator.messageOutput   = 18;
-    locator.seedInput       = 19;
-    locator.alignmentInput  = 20;
-    locator.parameters.push_back({
-        21,
-        {PortStage::Inputs, 1},
-        SuggestedLimit::Minimum
-    });
-    def.integrations.processing = locator;
 
     // A declared resource belongs to the tool, so a copy has to carry it.
     const auto resourceDir = root / "python" / "custom/test/demo";
@@ -105,10 +85,6 @@ int main(int argc, char **argv)
     auto tools = store.discoverCustomTools();
     assert(tools.size() == 1);
     assert(tools[0].definition.nameEn == "custom.test.demo");
-    assert(tools[0].definition.integrations.processing.has_value());
-    assert(tools[0].definition.integrations.processing->algorithm == locator.algorithm);
-    assert(tools[0].definition.integrations.processing->searchInput == locator.searchInput);
-    assert(tools[0].definition.integrations == def.integrations);
     assert(tools[0].definition.nameZh == "演示自定义工具");
     assert(tools[0].definition.inputs.size() == 3);
     assert(tools[0].definition.inputs[0].id == 0);
@@ -134,17 +110,12 @@ int main(int argc, char **argv)
     tools = store.discoverCustomTools();
     assert(tools.size() == 2);
     assert(store.findCustomTool("custom.test.demo_copy1").has_value());
-    assert(store.findCustomTool("custom.test.demo_copy1")->definition.integrations.processing.has_value());
-    assert(store.findCustomTool("custom.test.demo_copy1")->definition.integrations.processing->searchRadius
-           == locator.searchRadius);
     const auto packageRoot = root / "package";
     std::filesystem::create_directories(packageRoot);
     std::ofstream(packageRoot / "module_index.json")
         << R"({"schema_version":1,"variant":"cpu","modules":[],"tools":[],"runtime_files":[]})";
     const auto reloaded = readToolsPackage(packageRoot, ToolRoots{store.declarationsDir(), store.pythonDir()});
     assert(reloaded.tools.size() == 2);
-    for (const auto &tool : reloaded.tools) assert(tool.definition.integrations == def.integrations);
-    assert(emitNormalizedToolJson(def).find("processing_locator") == std::string::npos);
     assert(!store.findCustomTool("custom.test.missing").has_value());
 
     // 5. A clone never overwrites a published tool: the caller picks the next free id.

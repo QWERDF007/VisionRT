@@ -176,111 +176,6 @@ bool hasRuntimeCycle(const std::vector<DependencyEdge> &edges)
             return true;
     return false;
 }
-
-// Single-node execution may reuse a previous session, but only while every
-// consumed publication is still the current, successful and type-compatible
-// source. The result is the first node that must be rerun.
-std::optional<std::string> upstreamValidityError(
-    const FrozenRun &frozen, NodeId target, std::uint64_t generation,
-    const std::map<NodeId, std::shared_ptr<NodeRuntime>> &runtimes)
-{
-    std::set<NodeId> valid;
-    std::set<NodeId> visiting;
-    std::function<std::optional<std::string>(NodeId)> check = [&](NodeId id) -> std::optional<std::string>
-    {
-        if (valid.contains(id))
-            return std::nullopt;
-        if (!visiting.insert(id).second)
-            return std::string("上游依赖存在循环，无法执行");
-        const auto nodeIt = frozen.nodes.find(id);
-        if (nodeIt == frozen.nodes.end())
-            return std::string("上游节点不存在");
-        const auto &node        = *nodeIt->second;
-        const auto  runtimeIt   = runtimes.find(id);
-        const auto  snapshot    = runtimeIt == runtimes.end() ? ResultSlot::Snapshot{} : runtimeIt->second->slot.latest();
-        if (!snapshot || snapshot->generation != generation)
-            return "上游节点 " + node.title() + " 尚未运行，请先运行该节点";
-        if (snapshot->executionRevision != node.executionRevision)
-            return "上游节点 " + node.title() + " 的参数已修改，请先重新运行该节点";
-        // Reuse does not require a successful business status: a failed publication with
-        // valid outputs is a legitimate, current input.
-        if (snapshot->toolId != node.toolId)
-            return "上游节点 " + node.title() + " 的工具已变化，请先重新运行该节点";
-        const auto *definition = frozen.registry.find(node.toolId);
-        if (!definition)
-            return "上游节点 " + node.title() + " 的工具定义缺失";
-        const auto contract = nodeContract(node, *definition);
-        if (snapshot->outputTypes != resolvedOutputTypes(contract))
-            return "上游节点 " + node.title() + " 的输出合同已变化，请先重新运行该节点";
-        try
-        {
-            validateToolValues(contract.outputs, snapshot->outputs);
-        }
-        catch (const ContractError &error)
-        {
-            return "上游节点 " + node.title() + " 的输出值不符合当前声明：" + error.what();
-        }
-        std::map<std::pair<PortStage, PortId>, const PortDefinition *> stagePorts;
-        for (const auto &port : contract.initParams) stagePorts.emplace(std::pair{PortStage::Init, port.id}, &port);
-        for (const auto &port : contract.trainParams) stagePorts.emplace(std::pair{PortStage::Train, port.id}, &port);
-        for (const auto &port : contract.inputs) stagePorts.emplace(std::pair{PortStage::Inputs, port.id}, &port);
-        for (const auto &use : snapshot->inputUses)
-        {
-            const auto &bindings = node.stageBindings(use.stage);
-            const auto  binding  = bindings.find(use.inputPort);
-            if (binding == bindings.end() || binding->second.mode != BindingMode::Upstream
-                || !binding->second.source || binding->second.source->node != use.sourceNode
-                || binding->second.source->port != use.sourcePort)
-                return "上游节点 " + node.title() + " 的输入关系已变化，请先重新运行该节点";
-            const auto sourceIt = frozen.nodes.find(use.sourceNode);
-            if (sourceIt == frozen.nodes.end())
-                return "上游节点 " + node.title() + " 引用的源节点不存在";
-            const auto sourceRuntime  = runtimes.find(use.sourceNode);
-            const auto sourceSnapshot = sourceRuntime == runtimes.end() ? ResultSlot::Snapshot{}
-                                                                        : sourceRuntime->second->slot.latest();
-            if (!sourceSnapshot || sourceSnapshot->publication != use.sourcePublication)
-                return "上游节点 " + sourceIt->second->title() + " 已重新运行，请先重新运行节点 " + node.title();
-            const auto input      = stagePorts.find(std::pair{use.stage, use.inputPort});
-            const auto output     = sourceSnapshot->outputs.find(use.sourcePort);
-            const auto outputType = sourceSnapshot->outputTypes.find(use.sourcePort);
-            if (input == stagePorts.end() || output == sourceSnapshot->outputs.end()
-                || outputType == sourceSnapshot->outputTypes.end())
-                return "上游节点 " + sourceIt->second->title() + " 的输出不可用，请先重新运行该节点";
-            if (!compatible(outputType->second, input->second->type))
-                return "上游节点 " + sourceIt->second->title() + " 的输出类型与 " + node.title() + " 的输入不匹配";
-            try
-            {
-                // Structure only: range/option normalisation happens at the call boundary,
-                // so a currently out-of-range publication is reusable, not a stale one.
-                validateValue(input->second->type, output->second);
-            }
-            catch (const ContractError &error)
-            {
-                return "上游节点 " + node.title() + " 的输入值不符合当前声明：" + error.what();
-            }
-            if (auto error = check(use.sourceNode))
-                return error;
-        }
-        visiting.erase(id);
-        valid.insert(id);
-        return std::nullopt;
-    };
-
-    const auto targetIt = frozen.nodes.find(target);
-    if (targetIt == frozen.nodes.end())
-        return std::string("目标节点不存在");
-    for (const auto stage : kParameterStages)
-    {
-        for (const auto &[input, binding] : targetIt->second->stageBindings(stage))
-        {
-            if (binding.mode != BindingMode::Upstream || !binding.source)
-                continue;
-            if (auto error = check(binding.source->node))
-                return error;
-        }
-    }
-    return std::nullopt;
-}
 } // namespace
 
 struct RuntimeEngine::Impl
@@ -904,8 +799,6 @@ ErrorInfo RuntimeEngine::start(const ProjectDefinition &project, const ToolRegis
                         }
                     }
                 }
-                if (auto error = upstreamValidityError(*frozen, *target, impl_->generation, impl_->nodes))
-                    return {ErrorCode::InvalidArgument, *error};
             }
         }
         impl_->sessionMode   = mode;

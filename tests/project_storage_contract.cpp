@@ -75,10 +75,10 @@ QJsonObject connectionEntry(const QString &fromNode, PortId fromPort, const QStr
 
 QJsonObject savedNode(const QString &id = "7", const QString &toolId = "unavailable",
                       const QString &toolName = "原始名称", const QString &version = "1.0.0",
-                      QJsonValue inputLiteral = qint64{9007199254740993LL})
+                      QJsonValue inputLiteral = qint64{2147483000})
 {
     QJsonObject params{
-        {  "init", QJsonArray{paramEntry(0, {Type::String}, QStringLiteral("保留中文"))}},
+        {  "init", QJsonArray{paramEntry(1, {Type::String}, QStringLiteral("保留中文"))}},
         {"inputs", QJsonArray{paramEntry(1, {Type::Int}, inputLiteral)}}
     };
     return QJsonObject{
@@ -121,12 +121,12 @@ ToolDefinition scalarTool()
     value.id           = 1;
     value.nameZh       = "值";
     value.type         = {Type::Int};
-    value.defaultValue = std::int64_t{4};
+    value.defaultValue = std::int32_t{4};
     tool.inputs.push_back(value);
     value.id = 2;
     tool.outputs.push_back(value);
     PortDefinition restored;
-    restored.id     = 0;
+    restored.id     = 1;
     restored.nameZh = "恢复";
     restored.type   = {Type::String};
     tool.initParams.push_back(restored);
@@ -155,8 +155,8 @@ void candidateAndRawPreservation(const QString &directory)
     require(root.value("format_version").toInteger() == 10 && raw.value("id").isString(),
             "project version or identity encoding is wrong");
     require(raw.value("params").toObject().value("inputs").toArray()[0].toObject().value("value").toInteger()
-                == 9007199254740993LL,
-            "int64 precision lost");
+                == 2147483000,
+            "int32 value lost");
     require(raw.value("alias") == "可编辑备注", "alias lost");
     require(flow.value("connections").toArray().size() == 1, "missing node connection lost");
 
@@ -220,7 +220,7 @@ void reconciliationAndIdentities(const QString &directory)
     putArchive(file, QJsonDocument(document).toJson());
     auto        recovered = storage.load(path(file));
     const auto &node      = recovered.project.flows[0].nodes[0];
-    require(node.unresolved.isEmpty() && std::get<std::string>(node.initParams.at(0).literal) == "保留中文",
+    require(node.unresolved.isEmpty() && std::get<std::string>(node.initParams.at(1).literal) == "保留中文",
             "definition did not recover");
     require(node.id == 7 && recovered.project.nextNodeId == 8 && recovered.project.nextFlowId == 2
                 && recovered.project.dirty && has(recovered.diagnostics, ProjectStorageCode::CounterRepaired),
@@ -299,7 +299,7 @@ void reconciliationAndIdentities(const QString &directory)
 
     // Type change resets literal to new default and keeps upstream connection when both ends match.
     auto changedTool                   = tool;
-    changedTool.inputs[0].type         = changedTool.outputs[0].type = {Type::Float};
+    changedTool.inputs[0].type         = changedTool.outputs[0].type = {Type::Double};
     changedTool.inputs[0].defaultValue = changedTool.outputs[0].defaultValue = 2.5;
     ToolRegistry changedRegistry;
     changedRegistry.addDefinition(changedTool);
@@ -340,13 +340,13 @@ void typedArraysAndRanges(const QString &directory)
         {    "id", "7"},
         {  "tool", QJsonObject{{"id", "unavailable"}, {"name", "原始名称"}, {"version", "1.0.0"}}},
         { "alias", ""},
-        {"params", QJsonObject{{"inputs", QJsonArray{paramEntry(1, {Type::Array, DType::Float32, 2},
+        {"params", QJsonObject{{"inputs", QJsonArray{paramEntry(1, {Type::Array, DType::Double, 2},
                                                                 QJsonArray{QJsonArray{}, QJsonArray{}})}}}}
     };
     auto tool = scalarTool();
     tool.initParams.clear();
     tool.outputs.clear();
-    tool.inputs[0].type         = {Type::Array, DType::Int64, 2};
+    tool.inputs[0].type         = {Type::Array, DType::Int, 2};
     tool.inputs[0].defaultValue = Missing{};
     ToolRegistry registry;
     registry.addDefinition(tool);
@@ -356,21 +356,21 @@ void typedArraysAndRanges(const QString &directory)
     const auto  changed = ProjectStorage(registry).load(path(file));
     const auto &retyped = changed.project.flows[0].nodes[0].inputs.at(1).literal;
     require(std::holds_alternative<Array>(retyped)
-                && std::get<Array>(retyped).type() == TypeSpec{Type::Array, DType::Int64, 2}
+                && std::get<Array>(retyped).type() == TypeSpec{Type::Array, DType::Int, 2}
                 && std::get<Array>(retyped).elementCount() == 0
                 && has(changed.diagnostics, ProjectStorageCode::SchemaChanged),
             "a dtype change did not reset incompatible array to declared default");
 
-    tool.inputs[0].type.dtype = DType::Float32;
+    tool.inputs[0].type.dtype = DType::Double;
     ToolRegistry oldRegistry;
     oldRegistry.addDefinition(tool);
     const auto  old   = ProjectStorage(oldRegistry).load(path(file));
     const auto &array = std::get<Array>(old.project.flows[0].nodes[0].inputs.at(1).literal);
-    const auto  rows  = nestedOf<NestedVector<float, 2>>(array);
+    const auto  rows  = nestedOf<NestedVector<double, 2>>(array);
     require(rows.size() == 2 && rows[0].empty() && rows[1].empty(), "empty nested rows lost");
 
     auto rangedTool              = scalarTool();
-    rangedTool.inputs[0].maximum = std::int64_t{10};
+    rangedTool.inputs[0].maximum = std::int32_t{10};
     ToolRegistry rangedRegistry;
     rangedRegistry.addDefinition(rangedTool);
     const auto rangedNode = savedNode("7");
@@ -378,7 +378,7 @@ void typedArraysAndRanges(const QString &directory)
                                                 {QJsonObject{{"node", "7"}, {"col", 0}, {"row", 0}}}, {}))
                          .toJson());
     const auto ranged = ProjectStorage(rangedRegistry).load(path(file));
-    require(std::get<std::int64_t>(ranged.project.flows[0].nodes[0].inputs.at(1).literal) == 10
+    require(std::get<std::int32_t>(ranged.project.flows[0].nodes[0].inputs.at(1).literal) == 10
                 && has(ranged.diagnostics, ProjectStorageCode::RangeWarning) && ranged.project.dirty,
             "saved range violation was not clamped to the declared maximum");
 
@@ -398,7 +398,7 @@ void typedArraysAndRanges(const QString &directory)
     auto overflow = QJsonDocument(savedProject({rangedNode},
                                                {QJsonObject{{"node", "7"}, {"col", 0}, {"row", 0}}}, {}))
                         .toJson();
-    overflow.replace("9007199254740993", "-9223372036854775809");
+    overflow.replace("2147483000", "-9223372036854775809");
     putArchive(file, overflow);
     bool rejected = false;
     try
@@ -437,7 +437,7 @@ void saveAsPaths(const QString &directory)
     dynamic.editor = EditorKind::Path;
     tool.inputs.push_back(dynamic);
     PortDefinition folder = tool.inputs[0];
-    folder.id             = 0;
+    folder.id             = 1;
     folder.nameEn         = "folder";
     folder.editor         = EditorKind::Path;
     tool.initParams.push_back(folder);
@@ -455,7 +455,7 @@ void saveAsPaths(const QString &directory)
     node.inputs[3].literal  = std::string("");
     node.inputs[4].literal  = std::string("Z:/异盘/资源.png");
     node.inputs[6].literal  = std::string("动态/图像.png");
-    node.initParams[0].literal = std::string("目录");
+    node.initParams[1].literal = std::string("目录");
     const auto oldDirectory = directory + "/旧位置";
     const auto newDirectory = directory + "/新位置";
     const auto absolutePath = utf8Path(path(oldDirectory) / std::filesystem::path(u8"绝对.png"));
@@ -476,7 +476,7 @@ void saveAsPaths(const QString &directory)
     const auto &saved = project.flows[0].nodes[0];
     require(std::get<std::string>(saved.inputs.at(1).literal) == "图像/不存在.png",
             "save-as rewrote a hidden upstream literal");
-    require(std::get<std::string>(saved.initParams.at(0).literal) == "目录", "save-as rewrote a directory parameter");
+    require(std::get<std::string>(saved.initParams.at(1).literal) == "目录", "save-as rewrote a directory parameter");
     require(std::get<std::string>(saved.inputs.at(6).literal) == "动态/图像.png", "save-as rewrote a path input");
     require(std::get<std::string>(saved.inputs.at(4).literal) == "Z:/异盘/资源.png",
             "cross-drive resource lost its absolute path");
@@ -590,7 +590,7 @@ void dormantLiteralSources(const QString &directory)
     auto &nodeB     = project.flows[0].nodes[1];
     auto &binding   = nodeB.inputs[1];
     binding.mode    = BindingMode::Literal;
-    binding.literal = std::int64_t{42};
+    binding.literal = std::int32_t{42};
     binding.source  = SourcePort{pA, 2};
 
     const auto filePath = path(directory + "/dormant_literal.vrtapp");
@@ -600,7 +600,7 @@ void dormantLiteralSources(const QString &directory)
     for (const auto &diag : loaded.diagnostics)
         require(diag.field.rfind("inputs.", 0) != 0, "Literal mode with dormant source produced false diagnostic");
     const auto &loadedBinding = loaded.project.flows[0].nodes[1].inputs.at(1);
-    require(loadedBinding.mode == BindingMode::Literal && std::get<std::int64_t>(loadedBinding.literal) == 42,
+    require(loadedBinding.mode == BindingMode::Literal && std::get<std::int32_t>(loadedBinding.literal) == 42,
             "Literal binding corrupted");
     const auto check = validateBinding(loaded.project.flows[0], pA, 2, pB, 1);
     require(!check && check.reason == BindingError::SameOrUpperRow, "Upstream mode did not reject illegal edge");
@@ -802,36 +802,25 @@ void rejectsLegacyFields(const QString &directory)
 void modelReferences(const QString &directory)
 {
     const auto declaration = R"json({
-  "schema_version": 4,
+  "schema_version": 5,
   "name_en": "ProbeAssets",
   "name_zh": "资产探针",
   "version": "1.0.0",
   "implementation": { "kind": "cpp" },
   "train_params": [
-    { "id": 7, "name_zh": "模型路径", "type": "string" },
-    { "id": 0, "name_zh": "样本", "type": "training_set" }
+    {
+      "id": 1,
+      "name_zh": "样本",
+      "type": "training_set",
+      "max_records": 1,
+      "fields": [
+        { "id": 1, "name_zh": "采样区", "type": "rectangle", "min": 1, "max": 2 }
+      ]
+    }
   ],
   "inputs": [
     { "id": 1, "name_zh": "图像", "type": "image" }
-  ],
-  "outputs": [
-    { "id": 2, "name_zh": "模型路径", "type": "string" }
-  ],
-  "training": {
-    "datasets": [
-      {
-        "parameter": 0,
-        "image": { "stage": "inputs", "id": 1 },
-        "max_records": 1,
-        "fields": [
-          { "id": 1, "name_zh": "采样区", "type": "rectangle", "constraints": { "regions": { "min": 1, "max": 2 } } }
-        ]
-      }
-    ],
-    "artifacts": [
-      { "id": "model", "source_port": 2, "format": "probe.model", "version": 1, "target": { "stage": "train_params", "id": 7 } }
-    ]
-  }
+  ]
 })json";
     ToolRegistry registry;
     auto         tool   = parseToolDefinitionJson(declaration);
@@ -841,7 +830,7 @@ void modelReferences(const QString &directory)
     ProjectEditor editor;
     const auto    nodeId = editor.addNode("flow_1", tool, {0, 0});
     const auto    model  = path(directory) / "assets/model.zip";
-    const std::vector<LiteralWrite> writes{{PortStage::Train, 7, std::string("assets/model.zip")}};
+    const std::vector<LiteralWrite> writes{{PortStage::Train, kModelPathPort, std::string("assets/model.zip")}};
     require(editor.setLiteralWrites("flow_1", nodeId, writes, [] {}), "the model reference was not stored");
 
     const auto file = directory + "/assets.vrtapp";
@@ -850,8 +839,8 @@ void modelReferences(const QString &directory)
     const auto loaded = ProjectStorage(registry).load(path(file));
     const auto &node  = loaded.project.flows[0].nodes[0];
     require(nodeParameters(node, tool).empty(), "models must not be copied into hidden initialization parameters");
-    const auto models = nodeModelReferences(node, tool, path(directory));
-    require(models.at("model") == model.lexically_normal(),
+    const auto resolvedModel = nodeModelPath(node, tool, path(directory));
+    require(resolvedModel == model.lexically_normal(),
             "the editable model path did not resolve against the resource root");
 }
 void stageBindingsPersistAndRoundTrip(const QString &directory)
@@ -862,15 +851,15 @@ void stageBindingsPersistAndRoundTrip(const QString &directory)
     tool.version = "1.0.0";
     tool.kind    = ToolKind::Cpp;
     tool.initParams = {
-        {0, "初始化整数", {Type::Int}, std::int64_t{7}},
-        {1, "初始化未连", {Type::Int}, std::int64_t{8}},
-        {2, "初始化图像", {Type::Image}, DataRef<Image>(Image{})}
+        {1, "初始化整数", {Type::Int}, std::int32_t{7}},
+        {2, "初始化未连", {Type::Int}, std::int32_t{8}},
+        {3, "初始化图像", {Type::Image}, DataRef<Image>(Image{})}
     };
     tool.trainParams = {
-        {0, "训练路径", {Type::String}, std::string("m.zip")}
+        {1, "训练文本", {Type::String}, std::string("m.zip")}
     };
     tool.inputs = {
-        {1, "输入整数", {Type::Int}, std::int64_t{3}},
+        {1, "输入整数", {Type::Int}, std::int32_t{3}},
         {2, "输入图像", {Type::Image}, DataRef<Image>(Image{})}
     };
     tool.outputs = {
@@ -884,9 +873,9 @@ void stageBindingsPersistAndRoundTrip(const QString &directory)
     ProjectEditor editor;
     const auto    src = editor.addNode("flow_1", *registry.find(tool.nameEn), {0, 0});
     const auto    dst = editor.addNode("flow_1", *registry.find(tool.nameEn), {0, 1});
-    editor.bindFreeInput("flow_1", {src, 2}, {dst, 0, PortStage::Init});
-    editor.setMode("flow_1", dst, 1, BindingMode::Upstream, PortStage::Init);
-    editor.bindFreeInput("flow_1", {src, 4}, {dst, 2, PortStage::Init});
+    editor.bindFreeInput("flow_1", {src, 2}, {dst, 1, PortStage::Init});
+    editor.setMode("flow_1", dst, 2, BindingMode::Upstream, PortStage::Init);
+    editor.bindFreeInput("flow_1", {src, 4}, {dst, 3, PortStage::Init});
     editor.bindFreeInput("flow_1", {src, 3}, {dst, 0, PortStage::Train});
     editor.bindFreeInput("flow_1", {src, 2}, {dst, 1, PortStage::Inputs});
 
@@ -911,18 +900,35 @@ void stageBindingsPersistAndRoundTrip(const QString &directory)
 
     const auto loaded = storage.load(path(file));
     require(loaded.diagnostics.empty() && !loaded.project.dirty, "stage binding roundtrip must load cleanly");
+    const auto &restoredSrc = loaded.project.flows[0].nodes[0];
+    require(restoredSrc.inputs.at(kUpstreamStatusPort).mode == BindingMode::Upstream
+                && !restoredSrc.inputs.at(kUpstreamStatusPort).source
+                && std::get<std::int32_t>(restoredSrc.inputs.at(kUpstreamStatusPort).literal) == 0,
+            "default upstream status port must load as unconnected Upstream with literal 0");
     const auto &restored = loaded.project.flows[0].nodes[1];
-    require(restored.initParams.at(0).mode == BindingMode::Upstream
-                && restored.initParams.at(0).source == SourcePort{src, 2},
+    require(restored.initParams.at(1).mode == BindingMode::Upstream
+                && restored.initParams.at(1).source == SourcePort{src, 2},
             "wired initParam did not roundtrip");
-    require(restored.initParams.at(1).mode == BindingMode::Upstream && !restored.initParams.at(1).source,
+    require(restored.initParams.at(2).mode == BindingMode::Upstream && !restored.initParams.at(2).source,
             "unwired upstream initParam did not roundtrip");
-    require(restored.initParams.at(2).mode == BindingMode::Upstream
-                && restored.initParams.at(2).source == SourcePort{src, 4},
+    require(restored.initParams.at(3).mode == BindingMode::Upstream
+                && restored.initParams.at(3).source == SourcePort{src, 4},
             "wired init image did not roundtrip");
     require(restored.trainParams.at(0).mode == BindingMode::Upstream
                 && restored.trainParams.at(0).source == SourcePort{src, 3},
             "wired trainParam did not roundtrip");
+
+    // Explicit Literal mode on upstream status port must persist across save/load roundtrip.
+    editor.setMode("flow_1", src, kUpstreamStatusPort, BindingMode::Literal, PortStage::Inputs);
+    auto manualStatusProject = editor.project();
+    const auto manualStatusFile = directory + "/manual-status.vrtapp";
+    storage.save(manualStatusProject, path(manualStatusFile));
+    const auto manualLoaded = storage.load(path(manualStatusFile));
+    require(manualLoaded.diagnostics.empty() && !manualLoaded.project.dirty,
+            "manual upstream status roundtrip must load cleanly");
+    require(manualLoaded.project.flows[0].nodes[0].inputs.at(kUpstreamStatusPort).mode == BindingMode::Literal
+                && std::get<std::int32_t>(manualLoaded.project.flows[0].nodes[0].inputs.at(kUpstreamStatusPort).literal) == 0,
+            "explicit Literal mode on upstream status port was lost on reload");
 
     // When an upstream image output changes type, reconcile cuts the wire while keeping Image in Upstream mode.
     auto changedTool = tool;
@@ -931,7 +937,7 @@ void stageBindingsPersistAndRoundTrip(const QString &directory)
     changedRegistry.addDefinition(changedTool);
     const auto reconciled = ProjectStorage(changedRegistry).reconcile(loaded.project);
     const auto &after     = reconciled.project.flows[0].nodes[1];
-    require(after.initParams.at(2).mode == BindingMode::Upstream && !after.initParams.at(2).source,
+    require(after.initParams.at(3).mode == BindingMode::Upstream && !after.initParams.at(3).source,
             "disconnected Image parameter must remain in Upstream mode");
 }
 } // namespace

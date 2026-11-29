@@ -41,7 +41,6 @@ public:
     struct Begin
     {
         NodeId node = 0;
-        TrainingSpec spec;
         std::vector<PortDefinition> trainParams;
         Values parameters;
     };
@@ -50,13 +49,14 @@ public:
     void end();
     bool active() const noexcept { return active_; }
     NodeId node() const noexcept { return start_.node; }
-    const TrainingSpec &spec() const noexcept { return start_.spec; }
+    bool sameSchema(const std::vector<PortDefinition> &trainParams) const { return start_.trainParams == trainParams; }
     void synchronizeParameter(PortId parameter, const PortValue &value);
     void accept();
     bool dirty() const noexcept { return dirty_; }
     QString error() const { return error_; }
 
-    const TrainingDatasetSpec *datasetSpec() const;
+    const PortDefinition *datasetPort() const;
+    std::vector<const PortDefinition *> datasetPorts() const;
     std::optional<PortId> datasetParameter() const noexcept { return dataset_; }
     bool selectDataset(PortId parameter);
     const std::vector<PortDefinition> &recordParameters() const;

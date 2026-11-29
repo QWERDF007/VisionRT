@@ -74,7 +74,7 @@ struct Sources
         tool.entry          = {"math", "entry.py", symbol};
         tool.outputs.push_back({2, "Value", {Type::Int}});
         if (secondOutput)
-            tool.outputs.push_back({3, "Other", {Type::Float}});
+            tool.outputs.push_back({3, "Other", {Type::Double}});
         write(tool.definitionPath, emitNormalizedToolJson(tool));
         return parseToolDefinitionFile(tool.definitionPath, source());
     }
@@ -164,9 +164,9 @@ def absent(inputs):
     auto first  = runtime.factory(counter)();
     auto second = runtime.factory(counter)();
     assert(first->initialize({}).code == 0 && second->initialize({}).code == 0);
-    assert(std::get<std::int64_t>(first->execute({}).outputs.at(2)) == 1);
-    assert(std::get<std::int64_t>(first->execute({}).outputs.at(2)) == 2);
-    assert(std::get<std::int64_t>(second->execute({}).outputs.at(2)) == 1);
+    assert(std::get<std::int32_t>(first->execute({}).outputs.at(2)) == 1);
+    assert(std::get<std::int32_t>(first->execute({}).outputs.at(2)) == 2);
+    assert(std::get<std::int32_t>(second->execute({}).outputs.at(2)) == 1);
     rejects([&] { runtime.refresh(definitions); });
     assert(first->release().code == 0 && second->release().code == 0);
     first.reset();
@@ -200,12 +200,12 @@ def absent(inputs):
             assert(failed.find("Python 输出转换异常") != std::string::npos);
         else
             // A status dict is a lifecycle answer: execute owes the two-field envelope.
-            assert(failed.find("execute 必须返回 outputs 与 detail") != std::string::npos);
+            assert(failed.find("工具调用必须返回 outputs 和 detail") != std::string::npos);
     }
     {
         auto       instance = runtime.factory(business)();
         const auto result   = instance->execute({});
-        assert(testview::status(result).code == 5 && std::get<std::int64_t>(result.outputs.at(2)) == 7);
+        assert(testview::status(result).code == 5 && std::get<std::int32_t>(result.outputs.at(2)) == 7);
     }
     {
         // A declared port the tool answered with the wrong type is a broken answer, not a value.
@@ -216,7 +216,7 @@ def absent(inputs):
     const auto oldFactory = runtime.factory(function);
     {
         auto instance = oldFactory();
-        assert(std::get<std::int64_t>(instance->execute({}).outputs.at(2)) == 11);
+        assert(std::get<std::int32_t>(instance->execute({}).outputs.at(2)) == 11);
     }
     const auto timestamp = std::filesystem::last_write_time(sources.directory / "helper.py");
     sources.put("helper.py", "value = 22\nobsolete = True\n");
@@ -224,7 +224,7 @@ def absent(inputs):
     runtime.refresh(std::span<const ToolDefinition>(&function, 1));
     {
         auto instance = runtime.factory(function)();
-        assert(std::get<std::int64_t>(instance->execute({}).outputs.at(2)) == 22);
+        assert(std::get<std::int32_t>(instance->execute({}).outputs.at(2)) == 22);
     }
     sources.put("helper.py", "value = 33\n");
     sources.put("entry.py", R"(
@@ -236,7 +236,7 @@ def execute(inputs):
     runtime.refresh(std::span<const ToolDefinition>(&function, 1));
     {
         auto instance = runtime.factory(function)();
-        assert(std::get<std::int64_t>(instance->execute({}).outputs.at(2)) == 33);
+        assert(std::get<std::int32_t>(instance->execute({}).outputs.at(2)) == 33);
         py::gil_scoped_acquire gil;
         assert(reinterpret_cast<std::uintptr_t>(py::module_::import("numpy").ptr()) == numpyIdentity);
     }
@@ -272,7 +272,7 @@ void pathInputs(PythonRuntime &runtime)
     sources.put("entry.py", R"(
 class PathProbe:
     def initialize(self, params):
-        self.base = params[1]
+        self.base = params[2]
         return {'code': 0, 'message': 'ok', 'detail': ''}
     def execute(self, inputs):
         return {'outputs': {2: self.base + '|' + inputs[2], 0: 0, 1: 'ok'},
@@ -292,22 +292,17 @@ class PathProbe:
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_en": "init_mode",
       "name_zh": "Mode",
-      "type": "string",
-      "ui": {
-        "editor": "text"
-      }
+      "type": "string"
     },
     {
-      "id": 1,
+      "id": 2,
       "name_en": "base_dir",
       "name_zh": "Base",
       "type": "string",
-      "ui": {
-        "editor": "path"
-      }
+      "editor": "path"
     }
   ],
   "inputs": [
@@ -315,19 +310,14 @@ class PathProbe:
       "id": 1,
       "name_en": "input_mode",
       "name_zh": "Mode",
-      "type": "string",
-      "ui": {
-        "editor": "text"
-      }
+      "type": "string"
     },
     {
       "id": 2,
       "name_en": "input_path",
       "name_zh": "Input",
       "type": "string",
-      "ui": {
-        "editor": "path"
-      }
+      "editor": "path"
     }
   ],
   "outputs": [
@@ -338,7 +328,7 @@ class PathProbe:
       "type": "string"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json");
     const auto definition = parseToolDefinitionFile(sources.declarations / "paths.json", sources.source());
     const auto loaded     = runtime.refresh(std::span<const ToolDefinition>(&definition, 1));
@@ -349,8 +339,8 @@ class PathProbe:
     auto instance = runtime.factory(definition)();
     assert(instance
                ->initialize({
-                   {0, std::string("file")},
-                   {1, std::string("数据/模型.bin")}
+                   {1, std::string("file")},
+                   {2, std::string("数据/模型.bin")}
     })
                .code
            == 0);

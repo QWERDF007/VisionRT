@@ -50,7 +50,7 @@ QByteArray settingsBytes()
 
 // The Python declaration shipped with the test package; a native tool is the control group that
 // must keep working while every Python tool is unavailable.
-const QString kPythonTool = QStringLiteral("RoiGeometry");
+const QString kPythonTool = QStringLiteral("HelloFunction");
 const QString kNativeTool = QStringLiteral("ReadImage");
 
 } // namespace

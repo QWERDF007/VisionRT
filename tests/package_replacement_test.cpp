@@ -79,7 +79,7 @@ void runPackageReplacement(PythonRuntime &python)
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
     }
 
@@ -115,7 +115,7 @@ void runPackageReplacement(PythonRuntime &python)
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
     }
 
@@ -132,22 +132,22 @@ void runPackageReplacement(PythonRuntime &python)
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_zh": "Source Flow",
       "type": "string"
     },
     {
-      "id": 1,
+      "id": 2,
       "name_zh": "Source Node",
       "type": "string"
     },
     {
-      "id": 2,
+      "id": 3,
       "name_zh": "Source Port",
       "type": "int"
     },
     {
-      "id": 3,
+      "id": 4,
       "name_zh": "Timeout",
       "type": "int",
       "default": 1000
@@ -170,7 +170,7 @@ void runPackageReplacement(PythonRuntime &python)
       "type": "string"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
     }
 
@@ -235,7 +235,7 @@ void runPackageReplacement(PythonRuntime &python)
         n1.position         = {100, 100};
         InputBinding b1;
         b1.mode    = BindingMode::Literal;
-        b1.literal = std::int64_t{10};
+        b1.literal = std::int32_t{10};
         n1.inputs.emplace(1, b1);
         n1.signatures.inputs[1]  = {Type::Int};
         n1.signatures.outputs[2] = {Type::Int};
@@ -248,7 +248,7 @@ void runPackageReplacement(PythonRuntime &python)
         n2.position         = {250, 200};
         InputBinding b2;
         b2.mode    = BindingMode::Upstream;
-        b2.literal = std::int64_t{0};
+        b2.literal = std::int32_t{0};
         b2.source  = SourcePort{1, 2};
         n2.inputs.emplace(1, b2);
         n2.signatures.inputs[1]  = {Type::Int};
@@ -266,12 +266,12 @@ void runPackageReplacement(PythonRuntime &python)
         n3.toolId           = "platform.test_recv";
         n3.toolNameSnapshot = "Test Receiver";
         n3.position         = {100, 250};
-        // Receiver init ports keep the declaration order 0..3; the source port travels as a number.
+        // Receiver init ports keep the declaration order 1..4; the source port travels as a number.
         n3.initParams = {
             {ReceiveInitPorts::SourceFlow, {BindingMode::Literal, std::string("sender_flow"), {}}},
             {ReceiveInitPorts::SourceNode, {BindingMode::Literal, std::string(std::to_string(n2.id)), {}}},
-            {ReceiveInitPorts::SourcePort, {BindingMode::Literal, std::int64_t{2}, {}}},
-            {ReceiveInitPorts::Timeout,    {BindingMode::Literal, std::int64_t{1000}, {}}}
+            {ReceiveInitPorts::SourcePort, {BindingMode::Literal, std::int32_t{2}, {}}},
+            {ReceiveInitPorts::Timeout,    {BindingMode::Literal, std::int32_t{1000}, {}}}
         };
         n3.signatures.initParams[ReceiveInitPorts::SourceFlow] = {Type::String};
         n3.signatures.initParams[ReceiveInitPorts::SourceNode] = {Type::String};
@@ -290,7 +290,7 @@ void runPackageReplacement(PythonRuntime &python)
 
         auto s1 = snapshot(update1, 1);
         assert((s1 && s1->status.code == 0));
-        assert((std::get<std::int64_t>(s1->outputs.at(2)) == 20));
+        assert((std::get<std::int32_t>(s1->outputs.at(2)) == 20));
 
         auto s2 = snapshot(update1, 2);
         if (!s2 || s2->status.code != 0)
@@ -299,7 +299,7 @@ void runPackageReplacement(PythonRuntime &python)
                       << " msg=" << (s2 ? s2->status.message : "null") << std::endl;
         }
         assert((s2 && s2->status.code == 0));
-        assert((std::get<std::int64_t>(s2->outputs.at(2)) == 25));
+        assert((std::get<std::int32_t>(s2->outputs.at(2)) == 25));
 
         auto s3 = snapshot(update1, 3);
         if (!s3 || s3->status.code != 0)
@@ -308,7 +308,7 @@ void runPackageReplacement(PythonRuntime &python)
                       << " msg=" << (s3 ? s3->status.message : "null") << std::endl;
         }
         assert((s3 && s3->status.code == 0));
-        assert((std::get<std::int64_t>(s3->outputs.at(ReceivePorts::Value)) == 25));
+        assert((std::get<std::int32_t>(s3->outputs.at(ReceivePorts::Value)) == 25));
         std::cout << "[Evidence T-08] Pipeline with C++ domain DLL, Python tool, and Receiver node executed with exact "
                      "numerical value (25) in unicode path.\n";
 
@@ -330,7 +330,7 @@ void runPackageReplacement(PythonRuntime &python)
         assert((engineReload.start(reloaded1.project, registry1, RunMode::Once).code == 0));
         auto updateReload = finish(engineReload);
         auto r_s3         = snapshot(updateReload, 3);
-        assert((r_s3 && std::get<std::int64_t>(r_s3->outputs.at(ReceivePorts::Value)) == 25));
+        assert((r_s3 && std::get<std::int32_t>(r_s3->outputs.at(ReceivePorts::Value)) == 25));
         std::cout << "[Evidence T-08] Save / reopen consistency and numerical equality verified.\n";
     }
 
@@ -405,7 +405,7 @@ void runPackageReplacement(PythonRuntime &python)
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_zh": "Initial",
       "type": "int"
     }
@@ -417,7 +417,7 @@ void runPackageReplacement(PythonRuntime &python)
       "type": "int"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
     }
     // Write platform receiver declaration
@@ -433,22 +433,22 @@ void runPackageReplacement(PythonRuntime &python)
   },
   "init_params": [
     {
-      "id": 0,
+      "id": 1,
       "name_zh": "Source Flow",
       "type": "string"
     },
     {
-      "id": 1,
+      "id": 2,
       "name_zh": "Source Node",
       "type": "string"
     },
     {
-      "id": 2,
+      "id": 3,
       "name_zh": "Source Port",
       "type": "int"
     },
     {
-      "id": 3,
+      "id": 4,
       "name_zh": "Timeout",
       "type": "int",
       "default": 1000
@@ -471,7 +471,7 @@ void runPackageReplacement(PythonRuntime &python)
       "type": "string"
     }
   ],
-  "schema_version": 4
+  "schema_version": 5
 })json";
     }
     // Write module_index.json for Package 2
@@ -539,10 +539,15 @@ void runPackageReplacement(PythonRuntime &python)
     std::cout << "[Evidence T-08] Reopening project after package replacement: removed tools diagnosed with "
                  "DefinitionMissing.\n";
 
-    // Running flow with missing definition is rejected
+    // Running flow with missing definition publishes failure snapshots for the missing nodes.
     RuntimeEngine engine2(2);
     const auto    startResult = engine2.start(loadedOldProject.project, registry2, RunMode::Once);
-    assert((startResult.code != 0));
+    assert((startResult.code == 0));
+    const auto update2 = finish(engine2);
+    const auto m1      = snapshot(update2, 1);
+    const auto m2      = snapshot(update2, 2);
+    assert((m1 && m1->status.code != 0));
+    assert((m2 && m2->status.code != 0));
 
     std::cout << "[PASS] Offline package replacement and failure protection test passed successfully." << std::endl;
 }

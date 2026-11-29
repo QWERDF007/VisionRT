@@ -117,7 +117,7 @@ void readImages(ToolRegistry &registry)
         {2,                                false},
         {3,                std::string("循环")},
         {4, std::string("顺序（下一张）")},
-        {5,                      std::int64_t(2)},
+        {5,                      std::int32_t(2)},
         {6,                                false}
     };
     auto result = execute(registry, "ReadImage", inputs);
@@ -128,10 +128,10 @@ void readImages(ToolRegistry &registry)
     assert((images.get()[1].at<unsigned char>(0, 0) == 22));
     const auto paths = nestedOf<NestedVector<std::string, 1>>(std::get<Array>(result.outputs.at(3)));
     assert((paths[0].ends_with("/a.png") && paths[1].ends_with("/b.png")));
-    inputs[5] = std::int64_t{-1};
+    inputs[5] = std::int32_t{-1};
     result    = execute(registry, "ReadImage", inputs);
     failure(result);
-    inputs[5] = std::int64_t{1};
+    inputs[5] = std::int32_t{1};
     result    = execute(registry, "ReadImage", inputs);
     success(result);
     assert((std::get<DataRef<Image>>(result.outputs.at(2)).get().size() == 1));
@@ -171,7 +171,7 @@ void readImages(ToolRegistry &registry)
                          {2,                                false},
                          {3,                std::string("循环")},
                          {4, std::string("顺序（下一张）")},
-                         {5,                      std::int64_t(1)},
+                         {5,                      std::int32_t(1)},
                          {6,                                false}
     });
     failure(result);
@@ -194,7 +194,7 @@ void readImages(ToolRegistry &registry)
                          {2,                                false},
                          {3,                std::string("循环")},
                          {4, std::string("顺序（下一张）")},
-                         {5,                      std::int64_t(1)},
+                         {5,                      std::int32_t(1)},
                          {6,                                false}
     });
     // 空目录没有任何可用文件，按规范明确失败而不是发布空批次。
@@ -211,7 +211,7 @@ void readImages(ToolRegistry &registry)
         {2,                                false},
         {3,                std::string("循环")},
         {4, std::string("顺序（下一张）")},
-        {5,                      std::int64_t(2)},
+        {5,                      std::int32_t(2)},
         {6,                                false}
     };
     result = execute(registry, "ReadImage", unicodeInputs);
@@ -241,50 +241,50 @@ void projection(ToolRegistry &registry)
                               {1, images}
     });
     success(result);
-    const auto &rois = std::get<visionrt::Rectangle>(result.outputs.at(3));
+    const auto &rois = std::get<visionrt::Rectangle>(result.outputs.at(2));
     assert((rois.get().size() == 2 && rois.get()[0].empty()));
     assert((rois.get()[1].size() == 2));
     const std::array<float, 6> first{2, 10, 0, 20, 64, 0};
     const std::array<float, 6> second{2, 55, 0, 20, 64, 0};
     assert((std::equal(first.begin(), first.end(), rois.get()[1][0].begin())));
     assert((std::equal(second.begin(), second.end(), rois.get()[1][1].begin())));
-    assert(!result.outputs.contains(2));
+    assert(!result.outputs.contains(3));
     result = execute(registry, "ProjectRoi",
                      {
                          {1,           images},
-                         {7, std::int64_t{25}},
-                         {6, std::int64_t{60}},
-                         {8, std::int64_t{12}}
+                         {7, std::int32_t{25}},
+                         {6, std::int32_t{60}},
+                         {8, std::int32_t{12}}
     });
     success(result);
-    const auto merged = std::get<visionrt::Rectangle>(result.outputs.at(3)).get()[1][0];
+    const auto merged = std::get<visionrt::Rectangle>(result.outputs.at(2)).get()[1][0];
     assert((merged[1] == 0 && merged[3] == 87));
     result = execute(registry, "ProjectRoi",
                      {
                          {1,              images},
                          {2,    std::string("y")},
                          {3, std::string("dark")},
-                         {4,     std::int64_t{0}}
+                         {4,     std::int32_t{0}}
     });
     success(result);
-    assert((std::get<visionrt::Rectangle>(result.outputs.at(3)).get()[1].empty()));
+    assert((std::get<visionrt::Rectangle>(result.outputs.at(2)).get()[1].empty()));
     result = execute(registry, "ProjectRoi",
                      {
                          {1,            images},
                          {2,  std::string("y")},
-                         {4, std::int64_t{255}},
-                         {5,  std::int64_t{40}}
+                         {4, std::int32_t{255}},
+                         {5,  std::int32_t{40}}
     });
     success(result);
-    const auto vertical = std::get<visionrt::Rectangle>(result.outputs.at(3)).get()[1][0];
+    const auto vertical = std::get<visionrt::Rectangle>(result.outputs.at(2)).get()[1][0];
     assert((vertical[1] == 0 && vertical[2] == 0 && vertical[3] == 96 && vertical[4] == 64));
     result = execute(registry, "ProjectRoi",
                      {
                          {1,           images},
-                         {5, std::int64_t{65}}
+                         {5, std::int32_t{65}}
     });
     success(result);
-    assert((std::get<visionrt::Rectangle>(result.outputs.at(3)).get()[1].empty()));
+    assert((std::get<visionrt::Rectangle>(result.outputs.at(2)).get()[1].empty()));
     failure(execute(registry, "ProjectRoi",
                     {
                         {1, Missing{}}
@@ -292,7 +292,7 @@ void projection(ToolRegistry &registry)
     failure(execute(registry, "ProjectRoi",
                     {
                         {1,            images},
-                        {4, std::int64_t{256}}
+                        {4, std::int32_t{256}}
     }));
 }
 
@@ -388,170 +388,23 @@ void crop(ToolRegistry &registry)
     assert(((nestedOf<NestedVector<double, 2>>(std::get<Array>(result.outputs.at(3))).empty())));
 }
 
-void preprocess(ToolRegistry &registry)
-{
-    cv::Mat source(1, 3, CV_8UC3);
-    source.at<cv::Vec3b>(0, 0) = {0, 0, 255};
-    source.at<cv::Vec3b>(0, 1) = {128, 128, 128};
-    source.at<cv::Vec3b>(0, 2) = {255, 255, 255};
-    const DataRef<Image> images(Image{(std::move(source))});
-    auto                 result = execute(registry, "PreprocessImage",
-                                          {
-                              {1, images}
-    });
-    success(result);
-    assert((&std::get<DataRef<Image>>(result.outputs.at(2)).get() == &images.get()));
-    result = execute(registry, "PreprocessImage",
-                     {
-                         {1,              images},
-                         {2, std::string("gray")}
-    });
-    success(result);
-    const auto &grayscale = std::get<DataRef<Image>>(result.outputs.at(2)).get()[0];
-    assert((grayscale.rows == 1 && grayscale.cols == 3 && grayscale.channels() == 1));
-    assert((grayscale.at<unsigned char>(0, 0) == 76));
-    result = execute(registry, "PreprocessImage",
-                     {
-                         {1,                   images},
-                         {2, std::string("threshold")},
-                         {4,        std::int64_t{128}}
-    });
-    success(result);
-    const auto &binary = std::get<DataRef<Image>>(result.outputs.at(2)).get()[0];
-    assert((binary.at<unsigned char>(0, 0) == 0));
-    assert((binary.at<unsigned char>(0, 1) == 255 && binary.at<unsigned char>(0, 2) == 255));
-    cv::Mat impulse(3, 3, CV_8UC1, cv::Scalar(0));
-    impulse.at<unsigned char>(1, 1) = 160;
-    const DataRef<Image> impulseBatch(Image{(std::move(impulse))});
-    result = execute(registry, "PreprocessImage",
-                     {
-                         {1,            impulseBatch},
-                         {2, std::string("gaussian")}
-    });
-    success(result);
-    const auto &blurred = std::get<DataRef<Image>>(result.outputs.at(2)).get()[0];
-    assert((cv::countNonZero(blurred != 40) == 0));
-    assert((impulseBatch.get()[0].at<unsigned char>(1, 1) == 160));
-    failure(execute(registry, "PreprocessImage",
-                    {
-                        {1,                  images},
-                        {2, std::string("gaussian")},
-                        {3,         std::int64_t{2}}
-    }));
-    const DataRef<Image> invalid(Image{(cv::Mat(2, 2, CV_16UC1, cv::Scalar(1)))});
-    failure(execute(registry, "PreprocessImage",
-                    {
-                        {1, invalid}
-    }));
-}
-
-void filter(ToolRegistry &registry)
-{
-    const auto         images = fixtureImages();
-    const auto rois = Rectangle::fromEncoded(ROI{
-        {},
-        {std::vector<double>{2, 0, 0, 10, 10, 0}, std::vector<double>{2, 15, 0, 4, 4, 0},
-         std::vector<double>{2, 25, 0, 8, 8, 15}}
-    });
-    const Array        scores  = Array::fromNested(NestedVector<float, 2>{
-        std::vector<float>{},
-        std::vector<float>{0.8F, 0.95F, 0.7F}
-    });
-    const Array        classes = Array::fromNested(NestedVector<std::int64_t, 2>{
-        std::vector<std::int64_t>{},
-        std::vector<std::int64_t>{1, 2, 1}
-    });
-    const Array        names   = Array::fromNested(NestedVector<std::string, 2>{
-        {},
-        {"first", "second", "third"}
-    });
-    const Array        allowed = Array::fromNested(std::vector<std::int64_t>{1});
-    Values             inputs{
-                    {1,  images},
-                    {2,    rois},
-                    {3,  scores},
-                    {4, classes},
-                    {5,   names},
-                    {6,     0.6},
-                    {7,    64.0},
-                    {8, allowed}
-    };
-    auto result = execute(registry, "FilterDetections", inputs);
-    success(result);
-    const auto counts = nestedOf<NestedVector<std::int64_t, 1>>(std::get<Array>(result.outputs.at(7)));
-    assert((counts.size() == 2 && counts[0] == 0 && counts[1] == 2));
-    const auto &keptRois = std::get<visionrt::Rectangle>(result.outputs.at(3));
-    assert((keptRois.get()[0].empty()));
-    assert((keptRois.get()[1][0][1] == 0 && keptRois.get()[1][1][1] == 25));
-    const auto keptScores = nestedOf<NestedVector<float, 2>>(std::get<Array>(result.outputs.at(4)))[1];
-    assert((keptScores[0] == 0.8F && keptScores[1] == 0.7F));
-    const auto keptClasses = nestedOf<NestedVector<std::int64_t, 2>>(std::get<Array>(result.outputs.at(5)))[1];
-    assert((keptClasses[0] == 1 && keptClasses[1] == 1));
-    const auto keptNames = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(result.outputs.at(6)))[1];
-    assert((keptNames[0] == "first" && keptNames[1] == "third"));
-    assert(!result.outputs.contains(2));
-    inputs[7] = 0.0;
-    result    = execute(registry, "FilterDetections", inputs);
-    success(result);
-    assert((nestedOf<NestedVector<std::int64_t, 1>>(std::get<Array>(result.outputs.at(7)))[1] == 2));
-    inputs[8] = Array::fromNested(std::vector<std::int64_t>{});
-    inputs[7] = 64.0;
-    result    = execute(registry, "FilterDetections", inputs);
-    success(result);
-    assert((nestedOf<NestedVector<std::string, 2>>(std::get<Array>(result.outputs.at(6)))[1][1] == "third"));
-    assert((nestedOf<NestedVector<std::int64_t, 1>>(std::get<Array>(result.outputs.at(7)))[1] == 2));
-    inputs[7] = 0.0;
-    inputs[6] = 0.9;
-    result    = execute(registry, "FilterDetections", inputs);
-    success(result);
-    assert((nestedOf<NestedVector<std::int64_t, 1>>(std::get<Array>(result.outputs.at(7)))[1] == 1));
-    assert((nestedOf<NestedVector<std::string, 2>>(std::get<Array>(result.outputs.at(6)))[1][0] == "second"));
-    inputs[8] = allowed;
-    inputs[7] = 64.0;
-    inputs[6] = 0.9;
-    result    = execute(registry, "FilterDetections", inputs);
-    success(result);
-    assert((std::get<visionrt::Rectangle>(result.outputs.at(3)).get()[1].empty()));
-    assert((nestedOf<NestedVector<std::string, 2>>(std::get<Array>(result.outputs.at(6)))[1].size() == 0));
-    inputs[3] = Array::fromNested(NestedVector<float, 2>{
-        std::vector<float>{},
-        std::vector<float>{0.8F, 0.95F}
-    });
-    failure(execute(registry, "FilterDetections", inputs));
-    inputs[3] = scores;
-    inputs[3] = Array::fromNested(NestedVector<float, 2>{
-        std::vector<float>{},
-        std::vector<float>{0.8F, std::numeric_limits<float>::quiet_NaN(), 0.7F}
-    });
-    failure(execute(registry, "FilterDetections", inputs));
-    inputs[3] = scores;
-    inputs[4] = Array::fromNested(NestedVector<std::int64_t, 2>{
-        std::vector<std::int64_t>{},
-        std::vector<std::int64_t>{1, -1, 1}
-    });
-    failure(execute(registry, "FilterDetections", inputs));
-    inputs[4] = classes;
-    inputs[2] = Circle::fromNested({{}, {{2, 2, 1}, {4, 4, 1}, {6, 6, 1}}});
-    failure(execute(registry, "FilterDetections", inputs));
-}
-
 void incompleteInstallation(ToolRegistry &completeRegistry)
 {
     ToolRegistry registry;
-    registry.addDefinition(*completeRegistry.find("PreprocessImage"));
+    registry.addDefinition(*completeRegistry.find("AdaptiveThreshold"));
     registry.setNativeProvider(completeRegistry.nativeProvider());
     assert((registry.availability("ReadImage").state == ToolAvailability::DefinitionMissing));
-    cv::Mat pixels(1, 2, CV_8UC1);
-    pixels.at<unsigned char>(0, 0) = 127;
-    pixels.at<unsigned char>(0, 1) = 128;
-    const auto result              = execute(registry, "PreprocessImage",
-                                             {
+    cv::Mat pixels(5, 5, CV_8UC1, cv::Scalar(50));
+    pixels(cv::Rect(2, 0, 3, 5)).setTo(200);
+    const auto result = execute(registry, "AdaptiveThreshold",
+                                {
                                     {1, DataRef<Image>(Image{(std::move(pixels))})},
-                                    {2,                   std::string("threshold")}
+                                    {2,                            std::int32_t{3}},
+                                    {3,                                        0.0}
     });
     success(result);
     const auto &output = std::get<DataRef<Image>>(result.outputs.at(2)).get()[0];
-    assert((output.at<unsigned char>(0, 0) == 0 && output.at<unsigned char>(0, 1) == 255));
+    assert((output.rows == 5 && output.cols == 5 && output.type() == CV_8UC1));
 }
 } // namespace
 
@@ -570,8 +423,6 @@ int main(int argc, char **argv)
         readImages(registry);
         projection(registry);
         crop(registry);
-        preprocess(registry);
-        filter(registry);
         incompleteInstallation(registry);
         return 0;
     }

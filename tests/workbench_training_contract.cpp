@@ -149,12 +149,12 @@ try
             "choosing the training image changed the parameter tab");
     const auto record = app.selectedTrainingDraftRecord();
     require(!record.isEmpty() && app.trainingSavable(), "reference record did not load");
-    require(viewport->editing() && app.activeRoiParameter() == 2, "entering training mode did not seat the training ROI");
+    require(viewport->editing() && app.activeRoiParameter() == 1, "entering training mode did not seat the training ROI");
     app.setEasyTouchEnabled(true);
     require(app.assistAvailable(), "smart point selection is unavailable in training mode");
     const auto before = app.project().flows.front().nodes[1].inputs.at(6).literal;
-    const auto &trainingSet = std::get<DataRef<TrainingSet>>(app.project().flows.front().nodes[1].trainParams.at(7).literal).get();
-    const auto trainingBefore = trainingSet.records.begin()->second.fields.at(2);
+    const auto &trainingSet = std::get<DataRef<TrainingSet>>(app.project().flows.front().nodes[1].trainParams.at(1).literal).get();
+    const auto trainingBefore = trainingSet.records.begin()->second.fields.at(1);
     const auto inputRoiVisible = [&](const PortValue &expectedRoi)
     {
         auto capture = viewport->grabToImage();
@@ -171,20 +171,20 @@ try
     app.setEasyTouchEnabled(false);
     app.runNode();
     settle();
-    require(viewport->editing() && app.activeRoiParameter() == 2,
+    require(viewport->editing() && app.activeRoiParameter() == 1,
             "running a node while in training mode cleared the training ROI");
     app.setTrainingMode(false);
     settle();
     require(inputRoiVisible(before), "input ROI rectangle is not visible after returning to normal mode");
     app.setTrainingMode(true);
     settle();
-    require(app.setTrainingField(record, 2, "[[[1200, 1570, 300, 90, 0], [1880, 1000, 300, 90, 90]]]"),
+    require(app.setTrainingField(record, 1, "[[[1200, 1570, 300, 90, 0], [1880, 1000, 300, 90, 90]]]"),
             "training search regions could not be edited");
     require(equalValues(app.project().flows.front().nodes[1].inputs.at(6).literal, before),
             "editing training regions changed the detection regions");
     // Restore the known reference regions, then fit with the real tool.
-    require(app.setTrainingField(record, 2, ValueJson::text(before, {Type::Rectangle})), "reference regions could not be restored");
-    require(app.setTrainingParameter(1, ""), "default model location could not be chosen");
+    require(app.setTrainingField(record, 1, ValueJson::text(before, {Type::Rectangle})), "reference regions could not be restored");
+    require(app.setTrainingParameter(kModelPathPort, ""), "default model location could not be chosen");
     app.applyTraining();
     settle();
     auto *outputs = qobject_cast<OutputModel *>(app.outputModel());
@@ -212,15 +212,15 @@ try
     settle();
     app.setTrainingMode(true);
     require(app.trainingSavable() && viewport->hasImage(), "calibration training needs a frame and no canvas ROI");
-    require(app.setTrainingParameter(2, ""), "calibration model uses the training publication path");
+    require(app.setTrainingParameter(kModelPathPort, ""), "calibration model uses the training publication path");
     app.applyTraining();
     settle();
     require(app.outputTitle() == QStringLiteral("训练输出"), "calibration uses the shared training output");
-    require(std::get<double>(outputs->capture(PortId{5})->value) < 0.5, "real plate satisfies the declared quality threshold");
-    require(std::get<CoordinateFrame2D>(outputs->capture(PortId{6})->value).count(0) == 1, "training publishes the reusable coordinate frame");
-    require(std::get<Circle>(outputs->capture(PortId{4})->value).get().front().size() > 500, "training locates the real plate marks");
+    require(std::get<double>(outputs->capture(PortId{4})->value) < 0.5, "real plate satisfies the declared quality threshold");
+    require(std::get<CoordinateFrame2D>(outputs->capture(PortId{5})->value).count(0) == 1, "training publishes the reusable coordinate frame");
+    require(std::get<Circle>(outputs->capture(PortId{3})->value).get().front().size() > 500, "training locates the real plate marks");
     const auto installRoot = std::filesystem::path(installation.directory().toStdWString());
-    const auto configuredModel = std::filesystem::u8path(std::get<std::string>(app.project().flows.front().nodes.at(1).trainParams.at(2).literal));
+    const auto configuredModel = std::filesystem::u8path(std::get<std::string>(app.project().flows.front().nodes.at(1).trainParams.at(kModelPathPort).literal));
     const auto modelPath = std::filesystem::weakly_canonical(configuredModel.is_absolute() ? configuredModel : installRoot / configuredModel);
     const auto relativeModel = modelPath.lexically_relative(std::filesystem::weakly_canonical(installRoot));
     require(!relativeModel.empty() && *relativeModel.begin() != "..", "training assets belong to the controller installation");

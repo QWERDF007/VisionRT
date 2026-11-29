@@ -222,8 +222,9 @@ void ImageViewport::cancelDraft()
 
 void ImageViewport::clearGesture()
 {
-    gesture_   = Gesture::None;
-    panButton_ = Qt::NoButton;
+    gesture_      = Gesture::None;
+    panButton_    = Qt::NoButton;
+    assistAppend_ = false;
     original_.reset();
     draft_.reset();
     vertices_.clear();
@@ -237,7 +238,8 @@ void ImageViewport::mousePressEvent(QMouseEvent *event)
     flushPendingKeyCommit();
     forceActiveFocus(Qt::MouseFocusReason);
     gestureInverse_ = imageTransform().inverted();
-    if (event->button() == Qt::LeftButton && drawShape_ == DrawNone && gesture_ == Gesture::None)
+    const bool ctrlAssist = assistActive_ && event->modifiers().testFlag(Qt::ControlModifier);
+    if (event->button() == Qt::LeftButton && drawShape_ == DrawNone && gesture_ == Gesture::None && !ctrlAssist)
     {
         const auto point = itemToImage(event->position());
         const int  hit   = roiui::hit(inputs_, point, VisionRTSize::getInstance()->ROIEdgeHitTolerance() / scale_);
@@ -269,16 +271,16 @@ void ImageViewport::mousePressEvent(QMouseEvent *event)
         return;
     }
     // While regions are editable, a press on one of them keeps selecting, moving or resizing it;
-    // only empty space belongs to the assistant. That is what lets a training view hold its picked
-    // bands and still accept the next point-and-click.
+    // empty space or Ctrl+Click belongs to EasyTouch.
     if (event->button() == Qt::LeftButton && drawShape_ == DrawNone && assistActive_ && hasImage()
-        && gesture_ == Gesture::None && (!canEdit() || hitRoi(itemToImage(event->position())) < 0))
+        && gesture_ == Gesture::None && (ctrlAssist || !canEdit() || hitRoi(itemToImage(event->position())) < 0))
     {
         // A click is only a selection if the pointer does not travel; beyond the drag threshold the
         // same press turns into a pan, so inspecting the image never commits a candidate.
-        gesture_     = Gesture::Assist;
-        anchor_      = itemToImage(event->position());
-        lastPointer_ = event->position();
+        gesture_      = Gesture::Assist;
+        assistAppend_ = event->modifiers().testFlag(Qt::ControlModifier);
+        anchor_       = itemToImage(event->position());
+        lastPointer_  = event->position();
         event->accept();
         return;
     }
@@ -526,7 +528,7 @@ void ImageViewport::mouseReleaseEvent(QMouseEvent *event)
     if (gesture_ == Gesture::Assist && event->button() == Qt::LeftButton)
     {
         const auto point  = itemToImage(event->position());
-        const bool append = event->modifiers().testFlag(Qt::ControlModifier);
+        const bool append = assistAppend_ || event->modifiers().testFlag(Qt::ControlModifier);
         clearGesture();
         event->accept();
         emit assistClicked(point, append);

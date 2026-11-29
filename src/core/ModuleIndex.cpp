@@ -25,7 +25,7 @@ ModuleIndex parseModuleIndexJson(const std::string &content)
         throw ContractError("模块索引必须是 JSON 对象");
     const auto root = document.json().object();
     json::fields(root, {"schema_version", "variant", "modules", "tools", "runtime_files"}, "模块索引");
-    if (!equalValues(document.decode({"schema_version"}, {Type::Int}), PortValue{std::int64_t{1}}))
+    if (!equalValues(document.decode({"schema_version"}, {Type::Int}), PortValue{std::int32_t{1}}))
         throw ContractError("schema_version 必须是整数 1");
     ModuleIndex result;
     result.variant = json::text(root.value("variant"), "variant");
@@ -40,11 +40,10 @@ ModuleIndex parseModuleIndexJson(const std::string &content)
     for (const auto &value : json::array(root.value("tools"), "tools"))
     {
         const auto item = json::object(value, "tools");
-        json::fields(item, {"tool_id", "definition", "module", "processing_locator", "training_locator"}, "tools");
+        json::fields(item, {"tool_id", "definition", "module"}, "tools");
         const auto     id = json::text(item.value("tool_id"), "tools.tool_id");
         ToolIndexEntry entry;
-        entry.definition   = packagePath(item.value("definition"), "tools.definition");
-        entry.integrations = readToolIntegrations(item);
+        entry.definition = packagePath(item.value("definition"), "tools.definition");
         if (item.contains("module"))
         {
             entry.module = json::text(item.value("module"), "tools.module");

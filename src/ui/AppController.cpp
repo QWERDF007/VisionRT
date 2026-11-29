@@ -584,6 +584,7 @@ void AppController::Impl::clearResults()
     latestElapsedMs = 0;
     timing.clear();
     finishRoi();
+    presentation.setImageDisplaySuppressed(false);
     presentation.clear();
     activityEpoch.clear();
     updateResults();
@@ -758,7 +759,7 @@ void AppController::Impl::poll()
                     nodesModel.update(nodeRow(*definition));
             emit q->nodesChanged();
         }
-        if (parametersChanged || enteringReadback)
+        if ((parametersChanged && readsAllowed()) || enteringReadback)
         {
             if (roiSession.active())
                 updateDisplay();
@@ -805,16 +806,11 @@ void AppController::Impl::start(RunMode mode)
         {
             const auto view = trainingViews.find(node.id);
             if (view == trainingViews.end() || !view->second.session.active()) continue;
-            std::vector<LiteralWrite> paths;
-            for (const auto &artifact : view->second.session.spec().artifacts)
-            {
-                const auto binding = node.trainParams.find(artifact.target.id);
-                if (binding != node.trainParams.end() && binding->second.mode == BindingMode::Upstream)
-                    continue;
-                if (const auto value = view->second.session.parameter(artifact.target.id))
-                    paths.push_back({PortStage::Train, artifact.target.id, *value});
-            }
-            if (!paths.empty()) editor.setLiteralWrites(sourceFlow.id, node.id, paths);
+            const auto binding = node.trainParams.find(kModelPathPort);
+            if (binding != node.trainParams.end() && binding->second.mode != BindingMode::Upstream)
+                if (const auto value = view->second.session.parameter(kModelPathPort))
+                    editor.setLiteralWrites(sourceFlow.id, node.id,
+                                            std::vector<LiteralWrite>{{PortStage::Train, kModelPathPort, *value}});
         }
     beginDrain([this, mode] { beginRun(mode); });
 }
@@ -844,6 +840,7 @@ void AppController::Impl::beginRun(RunMode mode)
         report(result);
         return;
     }
+    presentation.setImageDisplaySuppressed(mode == RunMode::Loop);
     LogService::write(LogLevel::Info, LogSource::System,
                       mode == RunMode::Once ? QStringLiteral("开始单次运行")
                       : mode == RunMode::Loop ? QStringLiteral("开始循环运行")
@@ -1925,7 +1922,7 @@ NodeListModel::Row AppController::Impl::nodeRow(const NodeDefinition &node) cons
     row.defMissing        = avail.state == ToolAvailability::DefinitionMissing;
     row.implUnavailable   = !row.defMissing
                           && (avail.state != ToolAvailability::Available);
-    row.missing           = row.defMissing || row.implUnavailable;
+    row.missing           = row.defMissing;
     return row;
 }
 
@@ -1985,8 +1982,7 @@ void AppController::selectFlow(const QString &id)
 
 void AppController::selectNode(const QString &id)
 {
-    // Selection is a user command: a run owns the workspace, so a late click cannot move it.
-    if (impl_->runActive() || impl_->operations.isClosing())
+    if (impl_->operations.isClosing())
         return;
     if (id == impl_->selected)
         return;
@@ -2005,7 +2001,7 @@ void AppController::selectNode(const QString &id)
     emit selectionChanged();
     emit parametersChanged();
     impl_->updateResults();
-    if (!id.isEmpty())
+    if (!id.isEmpty() && impl_->editingAllowed())
     {
         const auto view = impl_->trainingViews.find(workbench::nodeId(id));
         if (view != impl_->trainingViews.end() && view->second.visible && trainingAvailable())

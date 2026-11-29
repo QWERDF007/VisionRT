@@ -105,10 +105,10 @@ struct InstanceConfiguration
     ToolAvailability                             availability;
     std::filesystem::path                        resourceRoot;
     Values                                       parameters;
-    std::map<PortId, BindingSignature>           initBindings;
-    std::map<PortId, BindingSignature>           trainBindings;
-    std::map<std::string, std::filesystem::path> models;
-    std::uint64_t                                initializationRevision = 0;
+    std::map<PortId, BindingSignature> initBindings;
+    std::map<PortId, BindingSignature> trainBindings;
+    std::filesystem::path              modelPath;
+    std::uint64_t                      initializationRevision = 0;
     TypeMap                                      outputs;
 };
 
@@ -132,9 +132,9 @@ struct NodeRuntime
     std::optional<InstanceConfiguration>           configuration;
     bool                                           deferredCreate       = false;
     bool                                           initialized          = false;
-    Values                                         initializedParams;
-    std::map<std::string, std::filesystem::path>   initializedModels;
-    std::uint64_t                                  publication          = 0;
+    Values                               initializedParams;
+    std::filesystem::path                initializedModelPath;
+    std::uint64_t                        publication          = 0;
     void                                           run(const std::shared_ptr<const RoundContext> &context);
     void configure(const NodeDefinition &node, const ToolRegistry &registry, InstanceConfiguration next, bool retry);
     // Returns the release failure when one was observed; success is nullopt.

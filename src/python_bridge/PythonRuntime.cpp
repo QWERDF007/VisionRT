@@ -100,7 +100,7 @@ ToolStatus decodeStatus(const py::dict &status, const PythonStorage &storage)
     if (status.size() != 3)
         throw ContractError("状态只能包含 code/message/detail");
     ToolStatus result;
-    result.code    = std::get<std::int64_t>(fromPython({Type::Int}, status["code"], storage, "status.code"));
+    result.code    = std::get<std::int32_t>(fromPython({Type::Int}, status["code"], storage, "status.code"));
     result.message = std::get<std::string>(fromPython({Type::String}, status["message"], storage, "status.message"));
     result.detail  = std::get<std::string>(fromPython({Type::String}, status["detail"], storage, "status.detail"));
 
@@ -272,15 +272,10 @@ public:
         try
         {
             const auto target = objects_->instance ? objects_->instance : objects_->execute;
-            if (!configuration.models.empty())
+            if (!configuration.modelPath.empty())
             {
-                py::dict models;
-                for (const auto &[id, path] : configuration.models)
-                {
-                    const auto text = path.generic_u8string();
-                    models[py::str(id)] = py::str(reinterpret_cast<const char *>(text.data()), text.size());
-                }
-                target.attr("models") = std::move(models);
+                const auto text = configuration.modelPath.generic_u8string();
+                target.attr("model_path") = py::str(reinterpret_cast<const char *>(text.data()), text.size());
             }
             if (!py::hasattr(target, "initialize")) return {};
             auto inputs = inputDictionary(parameters, definition_.initParams);
@@ -304,16 +299,16 @@ public:
 
     ToolResult execute(const Values &inputs) override
     {
-        return invoke(inputs, ProducedBy::Execute);
+        return invoke(inputs, false);
     }
 
     ToolResult train(const Values &parameters) override
     {
-        return invoke(parameters, ProducedBy::Train);
+        return invoke(parameters, true);
     }
 
 private:
-    ToolResult invoke(const Values &inputs, ProducedBy phase)
+    ToolResult invoke(const Values &inputs, bool training)
     {
         metrics_ = {};
 
@@ -367,14 +362,14 @@ private:
         {
             {
                 ScopeTimer inputTimer(metrics_.pythonInputMs);
-                auto       parameters = inputDictionary(inputs, phase == ProducedBy::Train ? definition_.trainParams : definition_.inputs);
+                auto       parameters = inputDictionary(inputs, training ? definition_.trainParams : definition_.inputs);
                 inputTimer.stop();
 
                 metrics_.pythonCallMeasured = true;
                 ScopeTimer callTimer(metrics_.pythonCallMs);
 
                 const auto target = objects_->instance ? objects_->instance : objects_->execute;
-                returned = phase == ProducedBy::Train ? target.attr("train")(parameters) : objects_->execute(parameters);
+                returned = training ? target.attr("train")(parameters) : objects_->execute(parameters);
                 callTimer.stop();
             }
         }
@@ -536,7 +531,7 @@ private:
                     throw ContractError("Python 函数入口不能是类");
                 if (!definition_.initParams.empty() && (!py::hasattr(impl.symbol, "initialize") || !PyCallable_Check(impl.symbol.attr("initialize").ptr())))
                     throw ContractError("声明初始化参数的 Python 工具缺少 initialize 方法");
-                if ((!definition_.trainParams.empty() || definition_.training) && (!py::hasattr(impl.symbol, "train") || !PyCallable_Check(impl.symbol.attr("train").ptr())))
+                if (!definition_.trainParams.empty() && (!py::hasattr(impl.symbol, "train") || !PyCallable_Check(impl.symbol.attr("train").ptr())))
                     throw ContractError("声明训练能力的 Python 工具缺少 train 方法");
             }
             catch (const py::error_already_set &error)

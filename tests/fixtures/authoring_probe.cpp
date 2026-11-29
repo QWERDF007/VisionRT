@@ -16,7 +16,7 @@ constexpr double kDefaultRadius = 18.0;
 class MeasureProbe final : public visionrt::IToolInstance
 {
 public:
-    visionrt::ToolStatus initialize(const visionrt::ToolConfiguration &configuration) override
+    visionrt::ToolStatus initialize(const visionrt::ToolConfiguration &) override
     {
         return {};
     }
@@ -24,48 +24,25 @@ public:
     visionrt::ToolResult execute(const visionrt::Values &) override
     {
         visionrt::Values outputs;
-        outputs.emplace(2, static_cast<std::int64_t>(1));
-        outputs.emplace(36, visionrt::Circle::fromEncoded(visionrt::ROI{}));
+        outputs.emplace(2, static_cast<std::int32_t>(1));
+        outputs.emplace(3, visionrt::Circle::fromEncoded(visionrt::ROI{}));
         return visionrt::toolResult(std::move(outputs), {0, "ok"});
     }
 
-    visionrt::ToolStatus release() override
+    visionrt::EasyTouchResult easyTouch(const visionrt::EasyTouchRequest &request) override
     {
-        return {};
-    }
-};
-
-class PickProbe final : public visionrt::IToolInstance
-{
-public:
-    visionrt::ToolStatus initialize(const visionrt::ToolConfiguration &configuration) override
-    {
-        return {};
-    }
-
-    visionrt::ToolResult execute(const visionrt::Values &values) override
-    {
-        const auto  found = values.find(2);
-        const auto *regions
-            = found == values.end() ? nullptr : std::get_if<visionrt::Circle>(&found->second);
-        if (!regions || regions->get().size() != 1 || regions->get().front().size() != 1)
-            return visionrt::toolResult({}, {-2, "搜索区域缺失"});
-        const auto center = visionrt::RegionView(regions->get().front().front()).circle().center();
-        double     radius = kDefaultRadius;
-        if (const auto found = values.find(7); found != values.end())
-            if (const auto *declared = std::get_if<std::int64_t>(&found->second))
-                radius = static_cast<double>(*declared);
+        visionrt::EasyTouchResult result;
+        const auto                center = request.cursor;
         const visionrt::EncodedRegion region{static_cast<double>(visionrt::RoiKind::Circle), center.x, center.y,
-                                             radius};
-        visionrt::Values              outputs;
-        outputs.emplace(30, visionrt::Circle::fromEncoded(visionrt::ROI{{region}}));
-        outputs.emplace(31, visionrt::Circle::fromEncoded(visionrt::ROI{{region}}));
-        outputs.emplace(32, true);
-        outputs.emplace(33, std::string("候选"));
-        outputs.emplace(34, center.x > 240 ? 5000.0 : 12.5);
-        outputs.emplace(35, std::string("dark_to_light"));
-        outputs.emplace(36, std::string("已选"));
-        return visionrt::toolResult(std::move(outputs), {0, "ok"});
+                                             kDefaultRadius};
+        result.valid     = true;
+        result.message   = "候选";
+        result.preview   = {region};
+        result.candidate = {region};
+        result.suggestions.push_back({visionrt::PortStage::Inputs, 3, center.x > 240 ? 5000.0 : 12.5});
+        result.suggestions.push_back({visionrt::PortStage::Inputs, 4, std::string("dark_to_light")});
+        result.suggestions.push_back({visionrt::PortStage::Init, 1, std::string("已选")});
+        return result;
     }
 
     visionrt::ToolStatus release() override
@@ -81,13 +58,6 @@ visionrt::IToolInstance *VT_CALL createMeasure(visionrt::ToolStatus *status) noe
     return new MeasureProbe();
 }
 
-visionrt::IToolInstance *VT_CALL createPick(visionrt::ToolStatus *status) noexcept
-{
-    if (status)
-        *status = {};
-    return new PickProbe();
-}
-
 void VT_CALL destroy(visionrt::IToolInstance *instance) noexcept
 {
     delete instance;
@@ -95,13 +65,7 @@ void VT_CALL destroy(visionrt::IToolInstance *instance) noexcept
 
 visionrt::ToolStatus VT_CALL registerTools(visionrt::IToolRegistry &registry) noexcept
 {
-    const auto measure = registry.add({"ProbeMeasure", createMeasure, destroy});
-    if (!measure)
-        return measure;
-    const auto pick = registry.add({"ProbePick", createPick, destroy});
-    if (!pick)
-        return pick;
-    return {};
+    return registry.add({"ProbeMeasure", createMeasure, destroy});
 }
 
 const visionrt::ModuleApi g_api{visionrt::MODULE_ABI_MAJOR, sizeof(visionrt::ModuleApi), registerTools};

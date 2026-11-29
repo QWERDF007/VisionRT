@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Window
 import quickui
 import VisionRT.Ui 1.0
 
@@ -102,7 +103,7 @@ ColumnLayout {
                         id: editorLoader
                         anchors.fill: parent
                         enabled: root.editable
-                        sourceComponent: (root.isMeta && root.upstream && root.conditionRow) ? upstreamEditor : root.isMeta ? metaEditor : root.upstream ? upstreamEditor : root.parameter.datasetEditor ? datasetEditor : (root.parameter.options || []).length > 0 ? choiceEditor : (root.parameter.type === PortType.Bool && (root.parameter.editor === EditorKind.Switch || root.parameter.editor === EditorKind.Recursive)) ? toggleSwitchComponent : root.parameter.type === PortType.Bool ? boolEditor : root.parameter.type === PortType.Int ? integerEditor : root.parameter.type === PortType.Float ? floatEditor : (root.parameter.isShape && root.parameter.editor === EditorKind.Rect) ? rectEditor : root.parameter.isShape ? regionsEditor : root.parameter.type === PortType.Array || root.parameter.type === PortType.Direction || root.parameter.type === PortType.CoordinateFrame2D || root.parameter.type === PortType.TrainingSet ? arrayEditor : textEditor
+                        sourceComponent: (root.isMeta && root.upstream && root.conditionRow) ? upstreamEditor : root.isMeta ? metaEditor : root.upstream ? upstreamEditor : (root.parameter.options || []).length > 0 ? choiceEditor : (root.parameter.type === PortType.Bool && (root.parameter.editor === EditorKind.Switch || root.parameter.editor === EditorKind.Recursive)) ? toggleSwitchComponent : root.parameter.type === PortType.Bool ? boolEditor : root.parameter.type === PortType.Int ? integerEditor : root.parameter.type === PortType.Double ? floatEditor : (root.parameter.isShape && root.parameter.editor === EditorKind.Rect) ? rectEditor : root.parameter.isShape ? regionsEditor : root.parameter.type === PortType.Array || root.parameter.type === PortType.Direction || root.parameter.type === PortType.CoordinateFrame2D || root.parameter.type === PortType.TrainingSet ? arrayEditor : textEditor
                     }
                 }
 
@@ -144,11 +145,8 @@ ColumnLayout {
                     Accessible.checked: root.upstream
 
                     QuiToolTip {
-                        visible: toggleAction.hovered
+                        visible: toggleAction.enabled && toggleAction.hovered
                         text: {
-                            if (root.parameter.type === PortType.Image) {
-                                return "图像参数仅支持上层输入";
-                            }
                             if (root.conditionRow) {
                                 return root.upstream ? "切换为条件公式" : "使用上层布尔值";
                             }
@@ -182,13 +180,6 @@ ColumnLayout {
     function buildBindingGroups() {
         let candidates = app.bindingCandidates(app.portContext(root.bindingPort, false, root.parameter.stage));
         let groups = [];
-        if (root.parameter.source) {
-            groups.push({
-                label: "解除绑定",
-                value: "__unbind__",
-                subOptions: []
-            });
-        }
         // An empty candidate list stays empty: no placeholder row is invented for it.
         if (!candidates || candidates.length === 0)
             return groups;
@@ -198,16 +189,16 @@ ColumnLayout {
             let key = String(c.node);
             if (!nodeMap[key]) {
                 let nodeEntry = {
-                    label: c.title,
-                    value: "",
-                    subOptions: []
+                    node: key,
+                    title: c.title,
+                    items: []
                 };
                 nodeMap[key] = nodeEntry;
                 groups.push(nodeEntry);
             }
-            nodeMap[key].subOptions.push({
-                label: c.name + (c.type ? " (" + c.type + ")" : ""),
-                value: String(c.node) + ":" + String(c.port)
+            nodeMap[key].items.push({
+                port: c.port,
+                label: c.name + (c.type ? " (" + c.type + ")" : "")
             });
         }
         return groups;
@@ -215,64 +206,59 @@ ColumnLayout {
 
     Component {
         id: upstreamEditor
-        QuiGroupComboBox {
-            id: groupCombo
-            indicatorIconSize: VisionRTSize.IconSize
-            flat: true
+        PortBindingSelector {
+            id: selector
             property var bindingContext: ({})
-            objectName: "parameterUpstream"
-            implicitHeight: VisionRTSize.ContentSize
             savedValue: root.currentUpstreamValue()
             Accessible.name: root.parameter.name
             displayText: root.parameter.source || ""
-            optionGroups: root.buildBindingGroups()
+            hasBinding: Boolean(root.parameter.source)
+            itemEnabled: root.editable
             onAboutToOpen: {
                 bindingContext = app.portContext(root.bindingPort, false, root.parameter.stage);
-                optionGroups = root.buildBindingGroups();
+                groups = root.buildBindingGroups();
             }
-            commitValue: function (val) {
+            onNoneSelected: {
                 if (!root.editable || !app.portContextCurrent(bindingContext))
-                    return false;
-                if (!val || val === "__unbind__") {
-                    return app.unbindInput(bindingContext);
-                } else if (val !== "__none__") {
-                    let sep = val.indexOf(":");
-                    if (sep > 0) {
-                        let targetNode = val.slice(0, sep);
-                        let targetPort = val.slice(sep + 1);
-                        return app.bindInput(bindingContext, targetNode, targetPort);
-                    }
-                }
-                return false;
+                    return;
+                if (root.parameter.source)
+                    app.unbindInput(bindingContext);
+            }
+            onPortSelected: function (group, item) {
+                if (!root.editable || !app.portContextCurrent(bindingContext))
+                    return;
+                app.bindInput(bindingContext, group.node, item.port);
             }
             function validateSession() {
                 if (popup.visible && (!root.editable || !app.portContextCurrent(bindingContext)))
                     popup.close();
             }
-            HoverHandler {
-                id: upstreamHover
-            }
-            QuiToolTip {
-                visible: upstreamHover.hovered && text.length > 0
-                text: root.parameter.source || ""
-                delay: 500
-            }
             Connections {
                 target: app
                 function onSelectionChanged() {
-                    groupCombo.validateSession();
+                    selector.validateSession();
                 }
                 function onNodesChanged() {
-                    groupCombo.validateSession();
+                    selector.validateSession();
                 }
                 function onParametersChanged() {
-                    groupCombo.validateSession();
+                    selector.validateSession();
                 }
                 function onRuntimeChanged() {
-                    groupCombo.validateSession();
+                    selector.validateSession();
                 }
                 function onResultsChanged() {
-                    groupCombo.validateSession();
+                    selector.validateSession();
+                }
+                function onProjectReplaced() {
+                    selector.popup.close();
+                }
+            }
+            Connections {
+                target: selector.Window.window
+                function onActiveChanged() {
+                    if (target && !target.active)
+                        selector.popup.close();
                 }
             }
         }
@@ -504,14 +490,6 @@ ColumnLayout {
     }
 
     Component {
-        id: datasetEditor
-        ParameterTextField {
-            flat: true
-            readOnly: true
-            text: root.displayText
-        }
-    }
-    Component {
         id: textEditor
         ParameterTextField {
             id: field
@@ -585,7 +563,10 @@ ColumnLayout {
                     root.drawRegion(RoiDrawShape.DrawRectangle);
                 }
             }
-            onActionRequested: root.clearRegions()
+            onActionRequested: {
+                root.clearRegions();
+                sync(true);
+            }
 
             function sync(force) {
                 const currentText = hasRect ? (root.parameter.displayText || "[]") : "[]";
@@ -660,7 +641,10 @@ ColumnLayout {
                     root.drawRegion(root.parameter.roiDrawShape);
                 }
             }
-            onActionRequested: root.clearRegions()
+            onActionRequested: {
+                root.clearRegions();
+                sync(true);
+            }
 
             function sync(force) {
                 const currentText = root.displayText;

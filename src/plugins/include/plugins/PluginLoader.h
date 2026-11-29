@@ -63,10 +63,11 @@ public:
     DomainToolAdapter(std::shared_ptr<const LoadedModule> module, std::string toolId);
     ~DomainToolAdapter() override;
 
-    ToolStatus initialize(const ToolConfiguration &initParams) override;
-    ToolResult execute(const Values &inputs) override;
-    ToolResult train(const Values &) override;
-    ToolStatus release() override;
+    ToolStatus      initialize(const ToolConfiguration &initParams) override;
+    ToolResult      execute(const Values &inputs) override;
+    ToolResult      train(const Values &) override;
+    EasyTouchResult easyTouch(const EasyTouchRequest &request) override;
+    ToolStatus      release() override;
     DiagnosticOrigin lifecycleOrigin() const noexcept override { return origin_; }
 
 private:

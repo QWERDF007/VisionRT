@@ -51,7 +51,7 @@ constexpr PortId kSigmaInput           = 7;
 constexpr PortId kPolarityInput        = 9;
 constexpr PortId kImagesOutput         = 2;
 constexpr PortId kCountInput           = 5;
-constexpr PortId kCirclesOutput        = 7;
+constexpr PortId kCirclesOutput        = 6;
 
 QVariantMap rowOf(const QVariantList &rows, PortId id)
 {

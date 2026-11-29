@@ -60,7 +60,7 @@ try
     definition.kind        = ToolKind::PythonFunction;
     definition.entry       = {"readback", "tool.py", "run"};
     definition.outputs = {
-        {2, "值", {Type::Array, DType::Int64, 1}},
+        {2, "值", {Type::Array, DType::Int, 1}},
         {3, "图像", {Type::Image}}
     };
     definition.outputs.back().colorOrder = ColorOrder::BGR;

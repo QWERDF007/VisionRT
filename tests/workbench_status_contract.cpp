@@ -195,15 +195,15 @@ class InitFailure:
             "output panel must keep status blank while first run is still in flight");
     auto *sourceItem = findItem(canvas, "flowNode_" + source);
     require(sourceItem, "status source delegate is missing");
-    // A run owns the workspace: the selection cannot move while it is active, so the running node
-    // keeps its own selection and its status colours.
+    // Selection remains available while a run is active so the user can inspect other nodes read-only.
     app.selectNode(neighbour);
-    require(app.selectedNode() == source, "selection changed while a run owned the workspace");
-    require(sourceItem->property("selected").toBool(), "running node lost its selection");
+    require(app.selectedNode() == neighbour, "selection must remain available while a run is active");
+    app.selectNode(source);
+    require(app.selectedNode() == source && sourceItem->property("selected").toBool(), "running node could not be reselected");
     write(permission, "allow");
     idle();
     require(stateOf(source).value("state").toInt() == static_cast<int>(NodeState::Succeeded), "status source did not succeed");
-    require(std::get<std::int64_t>(initialOutputs->capture(kStatusCodePort)->value) == 0,
+    require(std::get<std::int32_t>(initialOutputs->capture(kStatusCodePort)->value) == 0,
             "completed node did not publish status code 0");
     const auto completedTiming = stateOf(source).value("timingText").toString();
     require(completedTiming.endsWith(QStringLiteral(" ms")), "completed node did not publish timing");
@@ -217,7 +217,7 @@ class InitFailure:
             "re-running node overwrote completed status with synthetic running status");
     require(stateOf(source).value("timingText").toString() == completedTiming,
             "re-running node must preserve previous completed timing until completion");
-    require(std::get<std::int64_t>(initialOutputs->capture(kStatusCodePort)->value) == 0
+    require(std::get<std::int32_t>(initialOutputs->capture(kStatusCodePort)->value) == 0
                 && initialOutputs->get(1).value("preview").toString() != QStringLiteral("运行中"),
             "output panel overwrote previous completed status while re-running");
     write(permission, "allow");
@@ -286,7 +286,7 @@ class InitFailure:
     const auto failedInitRow = stateOf(failedInit);
     require(!failedInitRow.value("implUnavailable").toBool(), "initialization failure was marked missing implementation");
     auto *outputs = qobject_cast<OutputModel *>(app.outputModel());
-    require(outputs && std::get<std::int64_t>(outputs->capture(0)->value) == 17,
+    require(outputs && std::get<std::int32_t>(outputs->capture(0)->value) == 17,
             "initialization status is absent from output rows");
     require(std::get<std::string>(outputs->capture(1)->value) == "模型路径未填写",
             "initialization message is absent from output rows");
@@ -322,9 +322,10 @@ class InitFailure:
     };
     collectText(collectText, tooltip);
     require(tooltipText.size() == 7 && tooltipText.at(0) == failedInitRow.value("title").toString()
-                && tooltipText.at(1) == "预处理" && tooltipText.at(3) == "API"
-                && tooltipText.at(5) == "后处理" && tooltipText.at(4) == "0.000 ms"
-                && tooltipText.at(6) == "0.000 ms", "tooltip must contain title and three timing rows");
+                && tooltipText.at(1) == "预处理" && tooltipText.at(2) == "0.000 ms"
+                && tooltipText.at(3) == "API" && !tooltipText.at(4).isEmpty()
+                && tooltipText.at(5) == "后处理" && tooltipText.at(6) == "0.000 ms",
+            "tooltip must contain title and three timing rows");
     const auto movedPointer = hoverPoint + QPoint(12, 8);
     QTest::mouseMove(&window, movedPointer);
     require(QTest::qWaitFor([&] {

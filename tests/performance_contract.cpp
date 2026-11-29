@@ -247,10 +247,10 @@ void test200NodesExecution()
 
         ToolResult execute(const Values &in) override
         {
-            std::int64_t v = 0;
+            std::int32_t v = 0;
             if (in.contains(1) && !isMissing(in.at(1)))
             {
-                v = std::get<std::int64_t>(in.at(1));
+                v = std::get<std::int32_t>(in.at(1));
             }
             return toolResult({{2, v + 1}}, {});
         }
@@ -284,7 +284,7 @@ void test200NodesExecution()
 
         if (i == 1)
         {
-            n.inputs[1] = {BindingMode::Literal, std::int64_t{0}, std::nullopt};
+            n.inputs[1] = {BindingMode::Literal, std::int32_t{0}, std::nullopt};
         }
         else
         {
@@ -334,7 +334,7 @@ void test200NodesExecution()
         require(completed, "200-node round did not complete");
         require(terminal.has_value(), "terminal node published no result");
         require(terminal->status.code == 0, "node 200 status non-zero");
-        require(std::get<std::int64_t>(terminal->outputs.at(2)) == kNodeCount,
+        require(std::get<std::int32_t>(terminal->outputs.at(2)) == kNodeCount,
                 "node 200 calculation incorrect");
         terminal.reset();
     }
@@ -454,7 +454,7 @@ void test10x4KZeroCopyAndPythonPassthrough()
             if (!in.contains(1) || isMissing(in.at(1)))
             {
                 mismatch_ = true;
-                return toolResult({{2, std::int64_t{0}}}, {1, "missing batch"});
+                return toolResult({{2, std::int32_t{0}}}, {1, "missing batch"});
             }
             const auto &b = std::get<DataRef<Image>>(in.at(1));
             if (static_cast<int>(b.get().size()) != 10)
@@ -472,7 +472,7 @@ void test10x4KZeroCopyAndPythonPassthrough()
                 }
             }
             count_++;
-            return toolResult({{2, std::int64_t{1}}}, {});
+            return toolResult({{2, std::int32_t{1}}}, {});
         }
 
         ToolStatus release() override
@@ -632,11 +632,11 @@ void test10x4KZeroCopyAndPythonPassthrough()
         }
         require(rejectedStride, "Unrepresentable column strides must be rejected, not copied");
         auto           numpy  = pybind11::module_::import("numpy");
-        auto           matrix = numpy.attr("zeros")(pybind11::make_tuple(10, 20), "float32");
-        const TypeSpec type{Type::Array, DType::Float32, 2};
+        auto           matrix = numpy.attr("zeros")(pybind11::make_tuple(10, 20), "float64");
+        const TypeSpec type{Type::Array, DType::Double, 2};
         auto           array  = fromPython(type, matrix.attr("tolist")(), storage);
-        const auto    &native = nestedOf<NestedVector<float, 2>>(std::get<Array>(array));
-        require(native.size() == 10 && native[0].size() == 20 && native[0][0] == 0.0f,
+        const auto    &native = nestedOf<NestedVector<double, 2>>(std::get<Array>(array));
+        require(native.size() == 10 && native[0].size() == 20 && native[0][0] == 0.0,
                 "Python Array must use the declared native nested-vector type");
         // Accepting a numpy array is the value-bridge contract; python_value_contract owns both the
         // acceptance and the dtype/rank rejection cases, so this file does not restate them.
@@ -682,7 +682,7 @@ void testRepeatedOnceMemoryAndQueueStability(const std::filesystem::path &eviden
 
     class GenTool final : public IToolInstance
     {
-        std::int64_t step_ = 0;
+        std::int32_t step_ = 0;
 
     public:
         ToolStatus initialize(const ToolConfiguration &configuration) override
@@ -729,7 +729,7 @@ void testRepeatedOnceMemoryAndQueueStability(const std::filesystem::path &eviden
 
         ToolResult execute(const Values &in) override
         {
-            std::int64_t v       = std::get<std::int64_t>(in.at(1));
+            std::int32_t v       = std::get<std::int32_t>(in.at(1));
             const auto  &inBatch = std::get<DataRef<Image>>(in.at(2));
             // Trigger real display conversion within tool execution pipeline
             if (!inBatch.get().empty())
@@ -1082,7 +1082,7 @@ void testRealPythonTimingPhasesAndFailureIsolation(PythonRuntime &pyRuntime)
         auto engine = std::make_unique<RuntimeEngine>(1);
 
         // Round 1: Success
-        n.inputs[1] = {BindingMode::Literal, std::int64_t{10}, std::nullopt};
+        n.inputs[1] = {BindingMode::Literal, std::int32_t{10}, std::nullopt};
         flow.nodes      = {n};
         project.flows   = {flow};
 
@@ -1091,7 +1091,7 @@ void testRealPythonTimingPhasesAndFailureIsolation(PythonRuntime &pyRuntime)
         require(u1.nodes.size() == 1 && u1.nodes[0].snapshot != nullptr, "Round 1 snapshot missing");
         const auto &s1 = *u1.nodes[0].snapshot;
         require(testview::status(s1).code == 0, "Round 1 status must be 0");
-        require(std::get<std::int64_t>(s1.outputs.at(2)) == 20, "Round 1 output value mismatch");
+        require(std::get<std::int32_t>(s1.outputs.at(2)) == 20, "Round 1 output value mismatch");
         require(s1.timing.pythonCallMs > 0.0, "Round 1 pythonCallMs must be > 0");
         require(s1.timing.adapterExecuteMs > 0.0, "Round 1 adapterExecuteMs must be > 0");
         // A Python operator declares its own stages; the bridge parts are inside the adapter boundary
@@ -1126,7 +1126,7 @@ void testRealPythonTimingPhasesAndFailureIsolation(PythonRuntime &pyRuntime)
 
         // Round 3: Python exception (val == 666 raises RuntimeError)
         // HS5-04 requirement: Retains current round's error timing, no history pollution.
-        n.inputs[1] = {BindingMode::Literal, std::int64_t{666}, std::nullopt};
+        n.inputs[1] = {BindingMode::Literal, std::int32_t{666}, std::nullopt};
         flow.nodes      = {n};
         project.flows   = {flow};
 
@@ -1148,7 +1148,7 @@ void testRealPythonTimingPhasesAndFailureIsolation(PythonRuntime &pyRuntime)
 
         // Round 4: Output conversion error (val == 777 returns string instead of int)
         // HS5-04 requirement: Retains pythonOutputMs timing, no history pollution.
-        n.inputs[1] = {BindingMode::Literal, std::int64_t{777}, std::nullopt};
+        n.inputs[1] = {BindingMode::Literal, std::int32_t{777}, std::nullopt};
         flow.nodes      = {n};
         project.flows   = {flow};
 

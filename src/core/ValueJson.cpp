@@ -247,15 +247,9 @@ Array decodeArray(const QJsonValue &json, DType dtype, int rank)
         const auto object = json.toObject();
         switch (dtype)
         {
-        case DType::UInt8:
-            return typedStructuredArray<std::uint8_t>(object, rank, dtype);
-        case DType::Int32:
+        case DType::Int:
             return typedStructuredArray<std::int32_t>(object, rank, dtype);
-        case DType::Int64:
-            return typedStructuredArray<std::int64_t>(object, rank, dtype);
-        case DType::Float32:
-            return typedStructuredArray<float>(object, rank, dtype);
-        case DType::Float64:
+        case DType::Double:
             return typedStructuredArray<double>(object, rank, dtype);
         case DType::Bool:
             return typedStructuredArray<bool>(object, rank, dtype);
@@ -266,15 +260,9 @@ Array decodeArray(const QJsonValue &json, DType dtype, int rank)
     }
     switch (dtype)
     {
-    case DType::UInt8:
-        return typedNestedArray<std::uint8_t>(json, rank);
-    case DType::Int32:
+    case DType::Int:
         return typedNestedArray<std::int32_t>(json, rank);
-    case DType::Int64:
-        return typedNestedArray<std::int64_t>(json, rank);
-    case DType::Float32:
-        return typedNestedArray<float>(json, rank);
-    case DType::Float64:
+    case DType::Double:
         return typedNestedArray<double>(json, rank);
     case DType::Bool:
         return typedNestedArray<bool>(json, rank);
@@ -288,15 +276,9 @@ QJsonValue arrayJson(const Array &array, ValueJson::Purpose purpose)
 {
     switch (array.dtype())
     {
-    case DType::UInt8:
-        return arrayJsonTyped<std::uint8_t>(array, purpose);
-    case DType::Int32:
+    case DType::Int:
         return arrayJsonTyped<std::int32_t>(array, purpose);
-    case DType::Int64:
-        return arrayJsonTyped<std::int64_t>(array, purpose);
-    case DType::Float32:
-        return arrayJsonTyped<float>(array, purpose);
-    case DType::Float64:
+    case DType::Double:
         return arrayJsonTyped<double>(array, purpose);
     case DType::Bool:
         return arrayJsonTyped<bool>(array, purpose);
@@ -328,84 +310,16 @@ QJsonArray encodeNested(const Vector &values, ValueJson::Purpose purpose, const 
 }
 }
 
-namespace {
-template<class Enum>
-const char *declarationWireName(Enum value)
-{
-    const char *result = nullptr;
-#define VRT_DECLARATION_NAME(group, member, spelling) \
-    if constexpr (std::is_same_v<Enum, group>)        \
-    {                                                 \
-        if (value == group::member)                   \
-            result = spelling;                        \
-    }
-#include <visionrt/contracts/DeclarationNames.def>
-#undef VRT_DECLARATION_NAME
-    if (!result)
-        throw ContractError("未知类型枚举");
-    return result;
-}
-
-template<class Enum>
-Enum parseDeclarationWireName(const QJsonValue &json, const char *what)
-{
-    if (!json.isString())
-        throw ContractError(std::string(what) + " 必须是字符串名称");
-    const auto text = json.toString().toUtf8().toStdString();
-    std::optional<Enum> found;
-#define VRT_DECLARATION_NAME(group, member, spelling) \
-    if constexpr (std::is_same_v<Enum, group>)        \
-    {                                                 \
-        if (text == spelling)                         \
-            found = group::member;                    \
-    }
-#include <visionrt/contracts/DeclarationNames.def>
-#undef VRT_DECLARATION_NAME
-    if (!found)
-        throw ContractError(std::string(what) + "：未知名称 " + text);
-    return *found;
-}
-} // namespace
-
 TypeSpec ValueJson::decodeType(const QJsonValue &json)
 {
-    if (json.isString())
-    {
-        TypeSpec spec{parseDeclarationWireName<Type>(json, "type")};
-        validateTypeSpec(spec);
-        return spec;
-    }
-    if (!json.isObject())
-        throw ContractError("TypeSpec 必须是类型名称字符串或数组对象");
-    const auto object = json.toObject();
-    for (auto field = object.begin(); field != object.end(); ++field)
-        if (field.key() != "type" && field.key() != "dtype" && field.key() != "rank")
-            throw ContractError("TypeSpec 包含未知字段：" + field.key().toStdString());
-    const auto type = parseDeclarationWireName<Type>(object.value("type"), "type");
-    if (type != Type::Array || !object.contains("dtype"))
-        throw ContractError("数组类型描述必须指定 type=array、dtype 与 rank");
-    TypeSpec spec{Type::Array, parseDeclarationWireName<DType>(object.value("dtype"), "dtype")};
-    if (object.contains("rank"))
-    {
-        const auto rank = integer(object.value("rank"));
-        if (rank < 1 || rank > kMaxArrayRank)
-            throw ContractError("数组 rank 必须在支持范围内");
-        spec.rank = static_cast<int>(rank);
-    }
-    validateTypeSpec(spec);
-    return spec;
+    if (!json.isString())
+        throw ContractError("TypeSpec 必须是类型字符串");
+    return parseTypeSpec(json.toString().toUtf8().toStdString());
 }
 
 QJsonValue ValueJson::encodeType(const TypeSpec &type)
 {
-    validateTypeSpec(type);
-    if (type.type != Type::Array)
-        return QString::fromLatin1(declarationWireName(type.type));
-    return QJsonObject{
-        { "type", QString::fromLatin1(declarationWireName(type.type))},
-        {"dtype", QString::fromLatin1(declarationWireName(*type.dtype))},
-        { "rank", type.rank}
-    };
+    return QString::fromStdString(formatTypeSpec(type));
 }
 
 TypeSpec ValueJson::decodeTypeToken(const QJsonObject &json)
@@ -457,9 +371,9 @@ PortValue ValueJson::decode(const QJsonValue &json, const TypeSpec &type)
     switch (type.type)
     {
     case Type::Int:
-        result = integer(json);
+        result = number<std::int32_t>(json);
         break;
-    case Type::Float:
+    case Type::Double:
         result = number<double>(json);
         break;
     case Type::Bool:
@@ -501,10 +415,10 @@ QJsonValue ValueJson::encode(const PortValue &value, const TypeSpec &type, Purpo
             using Item = std::decay_t<decltype(item)>;
             if constexpr (std::is_same_v<Item, Missing>)
                 return QJsonValue::Null;
-            else if constexpr (std::is_same_v<Item, std::int64_t>)
+            else if constexpr (std::is_same_v<Item, std::int32_t>)
                 return static_cast<qint64>(item);
             else if constexpr (std::is_same_v<Item, double>)
-                return real(item, "Float", purpose);
+                return real(item, "Double", purpose);
             else if constexpr (std::is_same_v<Item, bool>)
                 return item;
             else if constexpr (std::is_same_v<Item, std::string>)

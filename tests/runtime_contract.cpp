@@ -176,14 +176,14 @@ void branchesOverlapAndJoin()
                 arrived.notify_all();
                 if (!arrived.wait_for(lock, 2s, [&] { return active == 2; }))
                     return toolResult({{2, Missing{}}}, {1, "branches did not overlap"});
-                return toolResult({{2, std::int64_t{7}}}, {});
+                return toolResult({{2, std::int32_t{7}}}, {});
             });
     auto join = definition("test.join", {"a", "a_again", "b"});
     install(registry, join,
             [](const Values &in)
             {
-                return toolResult({{2, std::get<std::int64_t>(in.at(inputPort("a"))) + std::get<std::int64_t>(in.at(inputPort("a_again")))
-                                   + std::get<std::int64_t>(in.at(inputPort("b")))}}, {});
+                return toolResult({{2, std::get<std::int32_t>(in.at(inputPort("a"))) + std::get<std::int32_t>(in.at(inputPort("a_again")))
+                                   + std::get<std::int32_t>(in.at(inputPort("b")))}}, {});
             });
     auto a = node(1, branch), b = node(2, branch), c = node(3, join);
     bind(c, inputPort("a"), 1);
@@ -195,7 +195,7 @@ void branchesOverlapAndJoin()
     auto result = finish(engine);
     assert(visits == 2);
     assert(snapshot(result, 3)->status.code == 0);
-    assert(std::get<std::int64_t>(snapshot(result, 3)->outputs.at(2)) == 21);
+    assert(std::get<std::int32_t>(snapshot(result, 3)->outputs.at(2)) == 21);
     assert(snapshot(result, 1)->round == snapshot(result, 3)->round);
     assert(result.flows.size() == 1 && result.flows.front().milliseconds > 0);
     // 单流程时“全流程”就是该流程的执行区间；每个节点的总计都落在它内部。
@@ -215,15 +215,15 @@ void failureReplacesOldValueAndManualUsesCache()
             [&](const Values &)
             {
                 if (++calls == 1)
-                    return toolResult({{2, std::int64_t{42}}}, {});
+                    return toolResult({{2, std::int32_t{42}}}, {});
                 return toolResult({}, {});
             });
     auto consumer = definition("test.consumer", {"input"});
     install(registry, consumer,
             [](const Values &in)
             {
-                return toolResult({{2, isMissing(in.at(inputPort("input"))) ? std::int64_t{-99}
-                                                                       : std::get<std::int64_t>(in.at(inputPort("input")))}}, {});
+                return toolResult({{2, isMissing(in.at(inputPort("input"))) ? std::int32_t{-99}
+                                                                       : std::get<std::int32_t>(in.at(inputPort("input")))}}, {});
             });
     auto a = node(1, source), b = node(2, consumer);
     bind(b, inputPort("input"), 1);
@@ -231,11 +231,11 @@ void failureReplacesOldValueAndManualUsesCache()
     project.flows.front().nodes = {a, b};
     assert(engine.start(project, registry, RunMode::Once));
     auto first = finish(engine);
-    assert(std::get<std::int64_t>(snapshot(first, 2)->outputs.at(2)) == 42);
+    assert(std::get<std::int32_t>(snapshot(first, 2)->outputs.at(2)) == 42);
     assert(engine.start(project, registry, RunMode::Node, 2));
     auto manual = finish(engine);
     assert(calls == 1);
-    assert(std::get<std::int64_t>(snapshot(manual, 2)->outputs.at(2)) == 42);
+    assert(std::get<std::int32_t>(snapshot(manual, 2)->outputs.at(2)) == 42);
     assert(snapshot(manual, 2)->session != snapshot(first, 2)->session);
     assert(engine.start(project, registry, RunMode::Once));
     auto defaults = finish(engine);
@@ -243,7 +243,7 @@ void failureReplacesOldValueAndManualUsesCache()
     // The consumer still runs and sees the missing upstream value as Missing.
     assert(snapshot(defaults, 1)->status.code != 0 && !snapshot(defaults, 1)->toolResultPublished);
     assert(isMissing(snapshot(defaults, 1)->outputs.at(2)));
-    assert(std::get<std::int64_t>(snapshot(defaults, 2)->outputs.at(2)) == -99);
+    assert(std::get<std::int32_t>(snapshot(defaults, 2)->outputs.at(2)) == -99);
     assert(snapshot(defaults, 2)->disposition == NodeDisposition::Succeeded);
     assert(snapshot(defaults, 1)->round == snapshot(defaults, 2)->round);
     assert(snapshot(defaults, 1)->session == snapshot(defaults, 2)->session);
@@ -256,13 +256,13 @@ void initializationSuppressionRetryAndReset()
     int           initializations = 0, releases = 0, executions = 0, rounds = 0;
     bool          fail     = true;
     auto          resource = definition("test.resource");
-    resource.initParams.push_back({0, "Resource", {Type::Int}, std::int64_t{1}});
+    resource.initParams.push_back({1, "Resource", {Type::Int}, std::int32_t{1}});
     install(
         registry, resource,
         [&](const Values &)
         {
             ++executions;
-            return toolResult({{2, std::int64_t{8}}}, {});
+            return toolResult({{2, std::int32_t{8}}}, {});
         },
         [&]
         {
@@ -275,13 +275,13 @@ void initializationSuppressionRetryAndReset()
             return ToolStatus{9, "release diagnostic"};
         });
     auto observer = definition("test.observer", {"input"});
-    observer.inputs[0].defaultValue = std::int64_t{0};
+    observer.inputs[0].defaultValue = std::int32_t{0};
     install(registry, observer,
             [&](const Values &)
             {
                 if (++rounds == 3)
                     engine.requestStop();
-                return toolResult({{2, std::int64_t{rounds}}}, {});
+                return toolResult({{2, std::int32_t{rounds}}}, {});
             });
     auto a = node(1, resource), b = node(2, observer);
     bind(b, inputPort("input"), 1);
@@ -300,7 +300,7 @@ void initializationSuppressionRetryAndReset()
     assert(engine.start(project, registry, RunMode::Once));
     auto reused = finish(engine);
     assert(initializations == 2 && executions == 2);
-    project.flows.front().nodes.front().initParams[0].literal = std::int64_t{2};
+    project.flows.front().nodes.front().initParams[1].literal = std::int32_t{2};
     assert(engine.start(project, registry, RunMode::Once));
     auto changed = finish(engine);
     assert(initializations == 3 && executions == 3 && releases == 2);
@@ -312,7 +312,7 @@ void initializationSuppressionRetryAndReset()
     auto reset = finish(engine);
     assert(reset.generation == generation + 1 && !snapshot(reset, 1));
     assert(reset.nodes.front().lifecycleDiagnostic->status.code == 9);
-    assert(project.dirty && std::get<std::int64_t>(project.flows.front().nodes.front().initParams.at(0).literal) == 2);
+    assert(project.dirty && std::get<std::int32_t>(project.flows.front().nodes.front().initParams.at(1).literal) == 2);
     assert(releases == 3);
 }
 
@@ -343,10 +343,10 @@ void stopDrainsCommittedFlowsAndFreezesConfiguration()
                 gate.notify_all();
                 if (!gate.wait_for(lock, 2s, [&] { return proceed; }))
                     return toolResult({{2, Missing{}}}, {1, "test gate timeout"});
-                return toolResult({{2, std::int64_t{1}}}, {});
+                return toolResult({{2, std::int32_t{1}}}, {});
             });
     auto a = node(1, fast), b = node(2, slow);
-    a.inputs[inputPort("input")].literal = std::int64_t{17};
+    a.inputs[inputPort("input")].literal = std::int32_t{17};
     ProjectDefinition project;
     project.flows = {
         {"fast", "fast", true, {a}},
@@ -357,7 +357,7 @@ void stopDrainsCommittedFlowsAndFreezesConfiguration()
         std::unique_lock lock(mutex);
         assert(gate.wait_for(lock, 2s, [&] { return entered && fastCalls == 1; }));
     }
-    project.flows.front().nodes.front().inputs[inputPort("input")].literal = std::int64_t{99};
+    project.flows.front().nodes.front().inputs[inputPort("input")].literal = std::int32_t{99};
     engine.requestStop();
     assert(!engine.start(project, registry, RunMode::Once));
     {
@@ -367,7 +367,7 @@ void stopDrainsCommittedFlowsAndFreezesConfiguration()
     gate.notify_all();
     auto completed = finish(engine);
     assert(completed.round == 1 && fastCalls == 1 && slowCalls == 1);
-    assert(std::get<std::int64_t>(snapshot(completed, 1)->outputs.at(2)) == 17);
+    assert(std::get<std::int32_t>(snapshot(completed, 1)->outputs.at(2)) == 17);
     assert(completed.flows.size() == 2);
     const auto deadline = std::chrono::steady_clock::now() + 1s;
     while (wakeups == 0 && std::chrono::steady_clock::now() < deadline) std::this_thread::yield();
@@ -386,7 +386,7 @@ void receiverPrecheckRejectsUnscheduledSources(const std::filesystem::path &tool
             [&](const Values &)
             {
                 ++sourceCalls;
-                return toolResult({{2, std::int64_t{25}}}, {});
+                return toolResult({{2, std::int32_t{25}}}, {});
             });
     auto        sender  = node(1, source);
     const auto *receive = registry.find("ReceiveFlowResult");
@@ -403,8 +403,8 @@ void receiverPrecheckRejectsUnscheduledSources(const std::filesystem::path &tool
     receiver.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("sender"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string(std::to_string(sender.id)))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{5000})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{5000})}
     };
     ProjectDefinition project;
     project.flows = {
@@ -433,35 +433,35 @@ void receiverPrecheckRejectsUnscheduledSources(const std::filesystem::path &tool
     assert(engine.start(project, registry, RunMode::Once));
     auto received = finish(engine);
     assert(snapshot(received, 2)->status.code == 0);
-    assert(std::get<std::int64_t>(snapshot(received, 2)->outputs.at(2)) == 25);
-    assert(std::get<std::int64_t>(snapshot(received, 2)->outputs.at(ReceivePorts::SourceStatus)) == 0);
+    assert(std::get<std::int32_t>(snapshot(received, 2)->outputs.at(2)) == 25);
+    assert(std::get<std::int32_t>(snapshot(received, 2)->outputs.at(ReceivePorts::SourceStatus)) == 0);
     assert(sourceCalls == 1);
     auto relay       = node(4, typed);
     relay.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("receiver"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string(std::to_string(receiver.id)))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{5000})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{5000})}
     };
     project.flows.push_back({"relay", "relay", true, {relay}});
     assert(engine.start(project, registry, RunMode::Once));
     const auto chained = finish(engine);
     assert(snapshot(chained, 4)->status.code == 0);
-    assert(std::get<std::int64_t>(snapshot(chained, 4)->outputs.at(2)) == 25);
+    assert(std::get<std::int32_t>(snapshot(chained, 4)->outputs.at(2)) == 25);
     assert(sourceCalls == 2);
     auto first       = node(10, typed);
     first.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("b"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string("11"))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{5000})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{5000})}
     };
     auto secondNode       = node(11, typed);
     secondNode.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("a"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string("10"))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{5000})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{5000})}
     };
     ProjectDefinition cyclic;
     cyclic.flows = {
@@ -511,7 +511,7 @@ void receiverConsumesFailures()
                                     && failed.sourceStatus.detail == "source detail"
                                     && isMissing(failed.value)
                                     && next.disposition == ReceiveDisposition::Timeout;
-                                 return toolResult({{2, std::int64_t{consumed ? 1 : 0}}}, {});
+                                 return toolResult({{2, std::int32_t{consumed ? 1 : 0}}}, {});
                              };
                              return instance;
                          });
@@ -524,7 +524,7 @@ void receiverConsumesFailures()
     RuntimeEngine engine(2);
     assert(engine.start(project, registry, RunMode::Once));
     auto received = finish(engine);
-    assert(std::get<std::int64_t>(snapshot(received, 2)->outputs.at(2)) == 1);
+    assert(std::get<std::int32_t>(snapshot(received, 2)->outputs.at(2)) == 1);
 }
 
 void executionDiagnostics()
@@ -545,7 +545,7 @@ void executionDiagnostics()
                     throw std::runtime_error("third-party detail");
                 if (scenario == 1)
                     return toolResult({{2, std::string("wrong type")}}, {});
-                return toolResult({{2, std::int64_t{42}}}, {7, "业务条件未满足", "business detail"});
+                return toolResult({{2, std::int32_t{42}}}, {7, "业务条件未满足", "business detail"});
             },
             [scenario] { return scenario == 3 ? ToolStatus{6, "资源未准备", "init detail"} : ToolStatus{}; });
         auto consumer = definition("test.status.consumer", {"code", "message"});
@@ -553,7 +553,7 @@ void executionDiagnostics()
         Values received;
         install(registry, consumer, [&](const Values &inputs) {
             received = inputs;
-            return toolResult({{2, std::int64_t{42}}}, {});
+            return toolResult({{2, std::int32_t{42}}}, {});
         });
         ProjectDefinition project;
         project.flows.front().nodes = {node(1, tool), node(2, consumer)};
@@ -563,11 +563,11 @@ void executionDiagnostics()
         assert(engine.start(project, registry, RunMode::Once));
         const auto update = finish(engine);
         const auto result = snapshot(update, 1);
-        assert(std::get<std::int64_t>(received.at(1)) == result->status.code);
+        assert(std::get<std::int32_t>(received.at(1)) == result->status.code);
         assert(std::get<std::string>(received.at(2)) == result->status.message);
         assert(result->status.message.find("节点") == std::string::npos);
         assert(result->toolResultPublished == (scenario == 2));
-        assert(std::get<std::int64_t>(result->outputs.at(kStatusCodePort)) == result->status.code);
+        assert(std::get<std::int32_t>(result->outputs.at(kStatusCodePort)) == result->status.code);
         assert(std::get<std::string>(result->outputs.at(kStatusMessagePort)) == result->status.message);
         if (scenario == 0)
         {
@@ -620,7 +620,7 @@ void managementWaitsForActiveInvocation()
                 if (!gate.wait_for(lock, 2s, [&] { return proceed; }))
                     return toolResult({{2, Missing{}}}, {1, "test gate timeout"});
                 finishedExecution = true;
-                return toolResult({{2, std::int64_t{1}}}, {});
+                return toolResult({{2, std::int32_t{1}}}, {});
             },
             [] { return ToolStatus{}; },
             [&]
@@ -677,7 +677,7 @@ void executionMetricsAndTimingSeparation()
         ToolResult execute(const Values &) override
         {
             std::this_thread::sleep_for(10ms);
-            return toolResult({{2, std::int64_t{42}}}, {});
+            return toolResult({{2, std::int32_t{42}}}, {});
         }
 
         ToolStatus release() override
@@ -817,7 +817,7 @@ void crossRoundPythonMetricIsolation()
             {
                 throw std::runtime_error("simulated failure after delay in execute");
             }
-            return toolResult({{2, std::int64_t{42}}}, {});
+            return toolResult({{2, std::int32_t{42}}}, {});
         }
 
         ToolStatus release() override
@@ -842,7 +842,7 @@ void crossRoundPythonMetricIsolation()
 
     auto n                 = node(1, mockDef);
     n.inputs[inputPort("in")].mode    = BindingMode::Literal;
-    n.inputs[inputPort("in")].literal = std::int64_t{10};
+    n.inputs[inputPort("in")].literal = std::int32_t{10};
 
     ProjectDefinition project;
     project.dirty               = true;
@@ -871,7 +871,7 @@ void crossRoundPythonMetricIsolation()
     assert(snap2->timing.pythonOutputMs == 0.0);
 
     shouldFailInExecute.store(true);
-    project.flows.front().nodes.front().inputs[inputPort("in")].literal = std::int64_t{20};
+    project.flows.front().nodes.front().inputs[inputPort("in")].literal = std::int32_t{20};
     assert(engine.start(project, registry, RunMode::Once));
     auto r3    = finish(engine);
     auto snap3 = snapshot(r3, 1);
@@ -894,8 +894,8 @@ void hostBindingReceiverContract()
     recvDef.initParams = {
         {ReceiveInitPorts::SourceFlow, "源流程", {Type::String},   std::string{""}},
         {ReceiveInitPorts::SourceNode, "源节点", {Type::String},   std::string{""}},
-        {ReceiveInitPorts::SourcePort, "源端口",    {Type::Int}, std::int64_t{2}},
-        {ReceiveInitPorts::Timeout,    "超时",    {Type::Int}, std::int64_t{500}}
+        {ReceiveInitPorts::SourcePort, "源端口",    {Type::Int}, std::int32_t{2}},
+        {ReceiveInitPorts::Timeout,    "超时",    {Type::Int}, std::int32_t{500}}
     };
     recvDef.outputs = {
         {    ReceivePorts::Value,   "接收值",    {Type::Int}},
@@ -920,7 +920,7 @@ void hostBindingReceiverContract()
 
     ToolDefinition missingValDef = recvDef;
     missingValDef.nameEn             = "test.missing_val.receiver";
-    missingValDef.outputs.erase(missingValDef.outputs.begin());
+    missingValDef.outputs.clear();
     PackageTool ptMissingVal;
     ptMissingVal.definition  = missingValDef;
     ptMissingVal.definition.hostBinding = "visionrt.receiver";
@@ -963,14 +963,14 @@ void hostBindingReceiverContract()
     assert(thrownMissingVal);
 
     auto source = definition("test.sender");
-    install(registry, source, [](const Values &) { return toolResult({{2, std::int64_t{999}}}, {}); });
+    install(registry, source, [](const Values &) { return toolResult({{2, std::int32_t{999}}}, {}); });
     auto senderNode         = node(1, source);
     auto receiverNode       = node(2, *registry.find("test.custom.receiver"));
     receiverNode.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("sender_flow"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string(std::to_string(senderNode.id)))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{500})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{500})}
     };
     ProjectDefinition project;
     project.flows = {
@@ -984,8 +984,8 @@ void hostBindingReceiverContract()
     auto recvSnap = snapshot(completed, 2);
     assert(recvSnap != nullptr);
     assert(recvSnap->status.code == 0);
-    assert(std::get<std::int64_t>(recvSnap->outputs.at(2)) == 999);
-    assert(std::get<std::int64_t>(recvSnap->outputs.at(ReceivePorts::SourceStatus)) == 0);
+    assert(std::get<std::int32_t>(recvSnap->outputs.at(2)) == 999);
+    assert(std::get<std::int32_t>(recvSnap->outputs.at(ReceivePorts::SourceStatus)) == 0);
 
     for (const auto &value : {std::string("01"), std::string("+1"), std::string(" 1"), std::string("1 "),
                               std::string("18446744073709551616")})
@@ -1028,8 +1028,8 @@ void hostBindingReceiverContract()
     strReceiverNode.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("flow_str_sender"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string(std::to_string(strSenderNode.id)))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{500})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{500})}
     };
     ProjectDefinition strProject;
     strProject.flows = {
@@ -1069,15 +1069,9 @@ Array twoOuterArray(const TypeSpec &type)
 {
     switch (*type.dtype)
     {
-    case DType::UInt8:
-        return twoOuterOfRank<std::uint8_t>(type.rank);
-    case DType::Int32:
+    case DType::Int:
         return twoOuterOfRank<std::int32_t>(type.rank);
-    case DType::Int64:
-        return twoOuterOfRank<std::int64_t>(type.rank);
-    case DType::Float32:
-        return twoOuterOfRank<float>(type.rank);
-    case DType::Float64:
+    case DType::Double:
         return twoOuterOfRank<double>(type.rank);
     case DType::Bool:
         return twoOuterOfRank<bool>(type.rank);
@@ -1090,17 +1084,17 @@ Array twoOuterArray(const TypeSpec &type)
 void singleReceiverResolvesAllValueTypes(const std::filesystem::path &toolsRoot)
 {
     std::vector<std::pair<TypeSpec, PortValue>> cases{
-        {{Type::Int}, std::int64_t{25}},
-        {{Type::Float}, 2.5},
+        {{Type::Int}, std::int32_t{25}},
+        {{Type::Double}, 2.5},
         {{Type::Bool}, true},
         {{Type::String}, std::string("跨流程数据")},
         {{Type::Image}, DataRef<Image>(Image{cv::Mat::ones(2, 3, CV_8UC1)})},
         {{Type::Circle}, Circle::fromEncoded(ROI{{{3., 2., 3., 1.}}})},
         {{Type::Array, DType::String, 1}, Array::fromNested(NestedVector<std::string, 1>{"中文", "text"})},
         {{Type::Array, DType::String, 2}, Array::fromNested(NestedVector<std::string, 2>{{"中文", "text"}, {}})},
-        {{Type::Array, DType::Int64, 2}, Array::fromNested(NestedVector<std::int64_t, 2>{{9007199254740993LL, -17}, {}})},
-        {{Type::Array, DType::Float64, 1}, Array::fromNested(NestedVector<double, 1>{1.5, 2.5})},
-        {{Type::Array, DType::Float32, 2}, Array::fromNested(NestedVector<float, 2>{{0.25f, 0.75f}, {}})}
+        {{Type::Array, DType::Int, 2}, Array::fromNested(NestedVector<std::int32_t, 2>{{123456789, -17}, {}})},
+        {{Type::Array, DType::Double, 1}, Array::fromNested(NestedVector<double, 1>{1.5, 2.5})},
+        {{Type::Array, DType::Double, 2}, Array::fromNested(NestedVector<double, 2>{{0.25, 0.75}, {}})}
     };
     for (const auto &type : Array::supportedTypes()) cases.emplace_back(type, twoOuterArray(type));
     RuntimeEngine engine(2);
@@ -1120,8 +1114,8 @@ void singleReceiverResolvesAllValueTypes(const std::filesystem::path &toolsRoot)
         assert(!engine.start(editor.project(), registry, RunMode::Once));
         editor.setLiteral("flow_1", receiver, ReceiveInitPorts::SourceFlow, std::string(sourceFlow), PortStage::Init);
         editor.setLiteral("flow_1", receiver, ReceiveInitPorts::SourceNode, std::string(std::to_string(sender)), PortStage::Init);
-        editor.setLiteral("flow_1", receiver, ReceiveInitPorts::SourcePort, std::int64_t{2}, PortStage::Init);
-        editor.setLiteral("flow_1", receiver, ReceiveInitPorts::Timeout, std::int64_t{1000}, PortStage::Init);
+        editor.setLiteral("flow_1", receiver, ReceiveInitPorts::SourcePort, std::int32_t{2}, PortStage::Init);
+        editor.setLiteral("flow_1", receiver, ReceiveInitPorts::Timeout, std::int32_t{1000}, PortStage::Init);
         ProjectStorage storage(registry);
         QTemporaryDir temporary;
         assert(temporary.isValid());
@@ -1139,7 +1133,7 @@ void singleReceiverResolvesAllValueTypes(const std::filesystem::path &toolsRoot)
         if (type == TypeSpec{Type::Int})
         {
             auto sinkDefinition = definition("test.integer.sink", {"input"});
-            install(registry, sinkDefinition, [](const Values &) { return toolResult({{2, std::int64_t{0}}}, {}); });
+            install(registry, sinkDefinition, [](const Values &) { return toolResult({{2, std::int32_t{0}}}, {}); });
             const auto sink = editor.addNode("flow_1", sinkDefinition, {0, 1});
             editor.setSource("flow_1", sink, inputPort("input"), SourcePort{receiver, ReceivePorts::Value});
             editor.setMode("flow_1", sink, inputPort("input"), BindingMode::Upstream);
@@ -1150,7 +1144,7 @@ void singleReceiverResolvesAllValueTypes(const std::filesystem::path &toolsRoot)
             registerReceiveTools(changedRegistry);
             install(changedRegistry, source,
                     [](const Values &) { return toolResult({{2, std::string("changed")}}, {}); });
-            install(changedRegistry, sinkDefinition, [](const Values &) { return toolResult({{2, std::int64_t{0}}}, {}); });
+            install(changedRegistry, sinkDefinition, [](const Values &) { return toolResult({{2, std::int32_t{0}}}, {}); });
             const auto rejected = engine.start(editor.project(), changedRegistry, RunMode::Once);
             assert(!rejected && rejected.message.find("类型不兼容") != std::string::npos);
             const auto reconciled = ProjectStorage(changedRegistry).reconcile(editor.project());
@@ -1177,7 +1171,7 @@ void stopWakesReceiverWait(const std::filesystem::path &toolsRoot)
             {
                 std::unique_lock lock(gateMutex);
                 gate.wait_for(lock, 5s, [&] { return released; });
-                return toolResult({{2, std::int64_t{1}}}, {});
+                return toolResult({{2, std::int32_t{1}}}, {});
             });
     auto sender = node(1, source);
     auto typed = *registry.find("ReceiveFlowResult");
@@ -1193,8 +1187,8 @@ void stopWakesReceiverWait(const std::filesystem::path &toolsRoot)
     receiver.initParams = {
         {ReceiveInitPorts::SourceFlow, literalBinding(std::string("sender"))},
         {ReceiveInitPorts::SourceNode, literalBinding(std::string(std::to_string(sender.id)))},
-        {ReceiveInitPorts::SourcePort, literalBinding(std::int64_t{2})},
-        {ReceiveInitPorts::Timeout,    literalBinding(std::int64_t{10000})}
+        {ReceiveInitPorts::SourcePort, literalBinding(std::int32_t{2})},
+        {ReceiveInitPorts::Timeout,    literalBinding(std::int32_t{10000})}
     };
     ProjectDefinition project;
     project.flows = {
@@ -1274,21 +1268,21 @@ void singleNodeUpstreamValidity()
             [&](const Values &)
             {
                 ++executions[0];
-                return toolResult({{2, std::int64_t{1}}}, {});
+                return toolResult({{2, std::int32_t{1}}}, {});
             });
     auto middle = definition("test.chain.middle", {"input"});
     install(registry, middle,
             [&](const Values &in)
             {
                 ++executions[1];
-                return toolResult({{2, std::get<std::int64_t>(in.at(inputPort("input"))) + 1}}, {});
+                return toolResult({{2, std::get<std::int32_t>(in.at(inputPort("input"))) + 1}}, {});
             });
     auto last = definition("test.chain.last", {"input"});
     install(registry, last,
             [&](const Values &in)
             {
                 ++executions[2];
-                return toolResult({{2, std::get<std::int64_t>(in.at(inputPort("input"))) + 1}}, {});
+                return toolResult({{2, std::get<std::int32_t>(in.at(inputPort("input"))) + 1}}, {});
             });
     auto a = node(1, first), b = node(2, middle), c = node(3, last);
     bind(b, inputPort("input"), 1);
@@ -1300,41 +1294,42 @@ void singleNodeUpstreamValidity()
     assert(executions[0] == 1 && executions[1] == 1 && executions[2] == 1);
 
     project.flows.front().nodes[0].executionRevision = 1;
-    const auto rejected = engine.start(project, registry, RunMode::Node, 3);
-    assert(!rejected && rejected.message.find("参数已修改") != std::string::npos);
-    const auto rejectedMiddle = engine.start(project, registry, RunMode::Node, 2);
-    assert(!rejectedMiddle && rejectedMiddle.message.find("参数已修改") != std::string::npos);
-    assert(executions[1] == 1 && executions[2] == 1);
+    // Direct single-node execution runs without pre-blocking on stale upstream revisions.
+    assert(engine.start(project, registry, RunMode::Node, 3));
+    finish(engine);
+    assert(engine.start(project, registry, RunMode::Node, 2));
+    finish(engine);
+    assert(executions[1] == 2 && executions[2] == 2);
 
     assert(engine.start(project, registry, RunMode::Node, 1));
     finish(engine);
     assert(executions[0] == 2);
     assert(engine.start(project, registry, RunMode::Node, 2));
     finish(engine);
-    assert(executions[1] == 2);
+    assert(executions[1] == 3);
     assert(engine.start(project, registry, RunMode::Node, 3));
     finish(engine);
-    assert(executions[2] == 2);
+    assert(executions[2] == 3);
 
     project.flows.front().nodes[0].executionRevision = 2;
     assert(engine.start(project, registry, RunMode::Node, 1));
     finish(engine);
     assert(executions[0] == 3);
-    const auto staleMiddle = engine.start(project, registry, RunMode::Node, 3);
-    assert(!staleMiddle && staleMiddle.message.find("已重新运行") != std::string::npos);
-    assert(executions[2] == 2);
+    assert(engine.start(project, registry, RunMode::Node, 3));
+    finish(engine);
+    assert(executions[2] == 4);
     assert(engine.start(project, registry, RunMode::Node, 2));
     finish(engine);
     assert(engine.start(project, registry, RunMode::Node, 3));
     finish(engine);
-    assert(executions[2] == 3);
+    assert(executions[2] == 5);
 
     project.flows.front().nodes[1].alias = "重命名不影响结果";
     project.flows.front().nodes[1].position = {4, 2};
     assert(engine.start(project, registry, RunMode::Node, 3));
     finish(engine);
-    assert(executions[2] == 4);
-    std::cout << "Single-node execution rejects stale upstream publications and ignores layout changes\n";
+    assert(executions[2] == 6);
+    std::cout << "Single-node execution runs directly without upstream pre-blocking\n";
 }
 
 void declaredDefaultsAtExecution()
@@ -1346,14 +1341,14 @@ void declaredDefaultsAtExecution()
                 RuntimeEngine engine(1);
                 ToolRegistry registry;
                 auto declared = definition("test.defaults");
-                // 同一个参数在两种场景里各占一条命名空间：初始化 0，业务输入 1。
+                // 同一个参数在两种场景里各占一条命名空间：初始化 1，业务输入 1。
                 PortDefinition limit;
-                limit.id           = initialization ? 0 : 1;
+                limit.id           = 1;
                 limit.nameEn       = "limit";
                 limit.nameZh       = "限制";
                 limit.type         = TypeSpec{Type::Int};
-                limit.defaultValue = explicitDefault ? PortValue{std::int64_t{5}} : defaultValue(limit.type);
-                const auto expected = explicitDefault ? std::int64_t{5} : std::int64_t{0};
+                limit.defaultValue = explicitDefault ? PortValue{std::int32_t{5}} : defaultValue(limit.type);
+                const auto expected = explicitDefault ? std::int32_t{5} : std::int32_t{0};
                 (initialization ? declared.initParams : declared.inputs).push_back(limit);
                 int initialized = 0;
                 int executed = 0;
@@ -1366,7 +1361,7 @@ void declaredDefaultsAtExecution()
                                 // omitted default is the type's empty value: the tool never sees an
                                 // invented value it did not declare.
                                 assert(equalValues(inputs.at(inputPort("limit")), PortValue{expected}));
-                            return toolResult({{2, std::int64_t{1}}}, {});
+                            return toolResult({{2, std::int32_t{1}}}, {});
                         },
                         [&]
                         {
@@ -1376,9 +1371,9 @@ void declaredDefaultsAtExecution()
                 auto configured = node(1, declared);
                 if (initialization)
                 {
-                    configured.signatures.initParams.emplace(0, TypeSpec{Type::Int});
+                    configured.signatures.initParams.emplace(1, TypeSpec{Type::Int});
                     if (explicitMissing)
-                        configured.initParams.emplace(0, literalBinding(Missing{}));
+                        configured.initParams.emplace(1, literalBinding(Missing{}));
                 }
                 else if (!explicitMissing)
                     configured.inputs.erase(1);
@@ -1407,8 +1402,8 @@ void declaredDefaultsAtExecution()
                 [&](const Values &inputs)
                 {
                     ++executed;
-                    assert(equalValues(inputs.at(inputPort("limit")), PortValue{std::int64_t{0}}));
-                    return toolResult({{2, std::int64_t{1}}}, {});
+                    assert(equalValues(inputs.at(inputPort("limit")), PortValue{std::int32_t{0}}));
+                    return toolResult({{2, std::int32_t{1}}}, {});
                 });
         auto configured = node(1, declared);
         configured.inputs.emplace(1, InputBinding{BindingMode::Literal, Missing{}, std::nullopt});
@@ -1464,18 +1459,21 @@ void managementDiagnosticsPreserveStatus()
 void optionalOutputsAndCachedMissing()
 {
     ToolRegistry registry;
-    bool          publishValue = false;
+    bool          publishValue  = false;
+    bool          publishDouble = false;
     auto          source        = definition("test.optional_output");
     source.kind                = ToolKind::Host;
     source.hostBinding         = "test.optional_output";
     registry.addDefinition(source);
     registry.registerHostBinding(source.hostBinding,
-                                 [&publishValue](const ToolDefinition &, const HostToolContext &)
+                                 [&publishValue, &publishDouble](const ToolDefinition &, const HostToolContext &)
                                  {
                                      auto instance = std::make_unique<Function>();
-                                     instance->run  = [&publishValue](const Values &)
+                                     instance->run  = [&publishValue, &publishDouble](const Values &)
                                      {
-                                         return publishValue ? toolResult({{2, std::int64_t{0}}}, {})
+                                         if (publishDouble)
+                                             return toolResult({{2, 3.5}}, {});
+                                         return publishValue ? toolResult({{2, std::int32_t{0}}}, {})
                                                              : toolResult({{2, Missing{}}}, {});
                                      };
                                      return instance;
@@ -1488,7 +1486,7 @@ void optionalOutputsAndCachedMissing()
             {
                 ++middleCalls;
                 lastInput = inputs.at(inputPort("input"));
-                return toolResult({{2, std::int64_t{42}}}, {});
+                return toolResult({{2, std::int32_t{42}}}, {});
             });
     auto sink = definition("test.optional_sink", {"input"});
     install(registry, sink, [](const Values &inputs) { return toolResult({{2, inputs.at(inputPort("input"))}}, {}); });
@@ -1516,19 +1514,30 @@ void optionalOutputsAndCachedMissing()
     assert(engine.start(project, registry, RunMode::Once));
     auto full = finish(engine);
     assert(snapshot(full, 1)->status.code == 0
-           && equalValues(snapshot(full, 1)->outputs.at(2), PortValue{std::int64_t{0}}));
+           && equalValues(snapshot(full, 1)->outputs.at(2), PortValue{std::int32_t{0}}));
     assert(snapshot(full, 1)->outputTypes == first.signatures.outputs);
     assert(snapshot(full, 2)->status.code == 0 && snapshot(full, 3)->status.code == 0
-           && equalValues(lastInput, PortValue{std::int64_t{0}}));
+           && equalValues(lastInput, PortValue{std::int32_t{0}}));
     assert(engine.start(project, registry, RunMode::Node, 3));
     auto cached = finish(engine);
     assert(snapshot(cached, 3)->status.code == 0);
-    assert(std::get<std::int64_t>(snapshot(cached, 3)->outputs.at(2)) == 42);
+    assert(std::get<std::int32_t>(snapshot(cached, 3)->outputs.at(2)) == 42);
     auto changed            = source;
-    changed.outputs[0].type = {Type::Float};
+    changed.outputs[0].type = {Type::Double};
     registry.replaceDefinition(changed);
-    const auto rejected = engine.start(project, registry, RunMode::Node, 3);
-    assert(!rejected && rejected.message.find("输出合同已变化") != std::string::npos);
+    auto doubleRun = project;
+    doubleRun.flows.front().nodes[0].signatures.outputs[2] = {Type::Double};
+    doubleRun.flows.front().nodes[1].inputs[inputPort("input")] = {};
+    publishDouble = true;
+    assert(engine.start(doubleRun, registry, RunMode::Node, 1));
+    auto sourceUpdated = finish(engine);
+    assert(snapshot(sourceUpdated, 1) && snapshot(sourceUpdated, 1)->status.code == 0);
+    // Restore Int contract while node 1's cached snapshot still holds Double:
+    // incompatible cached upstream output delivers Missing{} in direct single-node run.
+    registry.replaceDefinition(source);
+    assert(engine.start(project, registry, RunMode::Node, 2));
+    auto incompatible = finish(engine);
+    assert(snapshot(incompatible, 2) && snapshot(incompatible, 2)->status.code == 0 && isMissing(lastInput));
 }
 
 void failedBusinessOutputsRemainInputs()
@@ -1540,7 +1549,7 @@ void failedBusinessOutputsRemainInputs()
     install(registry, source,
             [](const Values &)
             {
-                return toolResult({{2, std::int64_t{99}}}, {7, "业务执行失败"});
+                return toolResult({{2, std::int32_t{99}}}, {7, "业务执行失败"});
             });
     auto required      = definition("test.required_consumer", {"input"});
     int  requiredCalls = 0;
@@ -1548,8 +1557,8 @@ void failedBusinessOutputsRemainInputs()
             [&](const Values &inputs)
             {
                 ++requiredCalls;
-                assert(std::get<std::int64_t>(inputs.at(inputPort("input"))) == 99);
-                return toolResult({{2, std::int64_t{1}}}, {});
+                assert(std::get<std::int32_t>(inputs.at(inputPort("input"))) == 99);
+                return toolResult({{2, std::int32_t{1}}}, {});
             });
     int optionalCalls = 0;
     auto optional     = definition("test.optional_consumer", {"input"});
@@ -1557,15 +1566,15 @@ void failedBusinessOutputsRemainInputs()
             [&](const Values &inputs)
             {
                 ++optionalCalls;
-                assert(std::get<std::int64_t>(inputs.at(inputPort("input"))) == 99);
-                return toolResult({{2, std::int64_t{42}}}, {});
+                assert(std::get<std::int32_t>(inputs.at(inputPort("input"))) == 99);
+                return toolResult({{2, std::int32_t{42}}}, {});
             });
     auto observer           = definition("test.status_consumer", {"code", "message"});
     observer.inputs[1].type = {Type::String};
     install(registry, observer,
             [](const Values &inputs)
             {
-                assert(std::get<std::int64_t>(inputs.at(inputPort("code"))) == 7);
+                assert(std::get<std::int32_t>(inputs.at(inputPort("code"))) == 7);
                 assert(std::get<std::string>(inputs.at(inputPort("message"))) == "业务执行失败");
                 return toolResult({{2, inputs.at(inputPort("code"))}}, {});
             });
@@ -1582,7 +1591,7 @@ void failedBusinessOutputsRemainInputs()
     assert(snapshot(result, 1)->status.code == 7);
     // A tool answers with one message; the host neither rewrites it nor invents a detail.
     assert(snapshot(result, 1)->status.message == "业务执行失败" && snapshot(result, 1)->status.detail.empty());
-    assert(std::get<std::int64_t>(snapshot(result, 1)->outputs.at(2)) == 99);
+    assert(std::get<std::int32_t>(snapshot(result, 1)->outputs.at(2)) == 99);
     assert(requiredCalls == 1);
     assert(optionalCalls == 1);
     assert(snapshot(result, 2)->disposition == NodeDisposition::Succeeded);
@@ -1597,7 +1606,7 @@ void businessNegativeIsNotCancellation()
     const auto    tool = definition("test.negative_status");
     install(registry, tool,
             [](const Values &)
-            { return toolResult({{2, std::int64_t{1}}}, {kCancelledStatus, "业务负数"}); });
+            { return toolResult({{2, std::int32_t{1}}}, {kCancelledStatus, "业务负数"}); });
     ProjectDefinition project;
     project.flows.front().nodes = {node(1, tool)};
     assert(engine.start(project, registry, RunMode::Once));
@@ -1606,14 +1615,14 @@ void businessNegativeIsNotCancellation()
     assert(result->disposition == NodeDisposition::Succeeded);
     assert(result->toolResultPublished);
     assert(result->status.code == kCancelledStatus && result->status.message == "业务负数");
-    assert(std::get<std::int64_t>(result->outputs.at(kStatusCodePort)) == kCancelledStatus);
+    assert(std::get<std::int32_t>(result->outputs.at(kStatusCodePort)) == kCancelledStatus);
     assert(std::get<std::string>(result->outputs.at(kStatusMessagePort)) == "业务负数");
 }
 
 
 struct FlawedAuthorOutputs : public OutputParametersBase
 {
-    std::optional<std::int64_t> payload;
+    std::optional<std::int32_t> payload;
 
     void writeFields(OutputWriter &writer) override
     {
@@ -1660,7 +1669,7 @@ void authorContractErrorPassesThroughBusinessBoundary()
     const auto snap = snapshot(outcome, 1);
     assert(snap->status.code == hostCode(ErrorCode::DataInvalid));
     assert(!snap->toolResultPublished);
-    assert(std::get<std::int64_t>(snap->outputs.at(kStatusCodePort)) == snap->status.code);
+    assert(std::get<std::int32_t>(snap->outputs.at(kStatusCodePort)) == snap->status.code);
     assert(std::get<std::string>(snap->outputs.at(kStatusMessagePort)) == snap->status.message);
 }
 
@@ -1669,7 +1678,7 @@ void activityEventsFollowExecution()
     RuntimeEngine engine(2);
     ToolRegistry  registry;
     auto          tool = definition("test.activity");
-    install(registry, tool, [](const Values &) { return toolResult({{2, std::int64_t{5}}}, {}); });
+    install(registry, tool, [](const Values &) { return toolResult({{2, std::int32_t{5}}}, {}); });
     auto             node1 = node(1, tool);
     ProjectDefinition project;
     project.flows.front().nodes = {node1};
@@ -1699,14 +1708,14 @@ void missingPluginFillsStatusWithoutExecution()
 {
     ToolRegistry registry;
     auto         good = definition("test.good_node");
-    install(registry, good, [](const Values &) { return toolResult({{2, std::int64_t{42}}}, {}); });
+    install(registry, good, [](const Values &) { return toolResult({{2, std::int32_t{42}}}, {}); });
     auto consumer = definition("test.consumer_node", {"input"});
     bool consumerSawMissing = false;
     install(registry, consumer,
             [&](const Values &inputs)
             {
                 consumerSawMissing = std::holds_alternative<Missing>(inputs.at(1));
-                return toolResult({{2, std::int64_t{consumerSawMissing ? 7 : 0}}}, {});
+                return toolResult({{2, std::int32_t{consumerSawMissing ? 7 : 0}}}, {});
             });
 
     auto validNode = node(1, good);
@@ -1735,18 +1744,18 @@ void missingPluginFillsStatusWithoutExecution()
     assert(engine.start(project, registry, RunMode::Once));
     const auto onceResult = finish(engine);
     assert(snapshot(onceResult, 1) && snapshot(onceResult, 1)->status.code == 0
-           && std::get<std::int64_t>(snapshot(onceResult, 1)->outputs.at(2)) == 42);
+           && std::get<std::int32_t>(snapshot(onceResult, 1)->outputs.at(2)) == 42);
     const auto missingOnce = snapshot(onceResult, 2);
     assert(missingOnce && missingOnce->disposition == NodeDisposition::Failed
            && missingOnce->phase == NodePhase::Create
            && missingOnce->status.code == hostCode(ErrorCode::ToolMissing)
            && missingOnce->status.message.find("missing.plugin.tool") != std::string::npos
-           && std::get<std::int64_t>(missingOnce->outputs.at(kStatusCodePort)) == hostCode(ErrorCode::ToolMissing)
+           && std::get<std::int32_t>(missingOnce->outputs.at(kStatusCodePort)) == hostCode(ErrorCode::ToolMissing)
            && std::get<std::string>(missingOnce->outputs.at(kStatusMessagePort)) == missingOnce->status.message
            && !missingOnce->timing.prepareMeasured && !missingOnce->timing.toolCallMeasured);
     const auto consumerOnce = snapshot(onceResult, 3);
     assert(consumerOnce && consumerOnce->status.code == 0 && consumerSawMissing
-           && std::get<std::int64_t>(consumerOnce->outputs.at(2)) == 7);
+           && std::get<std::int32_t>(consumerOnce->outputs.at(2)) == 7);
 
     // Single-node run on the missing node also publishes ErrorCode::ToolMissing without executing a tool.
     assert(engine.start(project, registry, RunMode::Node, 2));
@@ -1758,14 +1767,14 @@ void missingPluginFillsStatusWithoutExecution()
     assert(engine.start(project, registry, RunMode::Node, 1));
     const auto validSingle = snapshot(finish(engine), 1);
     assert(validSingle && validSingle->status.code == 0
-           && std::get<std::int64_t>(validSingle->outputs.at(2)) == 42);
+           && std::get<std::int32_t>(validSingle->outputs.at(2)) == 42);
 }
 
 void upstreamInitAndTrainBindingsReinitializeAndReuse()
 {
     RuntimeEngine engine(2);
     ToolRegistry  registry;
-    std::int64_t  producedFactor = 10;
+    std::int32_t  producedFactor = 10;
     std::string   producedModel  = "models/v1.zip";
     std::vector<NodeId> order;
     std::mutex          orderMutex;
@@ -1785,7 +1794,7 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
     int         initializations = 0;
     int         releases        = 0;
     int         executions      = 0;
-    std::int64_t activeFactor   = 0;
+    std::int32_t activeFactor   = 0;
     std::string  activeModel;
 
     struct ConfigurableTool final : public IToolInstance
@@ -1793,12 +1802,12 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
         int                 &initializations;
         int                 &releases;
         int                 &executions;
-        std::int64_t        &activeFactor;
+        std::int32_t        &activeFactor;
         std::string         &activeModel;
         std::vector<NodeId> &order;
         std::mutex          &orderMutex;
 
-        ConfigurableTool(int &inits, int &rels, int &execs, std::int64_t &factor, std::string &model,
+        ConfigurableTool(int &inits, int &rels, int &execs, std::int32_t &factor, std::string &model,
                          std::vector<NodeId> &ord, std::mutex &mtx)
             : initializations(inits)
             , releases(rels)
@@ -1813,8 +1822,8 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
         ToolStatus initialize(const ToolConfiguration &configuration) override
         {
             ++initializations;
-            activeFactor = std::get<std::int64_t>(configuration.parameters.at(0));
-            activeModel  = configuration.models.at("model").generic_string();
+            activeFactor = std::get<std::int32_t>(configuration.parameters.at(1));
+            activeModel  = configuration.modelPath.generic_string();
             return {};
         }
 
@@ -1836,19 +1845,9 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
     };
 
     auto consumer = definition("test.stage_consumer");
-    consumer.initParams.push_back({0, "Factor", {Type::Int}, std::int64_t{1}});
-    consumer.trainParams.push_back({0, "Model", {Type::String}, std::string{"models/default.zip"}});
-    PortDefinition modelOut{3, "ModelOutput", {Type::String}};
-    modelOut.producedBy = ProducedBy::Train;
-    consumer.outputs.push_back(std::move(modelOut));
-    TrainingSpec training;
-    TrainingArtifactSpec artifact;
-    artifact.id         = "model";
-    artifact.sourcePort = 3;
-    artifact.format     = "zip";
-    artifact.target     = PortRef{PortStage::Train, 0};
-    training.artifacts.push_back(std::move(artifact));
-    consumer.training = training;
+    consumer.initParams.push_back({1, "Factor", {Type::Int}, std::int32_t{1}});
+    consumer.trainParams.push_back({1, "Param", {Type::String}, std::string{"default"}});
+    normalizeToolDefinition(consumer);
     registry.registerCpp(consumer,
                          [&]()
                          {
@@ -1859,10 +1858,10 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
 
     auto p = node(1, producer);
     auto c = node(2, consumer);
-    c.signatures.initParams.emplace(0, TypeSpec{Type::Int});
-    c.signatures.trainParams.emplace(0, TypeSpec{Type::String});
-    c.initParams[0]  = {BindingMode::Upstream, std::int64_t{1}, SourcePort{1, 2}};
-    c.trainParams[0] = {BindingMode::Upstream, std::string{"models/default.zip"}, SourcePort{1, 3}};
+    c.signatures.initParams.emplace(1, TypeSpec{Type::Int});
+    c.signatures.trainParams.emplace(kModelPathPort, TypeSpec{Type::String});
+    c.initParams[1]              = {BindingMode::Upstream, std::int32_t{1}, SourcePort{1, 2}};
+    c.trainParams[kModelPathPort] = {BindingMode::Upstream, std::string{"models/default.zip"}, SourcePort{1, 3}};
 
     ProjectDefinition project;
     // Deliberately list consumer before producer to verify DAG topological sorting covers init/train edges.
@@ -1873,7 +1872,7 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
     auto first = finish(engine);
     assert(order == (std::vector<NodeId>{1, 2}));
     assert(initializations == 1 && releases == 0 && executions == 1);
-    assert(std::get<std::int64_t>(snapshot(first, 2)->outputs.at(2)) == 10);
+    assert(std::get<std::int32_t>(snapshot(first, 2)->outputs.at(2)) == 10);
     assert(activeModel.ends_with("models/v1.zip"));
 
     // Identical upstream init/train values reuse the live tool instance without re-initializing.
@@ -1882,14 +1881,14 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
     auto second = finish(engine);
     assert(order == (std::vector<NodeId>{1, 2}));
     assert(initializations == 1 && releases == 0 && executions == 2);
-    assert(std::get<std::int64_t>(snapshot(second, 2)->outputs.at(2)) == 10);
+    assert(std::get<std::int32_t>(snapshot(second, 2)->outputs.at(2)) == 10);
 
     // Changing upstream init value releases and re-initializes the instance.
     producedFactor = 25;
     assert(engine.start(project, registry, RunMode::Once));
     auto third = finish(engine);
     assert(initializations == 2 && releases == 1 && executions == 3);
-    assert(std::get<std::int64_t>(snapshot(third, 2)->outputs.at(2)) == 25);
+    assert(std::get<std::int32_t>(snapshot(third, 2)->outputs.at(2)) == 25);
 
     // Changing upstream train model path also triggers re-initialization.
     producedModel = "models/v2.zip";
@@ -1897,20 +1896,76 @@ void upstreamInitAndTrainBindingsReinitializeAndReuse()
     auto fourth = finish(engine);
     assert(initializations == 3 && releases == 2 && executions == 4);
     assert(activeModel.ends_with("models/v2.zip"));
-    assert(std::get<std::int64_t>(snapshot(fourth, 2)->outputs.at(2)) == 25);
+    assert(std::get<std::int32_t>(snapshot(fourth, 2)->outputs.at(2)) == 25);
 
-    // Single-node upstream validity tracks init/train bindings just like ordinary inputs.
+    // Single-node run executes directly even when upstream revision changed; re-running upstream updates value.
     project.flows.front().nodes[1].executionRevision = 1;
-    const auto stale = engine.start(project, registry, RunMode::Node, 2);
-    assert(!stale && stale.message.find("参数已修改") != std::string::npos);
+    assert(engine.start(project, registry, RunMode::Node, 2));
+    finish(engine);
+    assert(executions == 5);
     producedFactor = 30;
     assert(engine.start(project, registry, RunMode::Node, 1));
     finish(engine);
     assert(engine.start(project, registry, RunMode::Node, 2));
     auto single = finish(engine);
-    assert(initializations == 4 && releases == 3 && executions == 5);
-    assert(std::get<std::int64_t>(snapshot(single, 2)->outputs.at(2)) == 30);
+    assert(initializations == 4 && releases == 3 && executions == 6);
+    assert(std::get<std::int32_t>(snapshot(single, 2)->outputs.at(2)) == 30);
     std::cout << "Upstream init/train bindings drive DAG order, hot-path reuse and dynamic re-initialization\n";
+}
+
+void unconnectedUpstreamStatusDefaultsToZero()
+{
+    RuntimeEngine engine(2);
+    ToolRegistry  registry;
+
+    ToolDefinition producer;
+    producer.nameEn  = "test.status_producer";
+    producer.nameZh  = "状态源";
+    producer.version = "1";
+    producer.kind    = ToolKind::Cpp;
+    producer.outputs = {{2, "码", {Type::Int}}};
+    install(registry, producer, [](const Values &)
+    {
+        return toolResult({{2, std::int32_t{42}}});
+    });
+
+    ToolDefinition consumer;
+    consumer.nameEn  = "test.status_consumer";
+    consumer.nameZh  = "状态消费者";
+    consumer.version = "1";
+    consumer.kind    = ToolKind::Cpp;
+    consumer.outputs = {{2, "收到状态", {Type::Int}}};
+    install(registry, consumer, [](const Values &inputs)
+    {
+        const auto found = inputs.find(kUpstreamStatusPort);
+        assert(found != inputs.end() && std::holds_alternative<std::int32_t>(found->second));
+        return toolResult({{2, std::get<std::int32_t>(found->second)}});
+    });
+
+    ProjectEditor editor;
+    const auto    src = editor.addNode("flow_1", *registry.find(producer.nameEn), {0, 0});
+    const auto    dst = editor.addNode("flow_1", *registry.find(consumer.nameEn), {0, 1});
+    const auto   &defaultStatus = editor.project().flows.front().nodes[1].inputs.at(kUpstreamStatusPort);
+    assert(defaultStatus.mode == BindingMode::Upstream && !defaultStatus.source);
+
+    // Unconnected upstream status resolves to 0, not Missing.
+    assert(engine.start(editor.project(), registry, RunMode::Once));
+    auto first = finish(engine);
+    assert(std::get<std::int32_t>(snapshot(first, dst)->outputs.at(2)) == 0);
+
+    // Connected upstream status delivers upstream output.
+    assert(editor.bindFreeInput("flow_1", {src, 2}, {dst, kUpstreamStatusPort, PortStage::Inputs}));
+    assert(engine.start(editor.project(), registry, RunMode::Once));
+    auto second = finish(engine);
+    assert(std::get<std::int32_t>(snapshot(second, dst)->outputs.at(2)) == 42);
+
+    // Manual Literal override delivers the entered literal value.
+    assert(editor.setMode("flow_1", dst, kUpstreamStatusPort, BindingMode::Literal, PortStage::Inputs));
+    assert(editor.setLiteral("flow_1", dst, kUpstreamStatusPort, std::int32_t{9}, PortStage::Inputs));
+    assert(engine.start(editor.project(), registry, RunMode::Once));
+    auto third = finish(engine);
+    assert(std::get<std::int32_t>(snapshot(third, dst)->outputs.at(2)) == 9);
+    std::cout << "Unconnected upstream status defaults to 0\n";
 }
 
 int main(int argc, char **argv)
@@ -1941,6 +1996,7 @@ try
     std::cout << "22\n"; activityEventsFollowExecution();
     std::cout << "23\n"; missingPluginFillsStatusWithoutExecution();
     std::cout << "24\n"; upstreamInitAndTrainBindingsReinitializeAndReuse();
+    std::cout << "25\n"; unconnectedUpstreamStatusDefaultsToZero();
     std::cout << "runtime contracts passed\n";
     return 0;
 }

@@ -23,7 +23,7 @@ QuiCard {
     readonly property bool output: stage === PortStage.Outputs
     readonly property var typeSpec: root.model.typeSpec
     readonly property int portType: typeSpec.type
-    readonly property bool numeric: portType === PortType.Int || portType === PortType.Float
+    readonly property bool numeric: portType === PortType.Int || portType === PortType.Double
     readonly property bool isImage: portType === PortType.Image
     readonly property bool isRoi: root.types.some(function (item) { return item.token.type === root.portType && item.isShape; })
     readonly property bool isGeometry: isRoi || portType === PortType.Direction || portType === PortType.CoordinateFrame2D
@@ -527,7 +527,7 @@ QuiCard {
             ToolFormRow {
                 labelWidth: root.labelWidth
                 label: "候选值:"
-                visible: !root.output && (root.portType === PortType.Int || root.portType === PortType.Float || root.portType === PortType.String || root.portType === PortType.Bool)
+                visible: !root.output && (root.portType === PortType.Int || root.portType === PortType.Double || root.portType === PortType.String || root.portType === PortType.Bool)
                 Rectangle {
                     Layout.fillWidth: true
                     implicitHeight: 50

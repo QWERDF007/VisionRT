@@ -103,17 +103,13 @@ InstanceConfiguration::InstanceConfiguration(const NodeDefinition &node, const T
         version    = definition->version;
         kind       = definition->kind;
         parameters = nodeParameters(node, *definition);
-        models     = nodeModelReferences(node, *definition, base);
+        modelPath  = nodeModelPath(node, *definition, base);
         for (const auto &[port, binding] : node.initParams)
             initBindings.emplace(port, BindingSignature{binding.mode, binding.source});
-        if (definition->training)
+        if (!definition->trainParams.empty())
         {
-            for (const auto &artifact : definition->training->artifacts)
-            {
-                if (const auto found = node.trainParams.find(artifact.target.id); found != node.trainParams.end())
-                    trainBindings.emplace(artifact.target.id,
-                                          BindingSignature{found->second.mode, found->second.source});
-            }
+            if (const auto found = node.trainParams.find(kModelPathPort); found != node.trainParams.end())
+                trainBindings.emplace(kModelPathPort, BindingSignature{found->second.mode, found->second.source});
         }
     }
 }
@@ -123,7 +119,7 @@ bool InstanceConfiguration::operator==(const InstanceConfiguration &other) const
     return toolId == other.toolId && version == other.version && kind == other.kind
         && availability == other.availability && resourceRoot == other.resourceRoot && outputs == other.outputs
         && initBindings == other.initBindings && trainBindings == other.trainBindings
-        && models == other.models && initializationRevision == other.initializationRevision
+        && modelPath == other.modelPath && initializationRevision == other.initializationRevision
         && sameParameters(parameters, other.parameters);
 }
 
@@ -155,7 +151,7 @@ std::shared_ptr<const NodeDiagnostic> NodeRuntime::release() noexcept
 {
     initialized = false;
     initializedParams.clear();
-    initializedModels.clear();
+    initializedModelPath.clear();
     if (!instance)
         return {};
     ToolStatus status;
@@ -354,8 +350,15 @@ void NodeRuntime::run(const std::shared_ptr<const RoundContext> &context)
                         value = entry.literal;
                     else if (!entry.source)
                     {
-                        value = Missing{};
-                        upstreamPorts.insert(port.id);
+                        if (stage == PortStage::Inputs && port.id == kUpstreamStatusPort)
+                        {
+                            value = portDefault(port);
+                        }
+                        else
+                        {
+                            value = Missing{};
+                            upstreamPorts.insert(port.id);
+                        }
                     }
                     else
                     {
@@ -369,22 +372,31 @@ void NodeRuntime::run(const std::shared_ptr<const RoundContext> &context)
                         {
                             throw ContractError("上游结果不属于本次执行轮次");
                         }
-                        if (!upstream)
+                        if (!upstream || upstream->generation != context->generation)
+                        {
                             value = Missing{};
+                        }
                         else
                         {
-                            const auto found = upstream->outputs.find(entry.source->port);
-                            if (found == upstream->outputs.end())
+                            const auto found      = upstream->outputs.find(entry.source->port);
+                            const auto outputType = upstream->outputTypes.find(entry.source->port);
+                            if (found == upstream->outputs.end() || outputType == upstream->outputTypes.end())
                             {
-                                if (!frozen.registry.find(upstream->toolId))
+                                if (frozen.mode == RunMode::Node || !frozen.registry.find(upstream->toolId))
                                     value = Missing{};
                                 else
                                     throw ContractError("上游输出端口不存在");
                             }
+                            else if (frozen.mode == RunMode::Node && !compatible(outputType->second, port.type))
+                            {
+                                value = Missing{};
+                            }
                             else
+                            {
                                 // A failed tool may still publish valid diagnostics or partial results;
                                 // dropping them would hide data the tool actually produced.
                                 value = found->second;
+                            }
                         }
                     }
                 }
@@ -441,10 +453,10 @@ void NodeRuntime::run(const std::shared_ptr<const RoundContext> &context)
         reader->bind(context);
         if (instance)
         {
-            const auto normalizedParams = normalizeInputs(definition->initParams, initValues, nullptr, &upstreamInit);
-            const auto resolvedModels   = resolveModelReferences(trainValues, *definition, configuration->resourceRoot);
-            const bool needsInitialize  = !initialized || !sameParameters(initializedParams, normalizedParams)
-                                       || initializedModels != resolvedModels;
+            const auto normalizedParams  = normalizeInputs(definition->initParams, initValues, nullptr, &upstreamInit);
+            const auto resolvedModelPath = resolveModelPath(trainValues, *definition, configuration->resourceRoot);
+            const bool needsInitialize   = !initialized || !sameParameters(initializedParams, normalizedParams)
+                                        || initializedModelPath != resolvedModelPath;
             if (needsInitialize)
             {
                 if (initialized)
@@ -471,7 +483,7 @@ void NodeRuntime::run(const std::shared_ptr<const RoundContext> &context)
                         ScopeTimer initTimer(snapshot->timing.initMs, &snapshot->timing.initMeasured);
                         try
                         {
-                            status = instance->initialize(ToolConfiguration{normalizedParams, resolvedModels});
+                            status = instance->initialize(ToolConfiguration{normalizedParams, resolvedModelPath});
                             origin = lifecycleOrigin(*instance, configuration->kind);
                         }
                         catch (const RegistryError &error)
@@ -505,9 +517,9 @@ void NodeRuntime::run(const std::shared_ptr<const RoundContext> &context)
                     }
                     else
                     {
-                        initialized       = true;
-                        initializedParams = normalizedParams;
-                        initializedModels = resolvedModels;
+                        initialized          = true;
+                        initializedParams    = normalizedParams;
+                        initializedModelPath = resolvedModelPath;
                     }
                 }
             }

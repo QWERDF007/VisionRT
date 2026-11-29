@@ -132,8 +132,7 @@ int main(int argc, char **argv)
 
         TrainingSession        session;
         TrainingSession::Begin begin;
-        begin.node  = 1;
-        begin.spec  = *color.training;
+        begin.node        = 1;
         begin.trainParams = color.trainParams;
         session.begin(begin);
         fillDraft(session);
@@ -142,10 +141,9 @@ int main(int argc, char **argv)
         {
             TrainingSession empty;
             auto            blank = begin;
-            blank.spec            = *color.training;
             empty.begin(blank);
-            auto   trainerTool = createTrainer(registry);
-            const auto result = trainerTool->train(empty.parameters());
+            auto       trainerTool = createTrainer(registry);
+            const auto result      = trainerTool->train(empty.parameters());
             require(!testview::status(result), "the trainer must refuse a draft without records");
             require(!testview::status(result).message.empty(), "a refused draft needs a reason");
             require(trainerTool->release().code == 0, "the trainer must release after a refusal");
@@ -155,7 +153,8 @@ int main(int argc, char **argv)
         // directly to the configured model path.
         const auto modelFile = packaged.root / "trained-color.zip";
         const auto modelUtf8 = modelFile.generic_u8string();
-        require(session.setParameter(3, std::string(reinterpret_cast<const char *>(modelUtf8.data()), modelUtf8.size())),
+        require(session.setParameter(kModelPathPort,
+                                     std::string(reinterpret_cast<const char *>(modelUtf8.data()), modelUtf8.size())),
                 "model archive path can be configured");
         auto       trainerTool = createTrainer(registry);
         const auto trained     = trainerTool->train(session.parameters());
@@ -165,9 +164,7 @@ int main(int argc, char **argv)
         require(std::filesystem::is_regular_file(modelFile), "trainer wrote training resource ZIP");
         auto consumer = registry.create(color);
         require(consumer != nullptr, "color consumer is available");
-        require(consumer->initialize(ToolConfiguration{{}, {{"color-model", modelFile}}})
-                        .code
-                    == 0,
+        require(consumer->initialize(ToolConfiguration{{}, modelFile}).code == 0,
                 "recognition loads the trained model");
         RegionGroup regions;
         for (const auto &patch : kPatches) regions.push_back(makeCircle({patch.left + 30.0, 50}, 15));
@@ -180,20 +177,18 @@ int main(int argc, char **argv)
         };
         const auto classified = consumer->execute(detection);
         require(testview::status(classified).code == 0, "real recognition accepts the published model");
-        const auto labels = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(classified.outputs.at(4)));
+        const auto labels = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(classified.outputs.at(3)));
         require(labels.size() == 1 && labels.front().size() == kPatches.size(), "one classified label per station");
         for (size_t index = 0; index < kPatches.size(); ++index)
             require(labels.front()[index] == kPatches[index].label, "trained class is recognized at its station");
         require(consumer->release().code == 0, "recognition releases");
         consumer = registry.create(color);
-        require(consumer->initialize(ToolConfiguration{{}, {{"color-model", modelFile}}})
-                        .code
-                    == 0,
+        require(consumer->initialize(ToolConfiguration{{}, modelFile}).code == 0,
                 "recognition reopens the same published model");
         const auto reopened = consumer->execute(detection);
-        for (const PortId resultPort : {4U, 5U, 6U})
+        for (const PortId resultPort : {3U, 4U, 5U})
             require(equalValues(classified.outputs.at(resultPort), reopened.outputs.at(resultPort)),
-                    "labels, float32 scores and ratios survive reopening");
+                    "labels, double scores and ratios survive reopening");
         require(consumer->release().code == 0, "recognition releases after reopening");
 
         std::cout << "the workbench draft reaches the real colour trainer and comes back as a model the node decodes\n";

@@ -165,7 +165,7 @@ void parallelBranchesStayRunningTogether()
                 ++entered;
                 gate.notify_all();
                 gate.wait_for(lock, 15s, [&] { return proceed; });
-                return toolResult({{2, std::int64_t{1}}}, {});
+                return toolResult({{2, std::int32_t{1}}}, {});
             });
     ProjectDefinition project;
     project.flows = {
@@ -219,7 +219,7 @@ void loopRoundsKeepTheirOwnWindow()
             {
                 if (executions.fetch_add(1) + 1 == 3)
                     engine.requestStop();
-                return toolResult({{2, std::int64_t{1}}}, {});
+                return toolResult({{2, std::int32_t{1}}}, {});
             });
     ProjectDefinition project;
     project.flows.front().nodes = {node(1, tool)};
@@ -262,7 +262,7 @@ void newRunStartsFromAnEmptyMailbox()
     RuntimeEngine    engine(2);
     ToolRegistry     registry;
     const auto       tool = intTool("test.activity.once");
-    install(registry, tool, [](const Values &) { return toolResult({{2, std::int64_t{1}}}, {}); });
+    install(registry, tool, [](const Values &) { return toolResult({{2, std::int32_t{1}}}, {}); });
     ProjectDefinition project;
     project.flows.front().nodes = {node(1, tool)};
 
@@ -323,7 +323,7 @@ void falseOutputDoesNotGateExecution()
                       if (executions.fetch_add(1) == 1)
                       {
                           require(!std::get<bool>(inputs.at(1)), "false input was changed by host");
-                          require(std::get<std::int64_t>(inputs.at(0)) == 23, "business status was changed by host");
+                          require(std::get<std::int32_t>(inputs.at(0)) == 23, "business status was changed by host");
                       }
                       return toolResult({{2, false}}, {23, "工具业务结果"});
                   });

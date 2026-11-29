@@ -184,8 +184,6 @@ ApplicationWindow {
         workspaceEnabled: app.workspaceEnabled
         stopEnabled: app.stopEnabled
         stopping: app.runState === RuntimeState.Stopping
-        busy: app.busy
-        statusText: app.runStateText
         onResetRequested: resetDialog.open()
     }
     QuiMenu {

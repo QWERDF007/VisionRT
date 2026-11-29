@@ -323,6 +323,7 @@ private:
     RegionGroup                  editable_;
     ROI                          assistPreview_;
     bool                         assistActive_ = false;
+    bool                         assistAppend_ = false;
     std::optional<RoiEditTarget> target_;
     bool                         singleRectangle_ = false;
     bool                         readOnly_        = true;

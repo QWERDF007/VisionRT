@@ -45,7 +45,7 @@ void write(const QString &path, const QByteArray &bytes)
 QByteArray declaration(const QString &id)
 {
     return QJsonDocument(QJsonObject{
-                             {"schema_version",                                                                                 2},
+                             {"schema_version",                                                                                 5},
                              {       "name_en",                                                                                id},
                              {       "name_zh",                                                                    "同名工具"},
                              {       "version",                                                                               "1"},
@@ -116,10 +116,10 @@ int main(int argc, char **argv)
     const auto validCustom = QJsonDocument::fromJson(declaration("test.custom")).object();
     for (const auto field : {"package", "file"})
     {
-        auto invalid     = validCustom;
-        auto entry       = invalid["entry"].toObject();
-        entry[field]     = "../outside.py";
-        invalid["entry"] = entry;
+        auto invalid              = validCustom;
+        auto impl                 = invalid["implementation"].toObject();
+        impl[field]               = "../outside.py";
+        invalid["implementation"] = impl;
         write(custom, QJsonDocument(invalid).toJson());
         bool escaped = false;
         try
@@ -132,8 +132,10 @@ int main(int argc, char **argv)
         }
         assert(escaped);
     }
-    auto invalidResource         = validCustom;
-    invalidResource["resources"] = QJsonArray{"../outside.json"};
+    auto invalidResource              = validCustom;
+    auto invalidImpl                  = invalidResource["implementation"].toObject();
+    invalidImpl["resources"]          = QJsonArray{"../outside.json"};
+    invalidResource["implementation"] = invalidImpl;
     write(custom, QJsonDocument(invalidResource).toJson());
     bool escapedResource = false;
     try
@@ -198,7 +200,7 @@ int main(int argc, char **argv)
     const ToolRoots resourceRoots{std::filesystem::path(resourceExternal.filePath("declarations").toStdWString()),
                                   std::filesystem::path(resourceExternal.filePath("code").toStdWString())};
     const auto      hostResource = QJsonObject{
-             {"schema_version",                                                     2                               },
+             {"schema_version",                                                     5                               },
              {       "name_en",                                                                 "test.host.resource"},
              {       "name_zh",                                                                       "资源宿主"},
              {       "version",                                                                                  "1"},
@@ -211,8 +213,10 @@ int main(int argc, char **argv)
     assert(withResource.tools.size() == 2);
     assert(std::any_of(withResource.tools.begin(), withResource.tools.end(),
                        [](const auto &tool) { return tool.definition.nameEn == "test.host.resource"; }));
-    auto escapedHost         = hostResource;
-    escapedHost["resources"] = QJsonArray{"../outside.bin"};
+    auto escapedHost              = hostResource;
+    auto escapedHostImpl          = escapedHost["implementation"].toObject();
+    escapedHostImpl["resources"]  = QJsonArray{"../outside.bin"};
+    escapedHost["implementation"] = escapedHostImpl;
     write(resourceExternal.filePath("declarations/host.json"), QJsonDocument(escapedHost).toJson());
     bool escapedHostResource = false;
     try
@@ -260,14 +264,12 @@ int main(int argc, char **argv)
     for (const bool resource : {false, true})
     {
         auto escaped = QJsonDocument::fromJson(declaration("test.builtin")).object();
+        auto impl    = escaped["implementation"].toObject();
         if (resource)
-            escaped["resources"] = QJsonArray{"escape/resource.json"};
+            impl["resources"] = QJsonArray{"escape/resource.json"};
         else
-        {
-            auto entry       = escaped["entry"].toObject();
-            entry["file"]    = "escape/tool.py";
-            escaped["entry"] = entry;
-        }
+            impl["file"] = "escape/tool.py";
+        escaped["implementation"] = impl;
         write(builtin, QJsonDocument(escaped).toJson());
         bool rejectedLink = false;
         try

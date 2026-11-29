@@ -51,8 +51,8 @@ struct NodeSnapshot
     NodeDisposition       disposition = NodeDisposition::Succeeded;
     NodePhase             phase = NodePhase::Execute;
     TypeMap               outputTypes;
-    ProducedBy    invocation = ProducedBy::Execute;
-    Values        outputs;
+    bool                  training = false;
+    Values                outputs;
     Timing        timing;
     // The measured execution window on the steady clock, in nanoseconds. The runtime derives a
     // flow's span from these instead of running a second timer, so a single-node flow reports

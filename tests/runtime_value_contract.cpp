@@ -96,7 +96,7 @@ void nativeGraphSharing(std::size_t batchSize)
     // 输出编号 2..4：图像、数值、区域，与声明顺序一致。
     Values values{
         {2, DataRef<Image>(std::move(initialImages))},
-        {3, Array::fromNested(NestedVector<std::int64_t, 2>{{9007199254740993LL}, {}})},
+        {3, Array::fromNested(NestedVector<std::int32_t, 2>{{2147483000}, {}})},
         {4, Circle::fromEncoded(ROI{{{3., 1., 2., 3.}}})}
     };
     ToolDefinition source;
@@ -106,13 +106,17 @@ void nativeGraphSharing(std::size_t batchSize)
     source.kind        = ToolKind::Cpp;
     source.outputs     = {
         {2, "图像",                  {Type::Image}},
-        {3, "数值", {Type::Array, DType::Int64, 2}},
+        {3, "数值", {Type::Array, DType::Int, 2}},
         {4, "区域",                    {Type::Circle}}
     };
     auto mutator        = source;
     mutator.nameEn          = "test.shared.mutator";
     mutator.nameZh = "原地修改";
-    mutator.inputs      = source.outputs;
+    mutator.inputs      = {
+        {1, "图像",                  {Type::Image}},
+        {2, "数值", {Type::Array, DType::Int, 2}},
+        {3, "区域",                    {Type::Circle}}
+    };
     ToolRegistry registry;
     registry.addDefinition(source);
     registry.addDefinition(mutator);
@@ -126,9 +130,9 @@ void nativeGraphSharing(std::size_t batchSize)
             return std::make_unique<Function>(
                 [&](const Values &inputs)
                 {
-                    auto &images  = std::get<DataRef<Image>>(inputs.at(2)).get();
-                    auto  numbers = std::get<Array>(inputs.at(3));
-                    auto &regions = std::get<Circle>(inputs.at(4)).get();
+                    auto &images  = std::get<DataRef<Image>>(inputs.at(1)).get();
+                    auto  numbers = std::get<Array>(inputs.at(2));
+                    auto &regions = std::get<Circle>(inputs.at(3)).get();
                     require(&images == &std::get<DataRef<Image>>(values.at(2)).get(),
                             "runtime copied Image collection");
                     for (std::size_t batch = 0; batch < batchSize; ++batch)
@@ -141,8 +145,8 @@ void nativeGraphSharing(std::size_t batchSize)
                             "runtime copied ROI container");
                     ++images[0].at<std::uint8_t>(0, 0);
                     images.push_back(cv::Mat::ones(1, 1, CV_8UC1));
-                    numbers.elements<std::int64_t>()[0] = 42;
-                    return toolResult(businessOutputs(inputs), {});
+                    numbers.elements<std::int32_t>()[0] = 42;
+                    return toolResult({{2, inputs.at(1)}, {3, inputs.at(2)}, {4, inputs.at(3)}}, {});
                 });
         });
     ProjectEditor editor;
@@ -152,7 +156,7 @@ void nativeGraphSharing(std::size_t batchSize)
         editor.setBinding("flow_1", consumer, port.id,
                           {
                               BindingMode::Upstream, Missing{},
-                               SourcePort{producer, port.id}
+                              SourcePort{producer, port.id + 1}
         });
     RuntimeEngine engine(2);
     require(engine.start(editor.project(), registry, RunMode::Once).code == 0, "shared graph rejected");
@@ -163,7 +167,7 @@ void nativeGraphSharing(std::size_t batchSize)
     require(std::get<DataRef<Image>>(oldSource->outputs.at(2)).get().size() == batchSize + 1,
             "source publication froze mutable Image collection");
     require(std::get<Array>(oldSource->outputs.at(3)).offsets().at(0).size() == 3
-                && std::get<Array>(oldSource->outputs.at(3)).elements<std::int64_t>()[0] == 42,
+                && std::get<Array>(oldSource->outputs.at(3)).elements<std::int32_t>()[0] == 42,
             "source publication did not share the mutated Array elements");
     require(firstResult->inputUses.size() == 3, "input provenance lost");
     require(std::all_of(firstResult->inputUses.begin(), firstResult->inputUses.end(), [&](const auto &input)
@@ -207,8 +211,10 @@ void explicitToolStoragePolicies()
     for (const auto &policy : {std::string("inplace"), std::string("clone"), std::string("fresh")})
     {
         auto definition   = source;
-        definition.nameEn     = "test.policy." + policy;
-        definition.inputs = source.outputs;
+        definition.nameEn = "test.policy." + policy;
+        definition.inputs = {
+            {1, "图像", {Type::Image}}
+        };
         registry.addDefinition(definition);
         registry.registerCpp(
             definition,
@@ -217,14 +223,14 @@ void explicitToolStoragePolicies()
                 return std::make_unique<Function>(
                     [images, policy](const Values &inputs)
                     {
-                        const auto &input = std::get<DataRef<Image>>(inputs.at(2));
+                        const auto &input = std::get<DataRef<Image>>(inputs.at(1));
                         require(&input.get() == &images.get() && input.get()[0].data == images.get()[0].data,
                                 "host chose a storage policy instead of forwarding the shared input");
                         require(input.get()[0].step[0] == 16, "host discarded padded image layout");
                         if (policy == "inplace")
                         {
                             ++input.get()[0].at<std::uint16_t>(0, 0);
-                            return toolResult(businessOutputs(inputs), {});
+                            return toolResult({{2, inputs.at(1)}}, {});
                         }
                         cv::Mat output
                             = policy == "clone" ? input.get()[0].clone() : cv::Mat(3, 4, CV_16UC1, cv::Scalar(42));
@@ -234,7 +240,7 @@ void explicitToolStoragePolicies()
                     });
             });
         const auto node = editor.addNode("flow_1", *registry.find(definition.nameEn), {static_cast<int>(branches.size() * 10), static_cast<int>((branches.size() + 1) * 10)});
-        editor.setBinding("flow_1", node, 2,
+        editor.setBinding("flow_1", node, 1,
                           {
                               BindingMode::Upstream, Missing{},
                               SourcePort{branches.empty() ? producer : branches.front(), 2}
@@ -303,7 +309,9 @@ void toolCoordinatedBranches()
     {
         auto definition   = source;
         definition.nameEn     = "test.coordinated." + policy;
-        definition.inputs = source.outputs;
+        definition.inputs = {
+            {1, "图像", {Type::Image}}
+        };
         registry.addDefinition(definition);
         registry.registerCpp(
             definition,
@@ -312,7 +320,7 @@ void toolCoordinatedBranches()
                 return std::make_unique<Function>(
                     [images, coordination, policy](const Values &inputs)
                     {
-                        const auto &input = std::get<DataRef<Image>>(inputs.at(2));
+                        const auto &input = std::get<DataRef<Image>>(inputs.at(1));
                         require(&input.get() == &images.get() && input.get()[0].data == images.get()[0].data,
                                 "host isolated shared branches instead of forwarding their handles");
                         {
@@ -335,11 +343,11 @@ void toolCoordinatedBranches()
                             return toolResult({{2, DataRef<Image>(Image{cv::Mat(3, 4, CV_16UC1, cv::Scalar(50000))})}}, {});
                         std::lock_guard lock(coordination->pixels);
                         for (int increment = 0; increment < 100; ++increment) ++input.get()[0].at<std::uint16_t>(0, 0);
-                        return toolResult(businessOutputs(inputs), {});
+                        return toolResult({{2, inputs.at(1)}}, {});
                     });
             });
         const auto node = editor.addNode("flow_1", *registry.find(definition.nameEn), {static_cast<int>(branches.size() * 10), static_cast<int>((branches.size() + 1) * 10)});
-        editor.setBinding("flow_1", node, 2,
+        editor.setBinding("flow_1", node, 1,
                           {
                               BindingMode::Upstream, Missing{},
                                SourcePort{producer, 2}

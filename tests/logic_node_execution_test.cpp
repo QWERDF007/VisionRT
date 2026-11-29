@@ -51,8 +51,8 @@ ToolDefinition conditionTool()
     mode.id               = kConditionModePort;
     mode.nameZh         = "条件来源";
     mode.type         = {Type::Int};
-    mode.defaultValue = std::int64_t{0};
-    mode.options      = {std::int64_t{0}, std::int64_t{1}};
+    mode.defaultValue = std::int32_t{0};
+    mode.options      = {std::int32_t{0}, std::int32_t{1}};
     tool.initParams.push_back(std::move(mode));
     // 条件分支的派生输出编号固定：成立 2、否则 3，两路状态 4、5。
     tool.outputs     = {{kStatusCodePort, "状态码", {Type::Int}},
@@ -181,7 +181,7 @@ ExpressionConfig sampleExpression()
     input.portId = 2;
     input.name   = "半径列表";
     input.symbol = "radii";
-    input.type   = {Type::Array, DType::Float64, 1};
+    input.type   = {Type::Array, DType::Double, 1};
     ExpressionResult first;
     first.portId    = 3;
     first.name      = "数量";
@@ -245,7 +245,7 @@ void materialisationAndTransactions()
             "a rejected transaction must not bump the revision");
 
     auto retyped           = config;
-    retyped.variables[0].type = {Type::Float};
+    retyped.variables[0].type = {Type::Double};
     rejected               = false;
     try
     {
@@ -338,9 +338,9 @@ void guardAndSelect()
             [&](const Values &inputs)
             {
                 ++executions;
-                return toolResult({{2, std::get<std::int64_t>(inputs.at(1))}}, {});
+                return toolResult({{2, std::get<std::int32_t>(inputs.at(1))}}, {});
             });
-    install(registry, provider, [](const Values &) { return toolResult({{2, std::int64_t{7}}}, {}); });
+    install(registry, provider, [](const Values &) { return toolResult({{2, std::int32_t{7}}}, {}); });
     registerSelectTools(registry);
     registry.addDefinition(select);
 
@@ -362,7 +362,7 @@ void guardAndSelect()
     require(executions.load() == 1, "a legacy fixed guard must not suppress the tool");
     require(snapshot(result, 2)->disposition == NodeDisposition::Succeeded,
             "a fixed tool decides its own business status regardless of a stored guard");
-    require(std::get<std::int64_t>(snapshot(result, 2)->outputs.at(2)) == 7,
+    require(std::get<std::int32_t>(snapshot(result, 2)->outputs.at(2)) == 7,
             "the fixed tool did not receive its normalized upstream value");
 
     // Merge: an unselected branch without a usable value must not stop the chosen one.
@@ -370,7 +370,7 @@ void guardAndSelect()
     ToolRegistry  mergeRegistry;
     const auto    failing = intTool("test.failing");
     install(mergeRegistry, flag, flagRun);
-    install(mergeRegistry, provider, [](const Values &) { return toolResult({{2, std::int64_t{7}}}, {}); });
+    install(mergeRegistry, provider, [](const Values &) { return toolResult({{2, std::int32_t{7}}}, {}); });
     install(mergeRegistry, failing,
             [](const Values &) { return toolResult({{2, Missing{}}}, {1, "分支无结果"}); });
     registerSelectTools(mergeRegistry);
@@ -395,7 +395,7 @@ void guardAndSelect()
             "a failed business status stays a tool-reported terminal state, not a host block");
     require(snapshot(merged, 4)->disposition == NodeDisposition::Succeeded,
             "select must accept a branch without a value on the unselected side");
-    require(std::get<std::int64_t>(snapshot(merged, 4)->outputs.at(2)) == 7,
+    require(std::get<std::int32_t>(snapshot(merged, 4)->outputs.at(2)) == 7,
             "select forwards the chosen branch value");
 }
 
@@ -424,7 +424,7 @@ void projectRoundtrip()
             "condition configuration commit failed");
 
     const auto selectId = editor.addNode("flow_1", select, {0, 2});
-    require(editor.setSelectType("flow_1", selectId, {Type::Float}, select), "select type commit failed");
+    require(editor.setSelectType("flow_1", selectId, {Type::Double}, select), "select type commit failed");
 
     ProjectStorage storage(registry);
     auto           project = editor.project();
@@ -439,7 +439,7 @@ void projectRoundtrip()
             "expression program did not survive the roundtrip");
     require(nodes.at(0).expression->nextPortId == 5, "port sequence lost");
 
-    require(nodes.at(2).selectType && *nodes.at(2).selectType == TypeSpec{Type::Float},
+    require(nodes.at(2).selectType && *nodes.at(2).selectType == TypeSpec{Type::Double},
             "select type did not survive the roundtrip");
 }
 } // namespace

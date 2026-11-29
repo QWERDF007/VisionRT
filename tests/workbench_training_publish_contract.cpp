@@ -64,8 +64,8 @@ try
     const auto runContrast = node(app, 2).inputs.at(2).literal;
     app.setTrainingMode(true);
     require(app.trainingSavable(), "published reference draft did not load");
-    require(app.setTrainingParameter(1, ""), "default model destination could not be selected");
-    require(app.setTrainingParameter(3, "31.0"), "training contrast could not be edited");
+    require(app.setTrainingParameter(kModelPathPort, ""), "default model destination could not be selected");
+    require(app.setTrainingParameter(2, "31.0"), "training contrast could not be edited");
     app.applyTraining();
     settle();
     require(app.outputTitle() == QStringLiteral("训练输出") && !app.trainingDirty(), "training was not published");
@@ -76,7 +76,7 @@ try
             "training did not publish complete measured segment endpoints");
     require(equalValues(node(app, 2).inputs.at(6).literal, runRegion)
                 && equalValues(node(app, 2).inputs.at(2).literal, runContrast), "training changed detection parameters");
-    const auto defaultPath = std::filesystem::path(QString::fromStdString(std::get<std::string>(node(app, 2).trainParams.at(1).literal)).toStdWString());
+    const auto defaultPath = std::filesystem::path(QString::fromStdString(std::get<std::string>(node(app, 2).trainParams.at(kModelPathPort).literal)).toStdWString());
     require(defaultPath.is_relative() && *defaultPath.begin() == "assets" && defaultPath.extension() == ".zip"
                 && std::filesystem::is_regular_file(installRoot / defaultPath),
             "default training did not save an installation-relative .zip archive");
@@ -90,31 +90,31 @@ try
     app.selectNode("3");
     settle();
     app.setTrainingMode(true);
-    require(app.setTrainingParameter(3, "models/chosen-color.zip"), "custom model destination could not be set");
+    require(app.setTrainingParameter(kModelPathPort, "models/chosen-color.zip"), "custom model destination could not be set");
     app.applyTraining();
     settle();
     require(!app.trainingDirty() && std::filesystem::is_regular_file(installRoot / "models/chosen-color.zip"),
             "color training did not save the requested installation-relative .zip archive");
-    require(isMissing(outputs->capture(PortId{4})->value), "color training retained old detection labels");
-    const auto previousModel = node(app, 3).trainParams.at(3).literal;
+    require(isMissing(outputs->capture(PortId{3})->value), "color training retained old detection labels");
+    const auto previousModel = node(app, 3).trainParams.at(kModelPathPort).literal;
     QFile blocked(QString::fromStdWString((installRoot / "blocked").wstring()));
     require(blocked.open(QIODevice::WriteOnly) && blocked.write("file") == 4, "save failure fixture failed");
     blocked.close();
-    require(app.setTrainingParameter(3, "blocked/model.zip"), "failure destination could not be selected");
+    require(app.setTrainingParameter(kModelPathPort, "blocked/model.zip"), "failure destination could not be selected");
     app.applyTraining();
     settle();
-    require(equalValues(node(app, 3).trainParams.at(3).literal, previousModel),
+    require(equalValues(node(app, 3).trainParams.at(kModelPathPort).literal, previousModel),
             "a real save failure replaced the running model reference");
-    require(app.trainingDirty() && std::get<std::int64_t>(outputs->capture(PortId{0})->value) != 0
-                && isMissing(outputs->capture(PortId{9})->value), "model save failure was not reported through the shared outputs");
-    require(app.setTrainingParameter(3, QString::fromStdString(std::get<std::string>(previousModel))),
+    require(app.trainingDirty() && std::get<std::int32_t>(outputs->capture(PortId{0})->value) != 0
+                && isMissing(outputs->capture(PortId{3})->value), "model save failure was not reported through the shared outputs");
+    require(app.setTrainingParameter(kModelPathPort, QString::fromStdString(std::get<std::string>(previousModel))),
             "previous model destination could not be restored");
     app.setTrainingMode(false);
     app.runNode();
     settle();
-    require(std::get<std::int64_t>(outputs->capture(PortId{0})->value) == 0
-                && !isMissing(outputs->capture(PortId{4})->value), "previous color model did not remain usable");
-    const auto beforeLabels = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(outputs->capture(PortId{4})->value));
+    require(std::get<std::int32_t>(outputs->capture(PortId{0})->value) == 0
+                && !isMissing(outputs->capture(PortId{3})->value), "previous color model did not remain usable");
+    const auto beforeLabels = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(outputs->capture(PortId{3})->value));
     require(std::ranges::find(beforeLabels.front(), std::string("purple")) != beforeLabels.front().end(),
             "previous color model did not report the original purple class");
     app.setTrainingMode(true);
@@ -125,12 +125,12 @@ try
             "the trained class could not be renamed");
     app.applyTraining();
     settle();
-    require(!app.trainingDirty() && equalValues(node(app, 3).trainParams.at(3).literal, previousModel),
+    require(!app.trainingDirty() && equalValues(node(app, 3).trainParams.at(kModelPathPort).literal, previousModel),
             "retraining changed the current model file path");
     app.setTrainingMode(false);
     app.runNode();
     settle();
-    const auto labels = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(outputs->capture(PortId{4})->value));
+    const auto labels = nestedOf<NestedVector<std::string, 2>>(std::get<Array>(outputs->capture(PortId{3})->value));
     require(labels.front().size() == beforeLabels.front().size()
                 && std::ranges::find(labels.front(), std::string("purple")) == labels.front().end()
                 && std::ranges::find(labels.front(), std::string("updated-purple")) != labels.front().end(),
@@ -146,7 +146,7 @@ try
     settle();
     app.selectNode("3");
     settle();
-    require(std::get<std::int64_t>(outputs->capture(PortId{0})->value) == 0,
+    require(std::get<std::int32_t>(outputs->capture(PortId{0})->value) == 0,
             "saved project could not reload and execute both trained models");
     std::cout << "Real edge and color training save, reload, replace shared results, and preserve models on save failure\n";
     return 0;

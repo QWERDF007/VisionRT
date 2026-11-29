@@ -44,21 +44,20 @@ try
     require(tempDir.isValid(), "temp directory unavailable");
     const auto tempArchive = std::filesystem::path(tempDir.path().toStdWString()) / "retrained-calibration.zip";
     const auto archiveUtf8 = tempArchive.generic_u8string();
-    hydrated[2]            = std::string(reinterpret_cast<const char *>(archiveUtf8.data()), archiveUtf8.size());
+    hydrated[kModelPathPort] = std::string(reinterpret_cast<const char *>(archiveUtf8.data()), archiveUtf8.size());
     const auto plateUtf8   = (sourceRoot / u8"examples/综合示例/变距尺子标定测量/assets/calplate_80mm.cpd").generic_u8string();
-    hydrated[1]            = std::string(reinterpret_cast<const char *>(plateUtf8.data()), plateUtf8.size());
+    hydrated[2]            = std::string(reinterpret_cast<const char *>(plateUtf8.data()), plateUtf8.size());
 
     auto trainer = registry.create(node.toolId);
     auto trained = trainer->train(hydrated);
-    require(static_cast<bool>(validateToolExecution(declaration->outputs, trained.outputs, trained.detail,
-                                                    ProducedBy::Train)),
+    require(static_cast<bool>(validateToolExecution(declaration->outputs, trained.outputs, trained.detail, true)),
             "native calibration trains through the ordinary Values interface");
     require(std::filesystem::is_regular_file(tempArchive), "calibration train() wrote training resource ZIP");
-    require(!TrainingArchive::readModel(tempArchive, "calibration-model").empty(),
+    require(!TrainingArchive::readModel(tempArchive).empty(),
             "calibration archive contains reusable model bytes");
     require(TrainingArchive::readImages(tempArchive).size() == 1,
             "calibration archive preserves training source image");
-    require(std::get<CoordinateFrame2D>(trained.outputs.at(6)).count(0) == 1,
+    require(std::get<CoordinateFrame2D>(trained.outputs.at(5)).count(0) == 1,
             "training publishes a generic coordinate frame");
 
     RuntimeEngine engine(2, sourceRoot);

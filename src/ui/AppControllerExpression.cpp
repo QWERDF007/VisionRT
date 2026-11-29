@@ -161,7 +161,7 @@ bool AppController::applySingleExpression(const QString &nodeId, const QString &
                 result.portId     = static_cast<PortId>(config.nextPortId++);
                 result.name       = tool->nodeModel == NodeModel::Condition ? "条件" : "结果1";
                 result.symbol     = tool->nodeModel == NodeModel::Condition ? "c" : "r1";
-                result.type       = tool->nodeModel == NodeModel::Condition ? TypeSpec{Type::Bool} : TypeSpec{Type::Float};
+                result.type       = tool->nodeModel == NodeModel::Condition ? TypeSpec{Type::Bool} : TypeSpec{Type::Double};
                 result.exposed    = tool->nodeModel != NodeModel::Condition;
                 result.expression = text.toUtf8().toStdString();
                 config.program.push_back(std::move(result));

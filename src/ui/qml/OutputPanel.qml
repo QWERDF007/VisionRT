@@ -27,6 +27,8 @@ Rectangle {
     property bool selectedSystem: true
     property var cascadeTools: []
     function showNameMenu(options, item, point) {
+        if (!app.workspaceEnabled)
+            return;
         selectedContext = app.portDeclarationContext(options.portId, true);
         if (!app.portContextCurrent(selectedContext))
             return;
@@ -34,7 +36,26 @@ Rectangle {
         selectedSystem = options.system;
         // The name column is the connection menu: an empty candidate list opens nothing at all
         // instead of offering a placeholder row.
-        cascadeTools = app.cascadeOutputCandidates(selectedContext);
+        const rawTools = app.cascadeOutputCandidates(selectedContext);
+        let mapped = [];
+        for (let tool of rawTools) {
+            let items = [];
+            for (let input of tool.inputs) {
+                items.push({
+                    port: input.port,
+                    stage: input.stage !== undefined ? input.stage : PortStage.Inputs,
+                    label: (input.title || input.name) + " (" + (input.typeText || input.type) + ")"
+                });
+            }
+            if (items.length > 0) {
+                mapped.push({
+                    node: tool.node,
+                    title: tool.title,
+                    items: items
+                });
+            }
+        }
+        cascadeTools = mapped;
         if (cascadeTools.length === 0)
             return;
         let position = item.mapToItem(root, point.x, point.y);
@@ -398,79 +419,16 @@ Rectangle {
             onTriggered: root.pendingContext = root.selectedContext
         }
     }
-    QuiMenu {
+    PortBindingMenu {
         id: nameMenu
         objectName: "outputNameMenu"
         parent: root
-        property string search: ""
-        property var filteredTools: {
-            if (!search || search.trim() === "")
-                return root.cascadeTools;
-            let q = search.trim().toLowerCase();
-            let res = [];
-            for (let tool of root.cascadeTools) {
-                let toolMatch = (tool.title || "").toLowerCase().indexOf(q) >= 0;
-                let matchedInputs = [];
-                for (let input of tool.inputs) {
-                    let inputName = (input.title || input.name || "").toLowerCase();
-                    let portName = String(input.port);
-                    if (toolMatch || inputName.indexOf(q) >= 0 || portName.indexOf(q) >= 0) {
-                        matchedInputs.push(input);
-                    }
-                }
-                if (matchedInputs.length > 0) {
-                    res.push({
-                        node: tool.node,
-                        title: tool.title,
-                        inputs: matchedInputs
-                    });
-                }
-            }
-            return res;
-        }
-        onAboutToShow: search = ""
-        onClosed: search = ""
-        Item {
-            implicitWidth: 180
-            implicitHeight: VisionRTSize.ContentSize
-            WorkbenchTextField {
-                id: nameSearchField
-                anchors.fill: parent
-                anchors.margins: 5
-                placeholderText: "搜索工具或输入..."
-                text: nameMenu.search
-                onTextChanged: nameMenu.search = text
-            }
-        }
-        Instantiator {
-            model: nameMenu.filteredTools
-            delegate: QuiMenu {
-                id: toolSubMenu
-                required property var modelData
-                property string targetNode: modelData.node
-                title: modelData.title
-                Instantiator {
-                    model: toolSubMenu.modelData.inputs
-                    delegate: QuiMenuItem {
-                        required property var modelData
-                        text: (modelData.title || modelData.name) + " (" + (modelData.typeText || modelData.type) + ")"
-                        enabled: app.workspaceEnabled
-                        onTriggered: app.bindOutputTo(root.selectedContext, toolSubMenu.targetNode, modelData.port, modelData.stage !== undefined ? modelData.stage : PortStage.Inputs)
-                    }
-                    onObjectAdded: function (index, object) {
-                        toolSubMenu.insertItem(index, object);
-                    }
-                    onObjectRemoved: function (index, object) {
-                        toolSubMenu.removeItem(object);
-                    }
-                }
-            }
-            onObjectAdded: function (index, object) {
-                nameMenu.insertMenu(index + 1, object);
-            }
-            onObjectRemoved: function (index, object) {
-                nameMenu.removeMenu(object);
-            }
+        showNoneOption: false
+        searchPlaceholder: "搜索工具或输入..."
+        itemEnabled: app.workspaceEnabled
+        groups: root.cascadeTools
+        onItemTriggered: function (group, item) {
+            app.bindOutputTo(root.selectedContext, group.node, item.port, item.stage !== undefined ? item.stage : PortStage.Inputs);
         }
     }
     Connections {

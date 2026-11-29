@@ -29,24 +29,30 @@ std::optional<TrainingFieldValue> trainingValue(const TypeSpec &type, const QVar
         return std::nullopt;
     }
 }
-} // namespace
-
-const TrainingSpec *AppController::Impl::trainingSpec() const
+std::optional<PortRef> parseImageKey(const QString &key)
 {
-    const auto *tool = effectiveTool();
-    static const TrainingSpec parametersOnly;
-    return tool && tool->training ? &*tool->training : tool && !tool->trainParams.empty() ? &parametersOnly : nullptr;
+    const auto parts = key.split(QLatin1Char(':'));
+    if (parts.size() != 2)
+        return std::nullopt;
+    bool       ok = false;
+    const auto id = static_cast<PortId>(parts[1].toUInt(&ok));
+    if (!ok)
+        return std::nullopt;
+    for (const auto stage : {PortStage::Inputs, PortStage::Outputs, PortStage::Init, PortStage::Train})
+        if (parts[0] == QString::fromLatin1(stageName(stage)))
+            return PortRef{stage, id};
+    return std::nullopt;
 }
+} // namespace
 
 bool AppController::Impl::ensureTrainingSession()
 {
-    const auto *spec = trainingSpec();
     const auto *node = currentNode();
     const auto *tool = effectiveTool();
-    if (!spec || !node || !tool)
+    if (!node || !tool || tool->trainParams.empty())
         return false;
     auto      &view = trainingViews[node->id];
-    const bool load = !view.session.active() || view.session.spec() != *spec;
+    const bool load = !view.session.active() || !view.session.sameSchema(tool->trainParams);
     if (training != &view.session || load)
         ++trainingSerial;
     training = &view.session;
@@ -57,15 +63,14 @@ bool AppController::Impl::ensureTrainingSession()
         if (!hydrateError.empty())
             LogService::write(LogLevel::Warn, LogSource::Ui,
                               QString::fromUtf8(hydrateError.c_str(), static_cast<qsizetype>(hydrateError.size())));
-        training->begin({node->id, *spec, tool->trainParams, std::move(hydrated)});
+        training->begin({node->id, tool->trainParams, std::move(hydrated)});
     }
-    else
-        for (const auto &artifact : spec->artifacts)
-            training->synchronizeParameter(artifact.target.id, node->trainParams.at(artifact.target.id).literal);
+    else if (const auto found = node->trainParams.find(kModelPathPort); found != node->trainParams.end())
+        training->synchronizeParameter(kModelPathPort, found->second.literal);
     return true;
 }
 
-bool AppController::Impl::requestTraining(const ToolDefinition &tool, const TrainingSpec &spec)
+bool AppController::Impl::requestTraining(const ToolDefinition &tool)
 {
     const auto *node = currentNode();
     if (!node)
@@ -84,32 +89,27 @@ bool AppController::Impl::requestTraining(const ToolDefinition &tool, const Trai
             if (binding.mode == BindingMode::Upstream)
                 inputs[id] = presentation.resolvedValue(*node, {PortStage::Train, id});
         }
-        std::map<std::string, PendingTrainingArtifact> plannedArtifacts;
-        for (const auto &artifact : spec.artifacts)
-        {
-            const auto found = inputs.find(artifact.target.id);
-            if (found == inputs.end())
-                throw ContractError("训练参数缺少模型路径端口：" + portLabel(artifact.target.id));
-            const auto *configuredTextPtr = std::get_if<std::string>(&found->second);
-            if (!configuredTextPtr)
-                throw ContractError("训练模型路径参数未提供有效字符串：" + portLabel(artifact.target.id));
-            const auto &configuredText = *configuredTextPtr;
-            const auto configured     = pathFromUtf8(configuredText);
-            const auto absolutePath   = configured.empty()
-                                          ? training::newTrainingArchivePath(applicationDirectory,
-                                                                             pathFromUtf8(artifact.id + ".zip"))
-                                          : (configured.is_absolute()
-                                                 ? configured.lexically_normal()
-                                                 : (applicationDirectory / configured).lexically_normal());
-            const auto storedText     = configured.empty()
-                                          ? workbench::pathText(absolutePath.lexically_relative(applicationDirectory))
-                                                .toStdString()
-                                          : configuredText;
-            found->second = workbench::pathText(absolutePath).toStdString();
-            plannedArtifacts.emplace(artifact.id,
-                                     PendingTrainingArtifact{artifact.target.id, artifact.sourcePort, absolutePath,
-                                                             storedText});
-        }
+        const auto found = inputs.find(kModelPathPort);
+        if (found == inputs.end())
+            throw ContractError("训练参数缺少模型路径端口：" + portLabel(kModelPathPort));
+        const auto *configuredTextPtr = std::get_if<std::string>(&found->second);
+        if (!configuredTextPtr)
+            throw ContractError("训练模型路径参数未提供有效字符串：" + portLabel(kModelPathPort));
+        const auto &configuredText = *configuredTextPtr;
+        const auto  configured     = pathFromUtf8(configuredText);
+        const auto  absolutePath   = configured.empty()
+                                       ? training::newTrainingArchivePath(applicationDirectory,
+                                                                          pathFromUtf8(tool.nameEn + ".zip"))
+                                       : (configured.is_absolute()
+                                              ? configured.lexically_normal()
+                                              : (applicationDirectory / configured).lexically_normal());
+        const auto  storedText     = configured.empty()
+                                       ? workbench::pathText(absolutePath.lexically_relative(applicationDirectory))
+                                             .toStdString()
+                                       : configuredText;
+        found->second = workbench::pathText(absolutePath).toStdString();
+        PendingTrainingModel plannedModel{absolutePath, storedText};
+
         AssistRequest request;
         request.context                = {projectEpoch, generation, flow.toStdString(), node->id, node->executionRevision};
         request.context.trainingSerial = trainingSerial;
@@ -118,8 +118,8 @@ bool AppController::Impl::requestTraining(const ToolDefinition &tool, const Trai
         request.inputs                 = std::move(inputs);
         if (!assist->request(request, std::make_shared<const ToolRegistry>(registry), tool))
             throw ContractError("已有计算尚未结束，请稍后重试");
-        pendingTraining          = request.context;
-        pendingTrainingArtifacts = std::move(plannedArtifacts);
+        pendingTraining      = request.context;
+        pendingTrainingModel = std::move(plannedModel);
         editor.setBusy(true);
         assistEnabled = false;
         if (auto *viewport = presentation.viewport())
@@ -138,10 +138,10 @@ bool AppController::Impl::requestTraining(const ToolDefinition &tool, const Trai
 
 void AppController::Impl::completeTraining(const AssistOutcome &outcome)
 {
-    const auto expected  = *pendingTraining;
-    const auto artifacts = std::move(pendingTrainingArtifacts);
+    const auto expected = *pendingTraining;
+    const auto model    = std::move(pendingTrainingModel);
     pendingTraining.reset();
-    pendingTrainingArtifacts.clear();
+    pendingTrainingModel.reset();
     editor.setBusy(state != RuntimeState::Idle);
     const auto *node       = currentNode();
     const auto *definition = effectiveTool();
@@ -152,8 +152,8 @@ void AppController::Impl::completeTraining(const AssistOutcome &outcome)
     if (current)
     {
         auto result = ToolResult{outcome.outputs, outcome.status.detail};
-        if (outcome.status)
-            publishTraining(training->spec(), artifacts, result);
+        if (outcome.status && model)
+            publishTraining(*model, result);
         if (result.outputs.empty())
             result = toolResult({}, outcome.status);
         auto snapshot               = std::make_shared<NodeSnapshot>();
@@ -161,9 +161,9 @@ void AppController::Impl::completeTraining(const AssistOutcome &outcome)
         snapshot->toolId            = tool->nameEn;
         snapshot->generation        = generation;
         snapshot->executionRevision = currentNode()->executionRevision;
-        snapshot->invocation        = ProducedBy::Train;
+        snapshot->training          = true;
         snapshot->outputs           = std::move(result.outputs);
-        snapshot->status = validateToolExecution(tool->outputs, snapshot->outputs, result.detail, ProducedBy::Train);
+        snapshot->status            = validateToolExecution(tool->outputs, snapshot->outputs, result.detail, true);
         snapshot->toolResultPublished = true;
         presentation.present(expected.node, std::move(snapshot));
         updateResults();
@@ -176,9 +176,7 @@ void AppController::Impl::completeTraining(const AssistOutcome &outcome)
     refreshAssist();
 }
 
-bool AppController::Impl::publishTraining(const TrainingSpec &spec,
-                                          const std::map<std::string, PendingTrainingArtifact> &artifacts,
-                                          ToolResult &result)
+bool AppController::Impl::publishTraining(const PendingTrainingModel &model, ToolResult &result)
 {
     const auto *node = currentNode();
     const auto  fail = [&](const QString &detail)
@@ -189,6 +187,9 @@ bool AppController::Impl::publishTraining(const TrainingSpec &spec,
     };
     try
     {
+        if (!std::filesystem::is_regular_file(model.absolutePath))
+            throw ContractError("训练工具未生成模型资源包："
+                                + workbench::pathText(model.absolutePath).toStdString());
         std::vector<LiteralWrite> writes;
         for (const auto &[id, value] : training->parameters())
         {
@@ -196,23 +197,10 @@ bool AppController::Impl::publishTraining(const TrainingSpec &spec,
             if (found == node->trainParams.end() || found->second.mode == BindingMode::Literal)
                 writes.push_back({PortStage::Train, id, value});
         }
-        for (const auto &artifact : spec.artifacts)
-        {
-            const auto found = artifacts.find(artifact.id);
-            if (found == artifacts.end())
-                throw ContractError("训练模型产物配置缺失：" + artifact.id);
-            if (!std::filesystem::is_regular_file(found->second.absolutePath))
-                throw ContractError("训练工具未生成模型资源包："
-                                    + workbench::pathText(found->second.absolutePath).toStdString());
-            if (const auto targetWrite = std::ranges::find(writes, found->second.targetPort, &LiteralWrite::port);
-                targetWrite != writes.end())
-                targetWrite->value = found->second.storedPath;
-            result.outputs.insert_or_assign(found->second.sourcePort, found->second.storedPath);
-        }
-        // Pass a non-empty prepare callback when training artifacts were written so ProjectEditor
-        // advances initializationRevision even when retraining overwrote the same model path.
-        const auto bumpInitialization
-            = spec.artifacts.empty() ? std::function<void()>{} : std::function<void()>([] {});
+        if (const auto targetWrite = std::ranges::find(writes, kModelPathPort, &LiteralWrite::port);
+            targetWrite != writes.end())
+            targetWrite->value = model.storedPath;
+        const std::function<void()> bumpInitialization = [] {};
         editor.setLiteralWrites(flow.toStdString(), node->id, writes, bumpInitialization);
         for (const auto &write : writes)
             training->setParameter(write.port, write.value);
@@ -240,7 +228,7 @@ void AppController::Impl::showTrainingFit()
     const auto snapshot = node ? presentation.displaySnapshot(*node) : ResultSlot::Snapshot{};
     RegionGroup fit;
     std::vector<GeometryOverlay> geometry;
-    if (snapshot && snapshot->invocation == ProducedBy::Train && snapshot->status && tool)
+    if (snapshot && snapshot->training && snapshot->status && tool)
     {
         for (const auto &port : tool->outputs)
         {
@@ -383,27 +371,39 @@ void AppController::Impl::applyTrainingAssist(const AssistOutcome &outcome)
     auto draft = *training;
     draft.setRegions(index, regions);
     std::vector<LiteralWrite> writes;
-    for (const auto &mapping : parameterLocator()->parameters)
+    const auto               *tool = effectiveTool();
+    const auto               *node = currentNode();
+    for (const auto &suggestion : outcome.suggestions)
     {
-        const auto &value  = outcome.outputs.at(mapping.sourcePort);
-        const auto *target = workbench::port(effectiveTool()->trainParams, mapping.target.id);
+        const auto *ports = suggestion.stage == PortStage::Train  ? &tool->trainParams
+                          : suggestion.stage == PortStage::Init   ? &tool->initParams
+                          : suggestion.stage == PortStage::Inputs ? &tool->inputs
+                                                                  : nullptr;
+        const auto *target = ports ? workbench::port(*ports, suggestion.port) : nullptr;
         try
         {
-            if (isMissing(value))
+            if (!target)
+                throw ContractError("定位建议引用了未知参数：" + portLabel(suggestion.port));
+            if (isMissing(suggestion.value))
                 throw ContractError("定位算法未提供参数：" + target->nameZh);
-            validateToolValue(*target, value);
+            validateToolValue(*target, suggestion.value);
+            const auto &bindings = node->stageBindings(suggestion.stage);
+            const auto  binding  = bindings.find(suggestion.port);
+            if (binding == bindings.end() || binding->second.mode == BindingMode::Upstream)
+                throw ContractError("建议参数由上游提供：" + target->nameZh);
         }
         catch (const ContractError &error)
         {
             LogService::write(LogLevel::Warn, LogSource::Ui, QString::fromUtf8(error.what()));
             return;
         }
-        draft.setParameter(mapping.target.id, value);
-        writes.push_back({PortStage::Train, mapping.target.id, value});
+        if (suggestion.stage == PortStage::Train)
+            draft.setParameter(suggestion.port, suggestion.value);
+        writes.push_back({suggestion.stage, suggestion.port, suggestion.value});
     }
     try
     {
-        const bool edited = editor.setLiteralWrites(flow.toStdString(), currentNode()->id, writes);
+        const bool edited = editor.setLiteralWrites(flow.toStdString(), node->id, writes);
         *training         = std::move(draft);
         if (edited)
             changed();
@@ -490,12 +490,44 @@ void AppController::Impl::leaveTraining()
 
 bool AppController::trainingAvailable() const
 {
-    return impl_->trainingSpec() != nullptr;
+    const auto *tool = impl_->effectiveTool();
+    return tool && !tool->trainParams.empty();
 }
 
 bool AppController::trainingMode() const
 {
     return impl_->trainingMode;
+}
+
+QVariantList AppController::trainingDatasets() const
+{
+    QVariantList result;
+    const auto  *tool = impl_->effectiveTool();
+    if (!tool)
+        return result;
+    for (const auto &port : tool->trainParams)
+    {
+        if (port.type.type != Type::TrainingSet)
+            continue;
+        result.append(QVariantMap{
+            {  "id", static_cast<int>(port.id)},
+            {"name", workbench::q(port.nameZh)}
+        });
+    }
+    return result;
+}
+
+int AppController::selectedTrainingDataset() const
+{
+    if (impl_->training && impl_->training->active() && impl_->training->datasetParameter())
+        return static_cast<int>(*impl_->training->datasetParameter());
+    const auto *tool = impl_->effectiveTool();
+    if (!tool)
+        return -1;
+    for (const auto &port : tool->trainParams)
+        if (port.type.type == Type::TrainingSet)
+            return static_cast<int>(port.id);
+    return -1;
 }
 
 void AppController::setTrainingMode(bool value)
@@ -627,33 +659,50 @@ bool AppController::trainingSavable() const
 
 bool AppController::addTrainingImage()
 {
-    if (!canAddTrainingImage() || !impl_->ensureTrainingSession()) return false;
-    const auto *spec = impl_->training->datasetSpec();
-    const auto ref = *spec->image;
-    const auto *node = impl_->currentNode();
-    const auto value = impl_->presentation.resolvedValue(*node, ref);
+    if (!canAddTrainingImage() || !impl_->ensureTrainingSession())
+        return false;
+    const auto ref = parseImageKey(impl_->presentation.selectedImageOutput());
+    if (!ref)
+        return false;
+    const auto *node  = impl_->currentNode();
+    const auto  value = impl_->presentation.resolvedValue(*node, *ref);
     const auto *batch = std::get_if<DataRef<Image>>(&value);
-    const int index = impl_->presentation.imageIndex();
-    if (!batch || index < 0 || static_cast<std::size_t>(index) >= batch->get().size()) return false;
-    const auto *tool = impl_->effectiveTool();
-    const auto &ports = ref.stage == PortStage::Inputs ? tool->inputs : ref.stage == PortStage::Outputs ? tool->outputs
-                      : ref.stage == PortStage::Init ? tool->initParams : tool->trainParams;
-    const auto *port = workbench::port(ports, ref.id);
-    ColorOrder order = port->colorOrder;
-    auto source = QStringLiteral("%1:%2:%3:%4:%5").arg(node->id).arg(node->executionRevision)
-                      .arg(static_cast<int>(ref.stage)).arg(ref.id).arg(index);
-    if (ref.stage == PortStage::Inputs || ref.stage == PortStage::Init)
+    const int   index = impl_->presentation.imageIndex();
+    if (!batch || index < 0 || static_cast<std::size_t>(index) >= batch->get().size())
+        return false;
+    const auto *tool  = impl_->effectiveTool();
+    const auto &ports = ref->stage == PortStage::Inputs  ? tool->inputs
+                      : ref->stage == PortStage::Outputs ? tool->outputs
+                      : ref->stage == PortStage::Init    ? tool->initParams
+                                                         : tool->trainParams;
+    const auto *port  = workbench::port(ports, ref->id);
+    ColorOrder  order = port ? port->colorOrder : ColorOrder::Automatic;
+    auto source = QStringLiteral("%1:%2:%3:%4:%5")
+                      .arg(node->id)
+                      .arg(node->executionRevision)
+                      .arg(static_cast<int>(ref->stage))
+                      .arg(ref->id)
+                      .arg(index);
+    if (ref->stage == PortStage::Inputs || ref->stage == PortStage::Init)
     {
-        const auto &binding = node->stageBindings(ref.stage).at(ref.id);
-        if (effectiveSource(binding))
+        const auto &bindings = node->stageBindings(ref->stage);
+        if (const auto found = bindings.find(ref->id); found != bindings.end() && effectiveSource(found->second))
         {
-            const auto snapshot = impl_->presentation.sharedSnapshot(binding.source->node);
-            if (!snapshot) return false;
-            source = QStringLiteral("%1:%2:%3:%4:%5:%6:%7").arg(snapshot->generation).arg(snapshot->session)
-                         .arg(snapshot->round).arg(snapshot->publication).arg(binding.source->node).arg(binding.source->port).arg(index);
-            const auto *producerNode = impl_->findNode(binding.source->node);
-            const auto contract = nodeContract(*producerNode, *impl_->registry.find(producerNode->toolId));
-            order = workbench::port(contract.outputs, binding.source->port)->colorOrder;
+            const auto snapshot = impl_->presentation.sharedSnapshot(found->second.source->node);
+            if (!snapshot)
+                return false;
+            source = QStringLiteral("%1:%2:%3:%4:%5:%6:%7")
+                         .arg(snapshot->generation)
+                         .arg(snapshot->session)
+                         .arg(snapshot->round)
+                         .arg(snapshot->publication)
+                         .arg(found->second.source->node)
+                         .arg(found->second.source->port)
+                         .arg(index);
+            const auto *producerNode = impl_->findNode(found->second.source->node);
+            const auto  contract     = nodeContract(*producerNode, *impl_->registry.find(producerNode->toolId));
+            if (const auto *producerPort = workbench::port(contract.outputs, found->second.source->port))
+                order = producerPort->colorOrder;
         }
     }
     const auto added = impl_->training->addRecord(batch->get()[index], order, source);
@@ -663,7 +712,7 @@ bool AppController::addTrainingImage()
         return false;
     }
     impl_->presentation.setSuspended(true);
-    impl_->trainingMode = true;
+    impl_->trainingMode                                      = true;
     impl_->trainingViews.at(impl_->training->node()).visible = true;
     impl_->showTrainingDraftRecord();
     emit trainingChanged();
@@ -674,11 +723,12 @@ bool AppController::addTrainingImage()
 bool AppController::canAddTrainingImage() const
 {
     const auto *viewport = impl_->presentation.viewport();
-    const auto *spec = impl_->training ? impl_->training->datasetSpec() : nullptr;
-    if (!spec || !spec->image || impl_->trainingMode || !impl_->editingAllowed() || !viewport || !viewport->hasImage())
+    const auto *tool     = impl_->effectiveTool();
+    if (!tool || impl_->trainingMode || !impl_->editingAllowed() || !viewport || !viewport->hasImage())
         return false;
-    return impl_->presentation.selectedImageOutput()
-        == QStringLiteral("%1:%2").arg(QString::fromLatin1(stageName(spec->image->stage))).arg(spec->image->id);
+    const bool hasDataset = std::ranges::any_of(
+        tool->trainParams, [](const PortDefinition &port) { return port.type.type == Type::TrainingSet; });
+    return hasDataset && !impl_->presentation.selectedImageOutput().isEmpty();
 }
 
 void AppController::selectTrainingDraftRecord(const QString &id)
@@ -745,7 +795,8 @@ bool AppController::setTrainingParameter(int id, const QVariant &value)
 
 bool AppController::Impl::applyTrainingValue(PortId id, PortValue value, const QString &record)
 {
-    bool changed = false;
+    bool changed  = false;
+    bool endedRoi = false;
     if (record.isEmpty())
     {
         if (const auto *node = currentNode())
@@ -753,6 +804,10 @@ bool AppController::Impl::applyTrainingValue(PortId id, PortValue value, const Q
             const auto found = node->trainParams.find(id);
             if (found != node->trainParams.end() && found->second.mode == BindingMode::Upstream)
                 return false;
+            endedRoi = roiSession.active() && roiSession.node() == node->id
+                    && roiSession.parameterStage() == PortStage::Train && roiSession.input() == id;
+            if (endedRoi)
+                finishRoi();
         }
         changed = training->setParameter(id, std::move(value));
     }
@@ -762,7 +817,13 @@ bool AppController::Impl::applyTrainingValue(PortId id, PortValue value, const Q
         const auto found = std::find_if(records.begin(), records.end(), [&](const auto &entry) { return entry.id() == record; });
         if (found != records.end()) changed = training->setField(static_cast<int>(found - records.begin()), id, std::move(value));
     }
-    if (changed) trainingEdited();
+    if (changed)
+        trainingEdited();
+    else if (endedRoi)
+    {
+        refreshParameterModel();
+        updateResults();
+    }
     return changed;
 }
 
@@ -804,13 +865,12 @@ void AppController::applyTraining()
         return;
     }
     const auto *tool = impl_->effectiveTool();
-    const auto *spec = impl_->trainingSpec();
-    if (!tool || !spec)
+    if (!tool || tool->trainParams.empty())
     {
         emit trainingChanged();
         return;
     }
-    const bool applied = impl_->requestTraining(*tool, *spec);
+    const bool applied = impl_->requestTraining(*tool);
     if (!applied)
     {
         // A draft that changed the search bands no longer has a measurement to show.

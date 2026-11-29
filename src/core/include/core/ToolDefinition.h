@@ -1,7 +1,6 @@
 #pragma once
 
 #include "core/Export.h"
-#include "core/ToolIntegrations.h"
 #include "visionrt/contracts/Declaration.h"
 #include "visionrt/contracts/ProtocolEnums.h"
 #include "visionrt/contracts/Tool.h"
@@ -38,7 +37,6 @@ struct ToolDefinition : ToolDeclaration
     // Derived from the declaration's directory inside its root, never read from the file.
     std::vector<std::string> categories;
     ToolSource               source;
-    ToolIntegrations         integrations;
 
     VISIONRT_CORE_API std::filesystem::path pythonPackage() const;
     VISIONRT_CORE_API std::filesystem::path pythonScript() const;

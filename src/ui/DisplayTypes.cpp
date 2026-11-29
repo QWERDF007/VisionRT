@@ -9,11 +9,8 @@ QString displayDtypeName(DType dtype)
 {
     switch (dtype)
     {
-    case DType::UInt8: return QStringLiteral("无符号整数");
-    case DType::Int32: return QStringLiteral("整数");
-    case DType::Int64: return QStringLiteral("长整数");
-    case DType::Float32: return QStringLiteral("单精度浮点数");
-    case DType::Float64: return QStringLiteral("浮点数");
+    case DType::Int: return QStringLiteral("整数");
+    case DType::Double: return QStringLiteral("浮点数");
     case DType::Bool: return QStringLiteral("布尔值");
     case DType::String: return QStringLiteral("字符串");
     }
@@ -27,7 +24,7 @@ QString displayTypeName(const TypeSpec &type)
     {
     case Type::Int:
         return QStringLiteral("整数");
-    case Type::Float:
+    case Type::Double:
         return QStringLiteral("浮点数");
     case Type::Bool:
         return QStringLiteral("布尔值");

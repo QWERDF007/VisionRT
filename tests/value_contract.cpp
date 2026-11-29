@@ -32,22 +32,22 @@ void rejects(Action action)
 
 int main()
 {
-    const TypeSpec scoresType{Type::Array, DType::Float32, 2};
-    assert((!compatible(scoresType, {Type::Array, DType::Float32, 3})));
-    assert((!compatible(scoresType, {Type::Array, DType::Int64, 2})));
+    const TypeSpec scoresType{Type::Array, DType::Double, 2};
+    assert((!compatible(scoresType, {Type::Array, DType::Double, 3})));
+    assert((!compatible(scoresType, {Type::Array, DType::Int, 2})));
     assert((!compatible({Type::Int}, {Type::Bool})));
     rejects([] { validateTypeSpec({Type::Array}); });
     rejects([] { validateTypeSpec({Type::Array, DType::String, 0}); });
     rejects([] { validateTypeSpec({Type::Array, DType::Bool, 5}); });
     validateValue(scoresType, Missing{});
-    const Array scores = Array::fromNested(NestedVector<float, 2>{
+    const Array scores = Array::fromNested(NestedVector<double, 2>{
         {},
-        {0.8F, 0.95F, 0.7F}
+        {0.8, 0.95, 0.7}
     });
     validateValue(scoresType, scores);
-    assert((nestedOf<NestedVector<float, 2>>(scores).size() == 2));
-    assert((nestedOf<NestedVector<float, 2>>(scores)[0].empty()));
-    assert((nestedOf<NestedVector<float, 2>>(scores)[1][1] == 0.95F));
+    assert((nestedOf<NestedVector<double, 2>>(scores).size() == 2));
+    assert((nestedOf<NestedVector<double, 2>>(scores)[0].empty()));
+    assert((nestedOf<NestedVector<double, 2>>(scores)[1][1] == 0.95));
     const Array names = Array::fromNested(NestedVector<std::string, 2>{
         {},
         {"one", "two", "one"}
@@ -64,18 +64,18 @@ int main()
     assert((!isMissing(DataRef<Image>(Image{}))));
     validateValue({Type::Image}, DataRef<Image>(Image{}));
     rejects([&] { validateValue({Type::Int}, true); });
-    rejects([&] { validateValue({Type::Array, DType::Float64, 2}, scores); });
-    rejects([&] { scores.elements<double>(); });
-    const auto scoreAlias            = scores;
-    scoreAlias.elements<float>()[1] = 0.5F;
-    assert((scores.elements<float>()[1] == 0.5F));
-    assert((equalValues(scores, Array::fromNested(NestedVector<float, 2>{
+    rejects([&] { validateValue({Type::Array, DType::Int, 2}, scores); });
+    rejects([&] { scores.elements<std::int32_t>(); });
+    const auto scoreAlias             = scores;
+    scoreAlias.elements<double>()[1] = 0.5;
+    assert((scores.elements<double>()[1] == 0.5));
+    assert((equalValues(scores, Array::fromNested(NestedVector<double, 2>{
                                     {},
-                                    {0.8F, 0.5F, 0.7F}
+                                    {0.8, 0.5, 0.7}
     }))));
     assert((!equalValues(scores, names)));
     assert((equalValues(std::string("same"), std::string("same"))));
-    assert((!equalValues(std::int64_t{1}, true)));
+    assert((!equalValues(std::int32_t{1}, true)));
 
     const std::vector<double> rectangle{2, 10, 20, 8, 4, 90};
     const auto                corners = rectangleCorners(rectangle);
