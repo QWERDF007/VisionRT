@@ -60,18 +60,7 @@ def write_pe(path: Path, imports: tuple[str, ...] = (), delay_imports: tuple[str
     path.write_bytes(bytes(image))
 
 
-def write_modules(root: Path, names: tuple[str, ...] = ("visionrt_python_bridge",)) -> None:
-    entries = []
-    for name in names:
-        metadata = f"{name}-build-info.json"
-        entries.append({"component": name, "library": f"{name}.dll", "metadata": metadata})
-        (root / metadata).write_text(json.dumps({"schema_version": 1, "component": name,
-            "version": "1.0", "commit": "abc", "dirty": False, "built_at_epoch": 100}), encoding="utf-8")
-    (root / "visionrt-modules.json").write_text(json.dumps({"schema_version": 1, "modules": entries}), encoding="utf-8")
-
-
 def install_fixture_assets(root: Path) -> None:
-    write_modules(root)
     """Copies the shipped examples into a fixture installation, as real packaging does."""
     shutil.copytree(package_app.REPO_ROOT / "examples", root / "examples", dirs_exist_ok=True)
 
@@ -115,16 +104,6 @@ class ToolsDeploymentContract(unittest.TestCase):
     def write_source(self) -> None:
         (self.source / "module_index.json").write_text(json.dumps(self.index), encoding="utf-8")
         (self.source / "tools/builtin/test.json").write_text(json.dumps(self.definition), encoding="utf-8")
-        if not (self.source / "build_info.json").is_file():
-            (self.source / "build_info.json").write_text(json.dumps({
-                "schema_version": 1,
-                "component": "VisionTools",
-                "version": "0.1.0",
-                "commit": "testcommit0123456789abcdef0123456789abcdef",
-                "branch": "dev",
-                "dirty": False,
-                "built_at_epoch": 1793148779,
-            }), encoding="utf-8")
 
     def archive(self) -> Path:
         archive = self.root / "tools.zip"
@@ -258,16 +237,6 @@ class ToolsDeploymentContract(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.package / "module_index.json").is_file())
 
-    def test_build_info_is_preserved_when_present(self) -> None:
-        self.write_source()
-        (self.source / "build_info.json").write_text(
-            '{"schema_version": 1, "component": "VisionTools", "version": "0.1.0", "commit": "abc", "dirty": false, "built_at_epoch": 1793082712}\n',
-            encoding="utf-8")
-        package_app.deploy_tools_package(self.install, self.archive(), self.validator)
-        self.assertTrue((self.package / "build_info.json").is_file())
-        content = (self.package / "build_info.json").read_text(encoding="utf-8")
-        self.assertIn('"commit": "abc"', content)
-
 
 class ExampleProjectsContract(unittest.TestCase):
     def test_only_comprehensive_projects_ship(self) -> None:
@@ -335,24 +304,14 @@ class InstallationContract(unittest.TestCase):
             write_pe(root / "VisionRT.exe")
             for name in (package_app.MARKER_FILE, "quickui.dll", "visionrt_python_bridge.dll"):
                 (root / name).touch()
-            (root / "build_info.json").write_text(
-                '{"schema_version": 1, "component": "VisionRT", "version": "0.1.0", "commit": "abc", "dirty": false, "built_at_epoch": 1793082712}\n',
-                encoding="utf-8")
-            (root / "contracts-build-info.json").write_text(
-                '{"schema_version": 1, "component": "VisionRTContracts", "version": "0.1.0", "commit": "def", "dirty": false, "built_at_epoch": 1793082712}\n',
-                encoding="utf-8")
             install_fixture_assets(root)
             package_app.verify_package(root, require_qt=False)
-            for name in ("quickui.dll", "visionrt_python_bridge.dll", "build_info.json", "contracts-build-info.json"):
+            for name in ("quickui.dll", "visionrt_python_bridge.dll"):
                 with self.subTest(name=name):
-                    old_text = (root / name).read_text(encoding="utf-8") if name.endswith(".json") else None
                     (root / name).unlink()
                     with self.assertRaises(RuntimeError):
                         package_app.verify_package(root, require_qt=False)
-                    if old_text:
-                        (root / name).write_text(old_text, encoding="utf-8")
-                    else:
-                        (root / name).touch()
+                    (root / name).touch()
             # A package that carries an interpreter is not deployable: the environment is the
             # user's, and a second runtime would never be the one they selected. A nested copy is
             # the case a top-level listing misses, so it is checked the same way.
@@ -582,7 +541,6 @@ class InstallationContract(unittest.TestCase):
             root = Path(temporary)
             build = root / "build"
             (build / "bin").mkdir(parents=True)
-            write_modules(build / "bin", ("visionrt_ui", "visionrt_core", "visionrt_common", "visionrt_python_bridge", "visionrt_python"))
             write_pe(build / "bin" / "VisionRT.exe", imports=("visionrt_ui.dll",))
             write_pe(build / "bin" / "visionrt_ui.dll", imports=("visionrt_core.dll",))
             write_pe(build / "bin" / "visionrt_core.dll", imports=("visionrt_common.dll",))
@@ -594,7 +552,7 @@ class InstallationContract(unittest.TestCase):
             install = root / "install"
             install.mkdir()
 
-            package_app.copy_project_runtime(build, install, include_pdb=False, allow_dirty=True)
+            package_app.copy_project_runtime(build, install, include_pdb=False)
 
             self.assertTrue((install / "visionrt_python_bridge.dll").is_file(),
                             "packaging dropped the Python bridge")
@@ -604,6 +562,9 @@ class InstallationContract(unittest.TestCase):
             self.assertTrue((install / "visionrt_python.dll").is_file())
             self.assertFalse((install / "visionrt_obsolete.dll").exists())
             self.assertFalse((install / "python312.dll").exists())
+            self.assertFalse((install / "visionrt-modules.json").exists())
+            self.assertFalse((install / "build_info.json").exists())
+            self.assertFalse((install / "contracts-build-info.json").exists())
 
 
 class PeImportContract(unittest.TestCase):
@@ -656,8 +617,8 @@ class PeImportContract(unittest.TestCase):
             self.assertEqual(bridge["pythonImports"], ["python312.dll"])
 
 
-class BuildMetadataScriptContract(unittest.TestCase):
-    """Integration test matrix for WriteBuildInfo.cmake and release gating (T46-01 / T46-02 / S46-02)."""
+class ReleaseWorkspaceGateContract(unittest.TestCase):
+    """Contract tests for direct Git workspace gating (--allow-dirty) and status parsing."""
 
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix="vrt-git-meta-")
@@ -665,20 +626,11 @@ class BuildMetadataScriptContract(unittest.TestCase):
         self.root = Path(self.temporary.name)
         self.repo_dir = self.root / "repo"
         self.repo_dir.mkdir()
-        self.output_json = self.root / "build_info.json"
-        self.binary_file = self.root / "bin/app.exe"
-        self.binary_file.parent.mkdir(parents=True)
-        self.binary_file.write_bytes(b"MZ dummy executable")
-        self.validator = Path(os.environ.get(
-            "VISIONTOOLS_VALIDATOR", str(package_app.REPO_ROOT / "build/bin" /
-                ("visionrt_validate_tool.exe" if os.name == "nt" else "visionrt_validate_tool"))))
 
-        # Initialize clean git repository
         self._run_git(["init", "-b", "main"], cwd=self.repo_dir)
         self._run_git(["config", "user.name", "TestUser"], cwd=self.repo_dir)
         self._run_git(["config", "user.email", "test@example.com"], cwd=self.repo_dir)
 
-        # Initial production source
         (self.repo_dir / "src").mkdir()
         (self.repo_dir / "src/main.cpp").write_text("int main() { return 0; }\n", encoding="utf-8")
         self._run_git(["add", "src/main.cpp"], cwd=self.repo_dir)
@@ -688,153 +640,36 @@ class BuildMetadataScriptContract(unittest.TestCase):
     def _find_git() -> str:
         return find_git()
 
-    @staticmethod
-    def _find_cmake() -> str:
-        return find_cmake()
-
     def _run_git(self, args: list[str], cwd: Path) -> subprocess.CompletedProcess:
         git_cmd = self._find_git()
         res = subprocess.run([git_cmd] + args, cwd=cwd, capture_output=True, text=True)
         self.assertEqual(res.returncode, 0, f"git command failed: {' '.join(args)}\n{res.stderr}")
         return res
 
-    def _invoke_cmake_script(
-        self,
-        repo_dir: Path,
-        output_file: Path,
-        source_file: Path | None = None,
-        release_build: bool = False,
-        commit: str = "",
-        branch: str = "",
-        component: str = "TestComponent",
-        version: str = "1.0.0",
-    ) -> subprocess.CompletedProcess:
-        cmake_path = self._find_cmake()
-        self.assertIsNotNone(cmake_path, "cmake executable not found")
-        cmd = [
-            cmake_path,
-            f"-DCOMPONENT={component}",
-            f"-DVERSION={version}",
-            f"-DOUTPUT={output_file.as_posix()}",
-            f"-DREPO_DIR={repo_dir.as_posix()}",
-            f"-DGIT_EXECUTABLE={self._find_git()}",
-            # Native metadata must work even when the former build interpreter is unavailable.
-            f"-DPYTHON_EXECUTABLE={self.root / 'unavailable-python.exe'}",
-        ]
-        if source_file:
-            cmd.append(f"-DSOURCE_FILE={source_file.as_posix()}")
-        if release_build:
-            cmd.append("-DRELEASE_BUILD=ON")
-        if commit:
-            cmd.append(f"-DCOMMIT={commit}")
-        if branch:
-            cmd.append(f"-DBRANCH={branch}")
-        cmd.extend(["-P", str((package_app.REPO_ROOT / "cmake/WriteBuildInfo.cmake").as_posix())])
-        return subprocess.run(cmd, capture_output=True, text=True)
+    def test_clean_workspace_passes(self) -> None:
+        package_app.verify_release_workspace(self.repo_dir, allow_dirty=False)
 
-    def test_clean_build_records_exact_commit(self) -> None:
-        """Matrix Case 1: Initial clean build extracts exact commit, branch, dirty=false, and artifact mtime."""
-        git_cmd = self._find_git()
-        head_commit = subprocess.check_output([git_cmd, "rev-parse", "HEAD"], cwd=self.repo_dir, text=True).strip()
-        branch_name = subprocess.check_output([git_cmd, "rev-parse", "--abbrev-ref", "HEAD"], cwd=self.repo_dir, text=True).strip()
-
-        res = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file)
-        self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertTrue(self.output_json.is_file())
-
-        meta = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertEqual(meta["commit"], head_commit)
-        self.assertEqual(meta["branch"], branch_name)
-        self.assertIs(meta["dirty"], False)
-        self.assertGreater(meta["built_at_epoch"], 0)
-
-        # Release packaging validation accepts clean metadata
-        verified = package_app.verify_build_metadata(self.output_json, expected_component="TestComponent", allow_dirty=False)
-        self.assertEqual(verified["commit"], head_commit)
-
-    def test_rebuild_preserves_artifact_time(self) -> None:
-        """Matrix Case 2: Rebuild with unchanged binary preserves real artifact mtime epoch."""
-        self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file)
-        meta_first = json.loads(self.output_json.read_text(encoding="utf-8"))
-
-        res = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file)
-        self.assertEqual(res.returncode, 0)
-        meta_second = json.loads(self.output_json.read_text(encoding="utf-8"))
-
-        self.assertEqual(meta_first["built_at_epoch"], meta_second["built_at_epoch"])
-        self.assertEqual(meta_second["dirty"], False)
-
-    def test_document_commit_advances_hash(self) -> None:
-        """Matrix Case 3: Review documentation commit advances commit hash and remains clean."""
-        docs_dir = self.repo_dir / "docs"
-        docs_dir.mkdir()
-        (docs_dir / "R46_review.md").write_text("# Review\n", encoding="utf-8")
-        self._run_git(["add", "docs/R46_review.md"], cwd=self.repo_dir)
-        self._run_git(["commit", "-m", "docs: update review document"], cwd=self.repo_dir)
-        new_head = subprocess.check_output([self._find_git(), "rev-parse", "HEAD"], cwd=self.repo_dir, text=True).strip()
-
-        res = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file)
-        self.assertEqual(res.returncode, 0)
-        meta = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertEqual(meta["commit"], new_head)
-        self.assertIs(meta["dirty"], False)
-
-    def test_tracked_change_marks_dirty(self) -> None:
-        """Matrix Case 4: Modified tracked source causes dirty=true and fatal error in RELEASE_BUILD."""
+    def test_tracked_and_untracked_changes_rejected_unless_allow_dirty(self) -> None:
         (self.repo_dir / "src/main.cpp").write_text("int main() { return 1; }\n", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "workspace is dirty"):
+            package_app.verify_release_workspace(self.repo_dir, allow_dirty=False)
+        package_app.verify_release_workspace(self.repo_dir, allow_dirty=True)
 
-        # Normal build: logs dirty=true, does not fail
-        res_dev = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file, release_build=False)
-        self.assertEqual(res_dev.returncode, 0)
-        meta_dev = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertIs(meta_dev["dirty"], True)
-
-        # Release build: must fatal error
-        res_rel = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file, release_build=True)
-        self.assertNotEqual(res_rel.returncode, 0)
-        self.assertIn("发布模式禁止脏工作区候选", res_rel.stderr)
-
-        # Packager must reject dirty metadata unless allow_dirty is explicitly given
-        with self.assertRaisesRegex(RuntimeError, "is dirty \\(True\\)"):
-            package_app.verify_build_metadata(self.output_json, allow_dirty=False)
-        verified_dirty = package_app.verify_build_metadata(self.output_json, allow_dirty=True)
-        self.assertIs(verified_dirty["dirty"], True)
-
-    def test_untracked_header_marks_dirty(self) -> None:
-        """Matrix Case 5: Untracked production header marks dirty=true (fixes F46-02)."""
+        self._run_git(["checkout", "--", "src/main.cpp"], cwd=self.repo_dir)
         (self.repo_dir / "src/foo.h").write_text("#pragma once\n", encoding="utf-8")
-
-        res_dev = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file, release_build=False)
-        self.assertEqual(res_dev.returncode, 0)
-        meta_dev = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertIs(meta_dev["dirty"], True)
-
-        res_rel = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file, release_build=True)
-        self.assertNotEqual(res_rel.returncode, 0)
-        self.assertIn("发布模式禁止脏工作区候选", res_rel.stderr)
+        with self.assertRaisesRegex(RuntimeError, "workspace is dirty"):
+            package_app.verify_release_workspace(self.repo_dir, allow_dirty=False)
+        package_app.verify_release_workspace(self.repo_dir, allow_dirty=True)
 
     def test_review_docs_do_not_mark_dirty(self) -> None:
-        """Matrix Case 6: Whitelisted review docs (WORKLOG.md, docs/R*.md, docs/VisionRT_*.zip) do NOT dirty the build."""
         (self.repo_dir / "WORKLOG.md").write_text("# Worklog\n", encoding="utf-8")
         docs_dir = self.repo_dir / "docs"
         docs_dir.mkdir(exist_ok=True)
         (docs_dir / "R47_验收报告.md").write_text("# Report\n", encoding="utf-8")
         (docs_dir / "VisionRT_Specs_20261030.zip").write_bytes(b"PK\x05\x06" + b"\x00" * 18)
-
-        # Both dev and release builds must pass with dirty=false
-        res_dev = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file, release_build=False)
-        self.assertEqual(res_dev.returncode, 0, res_dev.stderr)
-        meta_dev = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertIs(meta_dev["dirty"], False)
-
-        res_rel = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file, release_build=True)
-        self.assertEqual(res_rel.returncode, 0, res_rel.stderr)
-
-        verified = package_app.verify_build_metadata(self.output_json, allow_dirty=False)
-        self.assertIs(verified["dirty"], False)
+        package_app.verify_release_workspace(self.repo_dir, allow_dirty=False)
 
     def test_submodule_change_marks_dirty(self) -> None:
-        """Matrix Case 7: Modified submodule marks the workspace dirty."""
         sub_repo_dir = self.root / "sub_repo"
         sub_repo_dir.mkdir()
         self._run_git(["init", "-b", "main"], cwd=sub_repo_dir)
@@ -844,173 +679,26 @@ class BuildMetadataScriptContract(unittest.TestCase):
         self._run_git(["add", "sub_lib.cpp"], cwd=sub_repo_dir)
         self._run_git(["commit", "-m", "sub init"], cwd=sub_repo_dir)
 
-        # Add submodule into main repo
-        self._run_git(["-c", "protocol.file.allow=always", "submodule", "add", str(sub_repo_dir.resolve().as_posix()), "3rdparty/sub"], cwd=self.repo_dir)
+        self._run_git(["-c", "protocol.file.allow=always", "submodule", "add",
+                       str(sub_repo_dir.resolve().as_posix()), "3rdparty/sub"], cwd=self.repo_dir)
         self._run_git(["commit", "-m", "add submodule"], cwd=self.repo_dir)
+        package_app.verify_release_workspace(self.repo_dir, allow_dirty=False)
 
-        # Verify clean initially
-        res_clean = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file)
-        self.assertEqual(res_clean.returncode, 0)
-        self.assertIs(json.loads(self.output_json.read_text(encoding="utf-8"))["dirty"], False)
-
-        # Dirty submodule
         (self.repo_dir / "3rdparty/sub/sub_lib.cpp").write_text("// sub modified\n", encoding="utf-8")
-        res_dirty = self._invoke_cmake_script(self.repo_dir, self.output_json, source_file=self.binary_file)
-        self.assertEqual(res_dirty.returncode, 0)
-        meta_dirty = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertIs(meta_dirty["dirty"], True)
+        with self.assertRaisesRegex(RuntimeError, "workspace is dirty"):
+            package_app.verify_release_workspace(self.repo_dir, allow_dirty=False)
 
-    def test_git_failure_marks_unknown(self) -> None:
-        """Matrix Case 8: Git query failure outputs unknown and does NOT retain stale commit (fixes F46-01)."""
+    def test_non_git_workspace_rejected_unless_allow_dirty(self) -> None:
         non_git_dir = self.root / "non_git_workspace"
         non_git_dir.mkdir()
-
-        res_dev = self._invoke_cmake_script(
-            non_git_dir,
-            self.output_json,
-            source_file=self.binary_file,
-            release_build=False,
-            commit="stale-configure-sha-40chars1234567890abcdef",
-            branch="stale-branch",
-        )
-        self.assertEqual(res_dev.returncode, 0, res_dev.stderr)
-        meta_dev = json.loads(self.output_json.read_text(encoding="utf-8"))
-        self.assertEqual(meta_dev["commit"], "unknown")
-        self.assertEqual(meta_dev["branch"], "unknown")
-        self.assertEqual(meta_dev["dirty"], "unknown")
-
-        # In release build, Git failure must terminate with fatal error
-        res_rel = self._invoke_cmake_script(
-            non_git_dir,
-            self.output_json,
-            source_file=self.binary_file,
-            release_build=True,
-            commit="stale-configure-sha",
-        )
-        self.assertNotEqual(res_rel.returncode, 0)
-        self.assertIn("发布模式禁止未知候选", res_rel.stderr)
-
-        # Release packaging gate must reject commit=unknown / dirty=unknown
-        with self.assertRaisesRegex(RuntimeError, "commit is unknown"):
-            package_app.verify_build_metadata(self.output_json, allow_dirty=False)
-
-    def test_release_gate_rejects_unknown_and_dirty(self) -> None:
-        """Matrix Case 9: Release packaging gates strictly enforce clean candidates."""
-        install_dir = self.root / "fake_install"
-        install_dir.mkdir()
-        write_pe(install_dir / "VisionRT.exe")
-        (install_dir / package_app.MARKER_FILE).touch()
-        (install_dir / "quickui.dll").touch()
-        (install_dir / "visionrt_python_bridge.dll").touch()
-        install_fixture_assets(install_dir)
-
-        # 1. Unknown commit -> rejected
-        (install_dir / "build_info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRT", "version": "1.0", "commit": "unknown", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        (install_dir / "contracts-build-info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRTContracts", "version": "1.0", "commit": "abc", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(RuntimeError, "commit is unknown"):
-            package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
-
-        # 2. Dirty candidate -> rejected
-        (install_dir / "build_info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRT", "version": "1.0", "commit": "abc", "dirty": true, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(RuntimeError, "is dirty \\(True\\)"):
-            package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
-
-        # 3. Clean candidate -> passes
-        (install_dir / "build_info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRT", "version": "1.0", "commit": "abc", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
+        with self.assertRaisesRegex(RuntimeError, "git commit is unknown"):
+            package_app.verify_release_workspace(non_git_dir, allow_dirty=False)
+        package_app.verify_release_workspace(non_git_dir, allow_dirty=True)
 
     def test_missing_install_directory_rejected(self) -> None:
-        """Matrix Case 10: Non-existent installation directory is rejected (F47-01)."""
         non_existent = self.root / "non_existent_install_dir"
         with self.assertRaisesRegex(RuntimeError, "installation directory does not exist"):
             package_app.verify_package(non_existent, require_qt=False)
-
-    def test_missing_metadata_rejected_in_release(self) -> None:
-        """Matrix Case 11: Missing component metadata in release package is rejected (F47-01 / S47-01)."""
-        install_dir = self.root / "meta_reject_install"
-        install_dir.mkdir()
-        write_pe(install_dir / "VisionRT.exe")
-        (install_dir / package_app.MARKER_FILE).touch()
-        (install_dir / "quickui.dll").touch()
-        (install_dir / "visionrt_python_bridge.dll").touch()
-        install_fixture_assets(install_dir)
-
-        # Missing host build_info.json
-        (install_dir / "contracts-build-info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRTContracts", "version": "1.0", "commit": "abc", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(RuntimeError, "missing files:.*build_info\\.json"):
-            package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
-
-        # Allow-dirty permits missing metadata in dev mode
-        package_app.verify_package(install_dir, require_qt=False, allow_dirty=True)
-
-        # Missing contracts-build-info.json
-        (install_dir / "build_info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRT", "version": "1.0", "commit": "abc", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        (install_dir / "contracts-build-info.json").unlink()
-        with self.assertRaisesRegex(RuntimeError, "missing files:.*contracts-build-info\\.json"):
-            package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
-
-        # Add contracts metadata, add tools-package without build_info.json
-        (install_dir / "contracts-build-info.json").write_text(
-            '{"schema_version": 1, "component": "VisionRTContracts", "version": "1.0", "commit": "abc", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        tools_dir = install_dir / "tools-package"
-        tools_dir.mkdir()
-        (tools_dir / "module_index.json").write_text('{"schema_version": 1, "variant": "portable-release", "modules": [], "tools": [], "runtime_files": []}\n', encoding="utf-8")
-        with self.assertRaisesRegex(RuntimeError, "required tools build_info\\.json missing"):
-            package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
-
-        # Once valid tools build_info.json is present, it passes
-        (tools_dir / "build_info.json").write_text(
-            '{"schema_version": 1, "component": "VisionTools", "version": "1.0", "commit": "abc", "dirty": false, "built_at_epoch": 100}\n',
-            encoding="utf-8",
-        )
-        package_app.verify_package(install_dir, require_qt=False, allow_dirty=False)
-
-    def test_missing_tools_metadata_preserves_installation(self) -> None:
-        """Matrix Case 12: deploy_tools_package rejects missing build_info and preserves existing tools (S47-01)."""
-        install_dir = self.root / "deploy_atomic_install"
-        install_dir.mkdir()
-        tools_dir = install_dir / "tools-package"
-        tools_dir.mkdir()
-        original_canary = tools_dir / "canary.txt"
-        original_canary.write_text("original_tools_intact\n", encoding="utf-8")
-
-        # Create zip without build_info.json
-        bad_zip = self.root / "bad_tools.zip"
-        with zipfile.ZipFile(bad_zip, "w") as zf:
-            zf.writestr("module_index.json", '{"schema_version": 1, "variant": "portable-release", "modules": [], "tools": [], "runtime_files": []}\n')
-            zf.writestr("new_file.txt", "new_content\n")
-
-        with self.assertRaisesRegex(RuntimeError, "missing required build_info\\.json"):
-            package_app.deploy_tools_package(install_dir, bad_zip, validator=self.validator, allow_dirty=False)
-
-        # Existing tools directory must be completely preserved
-        self.assertTrue(original_canary.is_file())
-        self.assertEqual(original_canary.read_text(encoding="utf-8"), "original_tools_intact\n")
-        self.assertFalse((tools_dir / "new_file.txt").exists())
-
-        # allow_dirty=True allows deployment
-        package_app.deploy_tools_package(install_dir, bad_zip, validator=self.validator, allow_dirty=True)
-        self.assertTrue((tools_dir / "new_file.txt").is_file())
 
     def test_status_parser_handles_unicode_and_renames(self) -> None:
         """Matrix Case 13: Stable NUL-delimited status parser handles unicode, semicolons, and renames (S47-02)."""

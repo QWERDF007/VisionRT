@@ -2,6 +2,7 @@
 #include "LoadedModule.h"
 
 #include "core/JsonFields.h"
+#include "core/ToolPaths.h"
 
 #include <algorithm>
 #include <set>
@@ -20,6 +21,201 @@
 #endif
 
 namespace visionrt {
+namespace {
+
+bool isPackageLibraryName(const std::filesystem::path &path)
+{
+    const auto name = path.filename().string();
+#ifdef _WIN32
+    return name == "visiontools.dll";
+#elif defined(__APPLE__)
+    return name == "libvisiontools.dylib" || name == "visiontools.dylib";
+#else
+    return name == "libvisiontools.so" || name == "visiontools.so";
+#endif
+}
+
+struct SharedLibraryLoader
+{
+    std::unique_ptr<LoadedModule> owned = std::make_unique<LoadedModule>();
+
+    bool open(const std::filesystem::path &libraryPath, ToolStatus &status)
+    {
+        if (!std::filesystem::exists(libraryPath))
+        {
+            status = makeStatus(ErrorCode::PluginLoadFailed, "模块库文件不存在：" + libraryPath.string());
+            return false;
+        }
+#ifdef _WIN32
+        static const DWORD directoryPolicyError = []
+        {
+            return SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) ? ERROR_SUCCESS : GetLastError();
+        }();
+        if (directoryPolicyError != ERROR_SUCCESS)
+        {
+            status = makeStatus(ErrorCode::PluginLoadFailed,
+                                "无法配置运行时 DLL 搜索目录（Win32 错误：" + std::to_string(directoryPolicyError)
+                                    + "）");
+            return false;
+        }
+        const auto absPath = std::filesystem::absolute(libraryPath).lexically_normal();
+        owned->directory.reset(AddDllDirectory(absPath.parent_path().wstring().c_str()));
+        if (!owned->directory)
+        {
+            const DWORD error = GetLastError();
+            status = makeStatus(ErrorCode::PluginLoadFailed,
+                                "无法注册运行时 DLL 目录 " + libraryPath.parent_path().string()
+                                    + "（Win32 错误：" + std::to_string(error) + "）");
+            return false;
+        }
+        DWORD      oldErrorMode = 0;
+        const BOOL modeSet      = SetThreadErrorMode(SEM_FAILCRITICALERRORS, &oldErrorMode);
+        HMODULE    handle       = LoadLibraryExW(absPath.wstring().c_str(), nullptr,
+                                                 LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+        const DWORD loadError   = handle ? 0 : GetLastError();
+        if (modeSet)
+            SetThreadErrorMode(oldErrorMode, nullptr);
+        if (!handle)
+        {
+            status = makeStatus(ErrorCode::PluginLoadFailed,
+                                "无法加载动态库 " + libraryPath.string() + "（Win32 错误：" + std::to_string(loadError)
+                                    + "）");
+            return false;
+        }
+        owned->handle = handle;
+#else
+        auto       lib      = std::make_shared<QLibrary>(QString::fromStdString(libraryPath.string()));
+        const bool loadedOk = lib->load();
+        if (!loadedOk)
+        {
+            status = makeStatus(ErrorCode::PluginLoadFailed, "无法加载动态库 " + libraryPath.string(),
+                                lib->errorString().toStdString());
+            return false;
+        }
+        owned->library = std::move(lib);
+#endif
+        return true;
+    }
+
+    template<typename Fn>
+    Fn resolve(const char *symbolName) const
+    {
+#ifdef _WIN32
+        return reinterpret_cast<Fn>(GetProcAddress(owned->handle, symbolName));
+#else
+        return reinterpret_cast<Fn>(owned->library->resolve(symbolName));
+#endif
+    }
+};
+
+} // namespace
+
+std::filesystem::path PluginLoader::findPackageLibrary(const ToolsPackage &package)
+{
+    for (const auto &relative : package.index.runtimeFiles)
+    {
+        const auto candidate = resolveToolPath(package.root, json::relativePath(relative, "runtime_files"));
+        if (isPackageLibraryName(candidate) && std::filesystem::is_regular_file(candidate))
+            return candidate;
+    }
+#ifdef _WIN32
+    const auto fallback = package.root / "bin" / "visiontools.dll";
+#elif defined(__APPLE__)
+    const auto fallback = package.root / "bin" / "libvisiontools.dylib";
+#else
+    const auto fallback = package.root / "bin" / "libvisiontools.so";
+#endif
+    if (std::filesystem::is_regular_file(fallback))
+        return fallback;
+    return {};
+}
+
+std::optional<PackageMetadata> PluginLoader::probePackageInfo(const ToolsPackage &package, ToolStatus *status)
+{
+    const auto libraryPath = findPackageLibrary(package);
+    if (libraryPath.empty())
+    {
+        if (status)
+            *status = makeStatus(ErrorCode::NotFound, "工具包未包含 visiontools 总库");
+        return std::nullopt;
+    }
+    return probePackageLibrary(libraryPath, status);
+}
+
+std::optional<PackageMetadata> PluginLoader::probePackageLibrary(const std::filesystem::path &libraryPath,
+                                                                   ToolStatus                  *status)
+{
+    ToolStatus          local;
+    SharedLibraryLoader loader;
+    if (!loader.open(libraryPath, local))
+    {
+        if (status)
+            *status = local;
+        return std::nullopt;
+    }
+
+    using PackageApiFn = const PackageApi *(VT_CALL *)() noexcept;
+    const auto apiFunc = loader.resolve<PackageApiFn>("visiontoolsPackageApi");
+    if (!apiFunc)
+    {
+        if (status)
+            *status = makeStatus(ErrorCode::PluginLoadFailed,
+                                 "动态库缺少入口符号 visiontoolsPackageApi：" + libraryPath.string());
+        return std::nullopt;
+    }
+
+    const auto *api = apiFunc();
+    if (!api)
+    {
+        if (status)
+            *status = makeStatus(ErrorCode::PluginLoadFailed,
+                                 "visiontoolsPackageApi() 返回空：" + libraryPath.string());
+        return std::nullopt;
+    }
+    if (api->abi_major != PACKAGE_ABI_MAJOR)
+    {
+        if (status)
+            *status = makeStatus(ErrorCode::PluginLoadFailed,
+                                 "PackageApi 主版本不匹配（期望 " + std::to_string(PACKAGE_ABI_MAJOR) + "，实际 "
+                                     + std::to_string(api->abi_major) + "）：" + libraryPath.string());
+        return std::nullopt;
+    }
+    if (api->struct_bytes < sizeof(PackageApi) || !api->version_info)
+    {
+        if (status)
+            *status = makeStatus(ErrorCode::PluginLoadFailed, "PackageApi 结构体大小或版本函数无效");
+        return std::nullopt;
+    }
+
+    const auto *version = api->version_info();
+    if (!version || version->struct_bytes < sizeof(ComponentVersionInfo))
+    {
+        if (status)
+            *status = makeStatus(ErrorCode::PluginLoadFailed, "ComponentVersionInfo 元数据无效");
+        return std::nullopt;
+    }
+
+    PackageMetadata result;
+    result.buildInfo.version        = version->version ? version->version : "";
+    result.buildInfo.commit         = version->commit ? version->commit : "";
+    result.buildInfo.built_at_epoch = version->built_at_epoch;
+
+    if (api->capability_count && api->capability_at)
+    {
+        const auto count = api->capability_count();
+        result.capabilities.reserve(count);
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const auto cap = api->capability_at(i);
+            if (cap.key && cap.value)
+                result.capabilities.emplace_back(cap.key, cap.value);
+        }
+    }
+
+    if (status)
+        *status = {};
+    return result;
+}
 
 void PluginLoader::registerModule(std::string toolId, std::filesystem::path libraryPath)
 {
@@ -210,79 +406,21 @@ std::shared_ptr<const LoadedModule> PluginLoader::loadModule(const std::filesyst
 
 std::shared_ptr<LoadedModule> PluginLoader::loadModuleFile(const std::filesystem::path &libraryPath, ToolStatus &status)
 {
-    if (!std::filesystem::exists(libraryPath))
-    {
-        status = makeStatus(ErrorCode::PluginLoadFailed, "模块库文件不存在：" + libraryPath.string());
+    SharedLibraryLoader loader;
+    if (!loader.open(libraryPath, status))
         return nullptr;
-    }
 
-    auto loaded = std::make_shared<LoadedModule>();
-#ifdef _WIN32
-    static const DWORD directoryPolicyError = []
-    {
-        return SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) ? ERROR_SUCCESS : GetLastError();
-    }();
-    if (directoryPolicyError != ERROR_SUCCESS)
-    {
-        status = makeStatus(ErrorCode::PluginLoadFailed,
-                            "无法配置运行时 DLL 搜索目录（Win32 错误：" + std::to_string(directoryPolicyError) + "）");
-        return nullptr;
-    }
-    const auto absPath = std::filesystem::absolute(libraryPath).lexically_normal();
-    loaded->directory.reset(AddDllDirectory(absPath.parent_path().wstring().c_str()));
-    if (!loaded->directory)
-    {
-        const DWORD error = GetLastError();
-        status = makeStatus(ErrorCode::PluginLoadFailed,
-                            "无法注册运行时 DLL 目录 " + libraryPath.parent_path().string()
-                                + "（Win32 错误：" + std::to_string(error) + "）");
-        return nullptr;
-    }
-    DWORD oldErrorMode = 0;
-    const BOOL modeSet = SetThreadErrorMode(SEM_FAILCRITICALERRORS, &oldErrorMode);
-    HMODULE handle = LoadLibraryExW(absPath.wstring().c_str(), nullptr,
-                                    LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-    const DWORD loadError = handle ? 0 : GetLastError();
-    if (modeSet)
-        SetThreadErrorMode(oldErrorMode, nullptr);
-    if (!handle)
-    {
-        status = makeStatus(ErrorCode::PluginLoadFailed,
-                            "无法加载动态库 " + libraryPath.string() + "（Win32 错误：" + std::to_string(loadError)
-                                + "）");
-        return nullptr;
-    }
-    loaded->handle = handle;
-
-    auto proc = GetProcAddress(handle, "visiontoolsModuleApi");
-    if (!proc)
-    {
-        status = makeStatus(ErrorCode::PluginLoadFailed,
-                            "动态库缺少入口符号 visiontoolsModuleApi：" + libraryPath.string());
-        return nullptr;
-    }
-
-    auto apiFunc = reinterpret_cast<const ModuleApi *(VT_CALL *)() noexcept>(proc);
-#else
-    auto       lib      = std::make_shared<QLibrary>(QString::fromStdString(libraryPath.string()));
-    const bool loadedOk = lib->load();
-    if (!loadedOk)
-    {
-        status = makeStatus(ErrorCode::PluginLoadFailed, "无法加载动态库 " + libraryPath.string(),
-                            lib->errorString().toStdString());
-        return nullptr;
-    }
-
-    auto apiFunc = reinterpret_cast<const ModuleApi *(VT_CALL *)() noexcept>(lib->resolve("visiontoolsModuleApi"));
+    using ModuleApiFn = const ModuleApi *(VT_CALL *)() noexcept;
+    const auto apiFunc = loader.resolve<ModuleApiFn>("visiontoolsModuleApi");
     if (!apiFunc)
     {
         status = makeStatus(ErrorCode::PluginLoadFailed,
                             "动态库缺少入口符号 visiontoolsModuleApi：" + libraryPath.string());
         return nullptr;
     }
-    loaded->library = lib;
-#endif
-    const auto *api = apiFunc();
+
+    std::shared_ptr<LoadedModule> loaded = std::move(loader.owned);
+    const auto                   *api    = apiFunc();
     if (!api)
     {
         status = makeStatus(ErrorCode::PluginLoadFailed, "visiontoolsModuleApi() 返回空：" + libraryPath.string());

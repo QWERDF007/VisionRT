@@ -5,21 +5,31 @@
 #include "core/Tool.h"
 #include "core/ToolPackage.h"
 #include "core/ToolRegistry.h"
+#include "common/Version.h"
 #include "visionrt/contracts/Module.h"
+#include "visionrt/contracts/PackageApi.h"
 
 #include <condition_variable>
 #include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace visionrt {
 
 struct LoadedModule;
+
+struct PackageMetadata
+{
+    ComponentBuildInfo                              buildInfo;
+    std::vector<std::pair<std::string, std::string>> capabilities;
+};
 
 class VISIONRT_PLUGINS_API PluginLoader final : public NativeImplementationProvider
 {
@@ -35,6 +45,11 @@ public:
 
     std::filesystem::path resolveModulePath(std::string_view toolId) const;
     Availability          availability(std::string_view toolId) const override;
+
+    static std::filesystem::path          findPackageLibrary(const ToolsPackage &package);
+    static std::optional<PackageMetadata> probePackageInfo(const ToolsPackage &package, ToolStatus *status = nullptr);
+    static std::optional<PackageMetadata> probePackageLibrary(const std::filesystem::path &libraryPath,
+                                                              ToolStatus                  *status = nullptr);
 
     std::shared_ptr<const LoadedModule> loadModule(const std::filesystem::path &libraryPath, ToolStatus &status);
     std::unique_ptr<IToolInstance>      createAdapter(std::string_view toolId) override;

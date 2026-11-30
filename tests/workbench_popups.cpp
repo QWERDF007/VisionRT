@@ -6,6 +6,7 @@
 #include "ui/UiTypes.h"
 #include "ui/OutputModel.h"
 #include "ui/ImageViewport.h"
+#include "plugins/PluginLoader.h"
 #include <quickui/Color.h>
 
 #include <QClipboard>
@@ -419,9 +420,7 @@ void aboutDialogContract()
     require(about.contains("VisionRT"), "aboutText missing VisionRT header");
     require(about.contains("VisionTools"), "aboutText missing VisionTools header");
     require(about.contains("VisionRTContracts"), "aboutText missing VisionRTContracts header");
-    require(about.contains("运行环境"), "aboutText missing 运行环境 header");
-    require(about.contains("Qt"), "aboutText missing Qt line");
-    require(about.contains("Python"), "aboutText missing Python line");
+    require(!about.contains("运行环境"), "aboutText should not contain 运行环境 section");
     require(about.contains("Copyright © VisionRT contributors"), "aboutText missing Copyright");
 
     // Check 40-char commit SHA for VisionRT and Contracts
@@ -464,48 +463,10 @@ void aboutDialogContract()
         require(missingAbout.contains(QStringLiteral("VisionTools\n状态          构建信息不可用")), "missing build_info did not show '状态          构建信息不可用'");
     }
 
-    // 4b. Build metadata: each component prints its own build instant in the current local time
-    //     zone with an explicit offset, and never shows a fixed UTC label or another component's
-    //     time.
+    // 4b. Build metadata: all three components come from their C++ Version / PackageApi
+    //     interfaces and print their own build instant in the current local time zone with an
+    //     explicit offset, never claiming a fixed UTC label.
     {
-        QTemporaryDir metadataDir;
-        QDir          root(metadataDir.path());
-        root.mkpath("tools-package");
-        const auto writeFile = [&](const QString &path, const QByteArray &content)
-        {
-            QFile file(root.filePath(path));
-            require(file.open(QIODevice::WriteOnly), "cannot create the build metadata fixture");
-            file.write(content);
-        };
-        writeFile(QStringLiteral("module_index.json"),
-                  "{\"schema_version\":1,\"tools\":[],\"modules\":[],\"runtime_files\":[]}");
-        writeFile(QStringLiteral("tools-package/module_index.json"),
-                  "{\"schema_version\":1,\"tools\":[],\"modules\":[],\"runtime_files\":[]}");
-        constexpr qint64 hostEpoch      = 1793116738;
-        constexpr qint64 contractsEpoch = 1793071356;
-        constexpr qint64 toolsEpoch     = 1793082712;
-        writeFile(QStringLiteral("build_info.json"),
-                  QStringLiteral("{\"schema_version\":1,\"component\":\"VisionRT\",\"version\":\"9.9.9\","
-                                 "\"commit\":\"1111111111111111111111111111111111111111\","
-                                 "\"branch\":\"dev\",\"built_at_epoch\":%1}")
-                      .arg(hostEpoch)
-                      .toUtf8());
-        writeFile(QStringLiteral("contracts-build-info.json"),
-                  QStringLiteral("{\"schema_version\":1,\"component\":\"VisionRTContracts\","
-                                 "\"version\":\"8.8.8\","
-                                 "\"commit\":\"2222222222222222222222222222222222222222\","
-                                 "\"branch\":\"main\",\"built_at_epoch\":%1}")
-                      .arg(contractsEpoch)
-                      .toUtf8());
-        writeFile(QStringLiteral("tools-package/build_info.json"),
-                  QStringLiteral("{\"schema_version\":1,\"component\":\"VisionTools\",\"version\":\"7.7.7\","
-                                 "\"commit\":\"3333333333333333333333333333333333333333\","
-                                 "\"branch\":\"dev\",\"built_at_epoch\":%1}")
-                      .arg(toolsEpoch)
-                      .toUtf8());
-
-        // The display rule is "local time of this machine plus its offset"; the test reproduces it
-        // independently instead of calling the production formatter.
         const auto localText = [](qint64 epoch)
         {
             const auto time      = QDateTime::fromSecsSinceEpoch(epoch).toLocalTime();
@@ -518,19 +479,27 @@ void aboutDialogContract()
                        .arg((magnitude % 3600) / 60, 2, 10, QLatin1Char('0'));
         };
 
-        visionrt::AppController metadataApp(1, metadataDir.path());
-        require(QTest::qWaitFor([&] { return !metadataApp.busy(); }, 5000), "metadataApp did not settle");
-        const QString metadataAbout = metadataApp.aboutText();
-        require(metadataAbout.contains(QStringLiteral("构建时间      ") + localText(hostEpoch)),
+        const auto hostMeta = visionrt::GetHostBuildInfo();
+        require(hostMeta.built_at_epoch > 0, "host built_at_epoch must be positive");
+        require(contracts.built_at_epoch > 0, "contracts built_at_epoch must be positive");
+
+        const auto pkg    = visionrt::readToolsPackage(std::filesystem::u8path(
+            (installation.directory() + QStringLiteral("/tools-package")).toUtf8().toStdString()));
+        const auto pkgMeta = visionrt::PluginLoader::probePackageInfo(pkg);
+        require(pkgMeta.has_value(), "VisionTools PackageApi metadata must be available from visiontools.dll");
+        require(pkgMeta->buildInfo.built_at_epoch > 0, "VisionTools built_at_epoch must be positive");
+        require(pkgMeta->buildInfo.commit.length() == 40, "VisionTools commit must be 40 chars");
+        require(!pkgMeta->capabilities.empty(), "VisionTools PackageApi capabilities must not be empty");
+
+        require(about.contains(QString::fromStdString(pkgMeta->buildInfo.commit)),
+                "aboutText does not contain VisionTools commit");
+        require(about.contains(QStringLiteral("构建时间      ") + localText(hostMeta.built_at_epoch)),
                 "VisionRT build time is not shown in the local time zone");
-        require(metadataAbout.contains(QStringLiteral("构建时间      ") + localText(contractsEpoch)),
+        require(about.contains(QStringLiteral("构建时间      ") + localText(contracts.built_at_epoch)),
                 "VisionRTContracts build time is not shown in the local time zone");
-        require(metadataAbout.contains(QStringLiteral("构建时间      ") + localText(toolsEpoch)),
+        require(about.contains(QStringLiteral("构建时间      ") + localText(pkgMeta->buildInfo.built_at_epoch)),
                 "VisionTools build time is not shown in the local time zone");
-        require(!metadataAbout.contains(QStringLiteral("UTC")), "the About text still claims a fixed UTC time");
-        require(localText(hostEpoch) != localText(contractsEpoch)
-                    && localText(contractsEpoch) != localText(toolsEpoch),
-                "distinct build instants collapsed into one value");
+        require(!about.contains(QStringLiteral("UTC")), "the About text still claims a fixed UTC time");
     }
 
     // 5. QML AboutVisionRTDialog UI verification

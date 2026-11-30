@@ -2,7 +2,7 @@ include_guard(GLOBAL)
 
 # Test groups used by the aggregate build targets and the ctest label filter. Every contract test
 # carries at least one label so a change can be verified without building the whole matrix.
-set(VISIONRT_TEST_GROUPS backend bridge ui package integration sdk installed perf)
+set(VISIONRT_TEST_GROUPS backend bridge ui package sdk installed perf)
 # Groups whose members only exist with the desktop application.
 set(VISIONRT_APP_TEST_GROUPS bridge ui)
 

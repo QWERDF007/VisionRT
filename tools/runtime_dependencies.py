@@ -1,32 +1,9 @@
-"""PE dependency closure and product module catalog."""
+"""PE dependency closure."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 import re
 import struct
-
-from dependency_utils import load_json_file
-
-MODULE_CATALOG = "visionrt-modules.json"
-
-
-@dataclass(frozen=True)
-class ProductModule:
-    component: str
-    library: str
-    metadata: str
-
-
-def load_modules(directory: Path) -> list[ProductModule]:
-    data = load_json_file(directory / MODULE_CATALOG)
-    if data["schema_version"] != 1:
-        raise RuntimeError(f"unsupported module catalog: {directory / MODULE_CATALOG}")
-    modules = [ProductModule(**entry) for entry in data["modules"]]
-    for module in modules:
-        if any(Path(name).name != name for name in (module.library, module.metadata)):
-            raise RuntimeError(f"module catalog must use file names: {module.component}")
-    return modules
 
 
 def runtime_closure(directory: Path, roots: list[Path]) -> list[Path]:

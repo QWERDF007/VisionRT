@@ -20,11 +20,10 @@ struct AboutReport
     std::optional<ComponentBuildInfo> tools;
     ComponentBuildInfo                contracts{};
     std::optional<ComponentBuildInfo> contractsBuild;
-    bool                              pythonAvailable = false;
 };
 
-// Renders the three component blocks and the runtime block. A missing field reads 未知; no component
-// borrows another component's build time.
+// Renders the three component blocks. A missing field reads 未知; no component borrows another
+// component's build time.
 VISIONRT_UI_API QString aboutReportText(const AboutReport &report);
 
 } // namespace visionrt

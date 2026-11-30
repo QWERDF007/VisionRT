@@ -52,6 +52,9 @@ VISIONRT_COMMON_API std::string GetBuildTimeString();
 // 获取完整版本信息字符串，格式："<version> - [<branch>] - (<commit>)"
 VISIONRT_COMMON_API std::string GetFullVersionString();
 
+// 获取宿主自身构建元数据
+VISIONRT_COMMON_API ComponentBuildInfo GetHostBuildInfo();
+
 // 获取宿主实际引用的 Contracts 元数据
 VISIONRT_COMMON_API ComponentBuildInfo GetContractsVersion();
 

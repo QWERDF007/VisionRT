@@ -3,6 +3,7 @@
 #include <common/VersionDef.h>
 #include <common/detail/BuildTime.h>
 #include <common/detail/VersionUtils.h>
+#include <visionrt/contracts/Version.h>
 
 namespace visionrt {
 
@@ -37,14 +38,24 @@ std::string GetFullVersionString()
     return s;
 }
 
+ComponentBuildInfo GetHostBuildInfo()
+{
+    return ComponentBuildInfo{VISIONRT_VERSION_STRING, VISIONRT_COMMIT, VISIONRT_BUILT_AT_EPOCH};
+}
+
 ComponentBuildInfo GetContractsVersion()
 {
-    // 版本与提交来自 Contracts 自己的仓库；构建时刻不在这里，见构建完成阶段生成的组件元数据。
-    return ComponentBuildInfo{VISIONRT_CONTRACTS_VERSION, VISIONRT_CONTRACTS_COMMIT, 0};
+    const auto &info = visionrt::contracts::versionInfo();
+    return ComponentBuildInfo{
+        info.version ? info.version : "",
+        info.commit ? info.commit : "",
+        info.built_at_epoch,
+    };
 }
 
 VersionInfo GetVersion()
 {
+    const auto contracts = GetContractsVersion();
     VersionInfo info;
     info.major                = VISIONRT_VERSION_MAJOR;
     info.minor                = VISIONRT_VERSION_MINOR;
@@ -56,8 +67,8 @@ VersionInfo GetVersion()
     info.build_time           = VISIONRT_BUILD_TIME;
     info.version_string       = VISIONRT_VERSION_STRING;
     info.full_string          = GetFullVersionString();
-    info.contracts_version    = VISIONRT_CONTRACTS_VERSION;
-    info.contracts_commit     = VISIONRT_CONTRACTS_COMMIT;
+    info.contracts_version    = contracts.version;
+    info.contracts_commit     = contracts.commit;
     return info;
 }
 

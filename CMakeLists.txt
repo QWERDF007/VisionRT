@@ -25,7 +25,6 @@ include(ConfigSpdlog)
 include(CTest)
 set(VISIONRT_CONTRACTS_TESTS ${BUILD_TESTING} CACHE BOOL "构建 Contracts 自身的契约测试（归入 sdk 组）")
 set(VISIONRT_CONTRACTS_INSTALL ON CACHE BOOL "Contracts 随宿主安装，供安装态消费者契约使用")
-option(VISIONRT_RELEASE_BUILD "显式发布候选构建模式（要求干净工作区与明确 Git 提交）" OFF)
 
 # 独立通用工具 SDK（Git 子模块）
 add_subdirectory(3rdparty/VisionRTContracts)
@@ -59,29 +58,6 @@ if(VISIONRT_BUILD_APP)
     # 桥接模块不参与链接，但必须随程序构建到同一目录，供运行期按名称加载。
     add_dependencies(VisionRT visionrt_python_bridge)
 
-    # 构建元数据必须来自“构建完成”而不是“配置开始”，所以两份组件信息都在链接结束后生成：
-    # VisionRT 用当前时刻（刚刚完成链接），Contracts 用它自己产物的最后修改时间，未重新链接的
-    # 静态库因此保留上一次真实构建时刻。关于弹窗只读取这两个文件，不读编译期配置时间。
-    add_custom_command(TARGET VisionRT POST_BUILD
-        COMMAND ${CMAKE_COMMAND}
-            -DCOMPONENT=VisionRT
-            -DVERSION=${PROJECT_VERSION}${PROJECT_VERSION_SUFFIX}
-            -DREPO_DIR=${CMAKE_SOURCE_DIR}
-            -DSOURCE_FILE=$<TARGET_FILE:VisionRT>
-            -DOUTPUT=$<TARGET_FILE_DIR:VisionRT>/build_info.json
-            -DRELEASE_BUILD=${VISIONRT_RELEASE_BUILD}
-            -P "${CMAKE_SOURCE_DIR}/cmake/WriteBuildInfo.cmake"
-        COMMAND ${CMAKE_COMMAND}
-            -DCOMPONENT=VisionRTContracts
-            -DVERSION=${VISIONRT_CONTRACTS_VERSION}
-            -DREPO_DIR=${CMAKE_SOURCE_DIR}/3rdparty/VisionRTContracts
-            -DSOURCE_FILE=$<TARGET_FILE:VisionRTContracts>
-            -DOUTPUT=$<TARGET_FILE_DIR:VisionRT>/contracts-build-info.json
-            -DRELEASE_BUILD=${VISIONRT_RELEASE_BUILD}
-            -P "${CMAKE_SOURCE_DIR}/cmake/WriteBuildInfo.cmake"
-        COMMENT "记录 VisionRT 与 VisionRTContracts 的构建完成时刻"
-        VERBATIM)
-
     configure_file(cmake/Deploy.cmake.in "${CMAKE_BINARY_DIR}/Deploy.configured.cmake" @ONLY)
     file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/Deploy-$<CONFIG>.cmake"
         INPUT "${CMAKE_BINARY_DIR}/Deploy.configured.cmake")
@@ -99,8 +75,6 @@ if(VISIONRT_BUILD_APP)
         COMMENT "同步示例工程到运行目录")
     add_dependencies(VisionRT visionrt_examples)
 endif()
-
-visionrt_write_module_catalog()
 
 # 开发与本地调试动态库拷贝目标：OpenCV 取自本次配置实际链接的导入目标，Python 取自宿主解释器
 set(_visionrt_runtime_dlls ${VISIONRT_OPENCV_RUNTIME_DLLS} ${PYTHON_DLLS})

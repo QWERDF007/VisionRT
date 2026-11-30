@@ -50,13 +50,17 @@ int main(int argc, char **argv)
     assert(info.build_time == build_time_str);
     assert(info.full_string == full_str);
 
-    // 4. 验证 Contracts 版本：版本与提交来自 Contracts 自己的仓库，构建时刻由构建产物元数据提供，
-    //    这里不伪造时间戳。
+    // 4. 验证宿主与 Contracts 构建元数据均直接由 C++ Version 接口提供且具备真实构建时间戳
+    const ComponentBuildInfo host = GetHostBuildInfo();
+    assert(host.version == version_str);
+    assert(host.commit == commit_str);
+    assert(host.built_at_epoch > 0);
+
     ComponentBuildInfo contracts = GetContractsVersion();
     assert(contracts.version == argv[2]);
     assert(!contracts.commit.empty());
     assert(contracts.commit.length() == 40);
-    assert(contracts.built_at_epoch == 0);
+    assert(contracts.built_at_epoch > 0);
     assert(info.contracts_version == contracts.version);
     assert(info.contracts_commit == contracts.commit);
 

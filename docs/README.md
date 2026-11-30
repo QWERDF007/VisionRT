@@ -43,8 +43,8 @@
 ## 构建与发行
 
 - [工具脚本索引](../tools/README.md)、[构建入口](../tools/build.cmd)、[默认构建预设](../CMakePresets.json)、[根 CMake](../CMakeLists.txt)、[依赖配置](../tools/dependencies.json)、[子模块来源](../.gitmodules)。
-- [模块构建](../cmake/AddModule.cmake)、[构建身份](../cmake/WriteBuildInfo.cmake)、[Git 工作区查询](../3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake)、[原生生成增量验证](../tests/build_incremental_contract.py)、[部署](../cmake/Deploy.cmake.in)。
-- [安装打包](../tools/package_app.py)、[依赖闭包](../tools/runtime_dependencies.py)、[发布证据](../tools/release_evidence.py)、[工具校验器](../tools/visionrt_validate_tool.cpp)。
+- [模块构建](../cmake/AddModule.cmake)、[版本配置](../cmake/ConfigVersion.cmake)、[Git 工作区查询](../3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake)、[原生生成增量验证](../tests/build_incremental_contract.py)、[部署](../cmake/Deploy.cmake.in)。
+- [安装打包](../tools/package_app.py)、[依赖闭包](../tools/runtime_dependencies.py)、[工具校验器](../tools/visionrt_validate_tool.cpp)。
 - [测试注册与分组](../tests/CMakeLists.txt)、[分组机制](../cmake/AddTest.cmake)、[随包示例](../examples/README.md)。
 
 ## 仓库认知

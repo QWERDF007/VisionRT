@@ -41,39 +41,4 @@ function(visionrt_add_module module)
     install(FILES "${export_header}" DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${module} COMPONENT dev)
     install(FILES "${CMAKE_CURRENT_BINARY_DIR}/include/${module}/Logging.h"
         DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/${module} COMPONENT dev)
-    set_property(GLOBAL APPEND PROPERTY VISIONRT_MODULE_TARGETS ${target})
-    set(metadata "$<TARGET_FILE_BASE_NAME:${target}>-build-info.json")
-    set_property(TARGET ${target} PROPERTY VISIONRT_BUILD_METADATA "${metadata}")
-    add_custom_command(TARGET ${target} POST_BUILD
-        COMMAND "${CMAKE_COMMAND}"
-            -DCOMPONENT=${target}
-            -DVERSION=${PROJECT_VERSION}${PROJECT_VERSION_SUFFIX}
-            -DREPO_DIR=${CMAKE_SOURCE_DIR}
-            -DSOURCE_FILE=$<TARGET_FILE:${target}>
-            -DOUTPUT=$<TARGET_FILE_DIR:${target}>/${metadata}
-            -DRELEASE_BUILD=${VISIONRT_RELEASE_BUILD}
-            -P "${CMAKE_SOURCE_DIR}/cmake/WriteBuildInfo.cmake"
-        VERBATIM)
-    install(FILES "$<TARGET_FILE_DIR:${target}>/${metadata}"
-        DESTINATION ${CMAKE_INSTALL_BINDIR})
-endfunction()
-
-function(visionrt_write_module_catalog)
-    get_property(targets GLOBAL PROPERTY VISIONRT_MODULE_TARGETS)
-    set(entries "")
-    foreach(target IN LISTS targets)
-        get_target_property(metadata ${target} VISIONRT_BUILD_METADATA)
-        list(APPEND entries "{\"component\":\"${target}\",\"library\":\"$<TARGET_FILE_NAME:${target}>\",\"metadata\":\"${metadata}\"}")
-    endforeach()
-    list(JOIN entries ",\n    " entries)
-    set(catalog "${CMAKE_BINARY_DIR}/module-catalog/$<CONFIG>/visionrt-modules.json")
-    file(GENERATE OUTPUT "${catalog}" CONTENT "{\n  \"schema_version\":1,\n  \"modules\":[\n    ${entries}\n  ]\n}\n")
-    add_custom_target(visionrt_module_catalog ALL
-        COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${catalog}"
-            "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/visionrt-modules.json"
-        VERBATIM)
-    foreach(target IN LISTS targets)
-        add_dependencies(${target} visionrt_module_catalog)
-    endforeach()
-    install(FILES "${catalog}" DESTINATION ${CMAKE_INSTALL_BINDIR})
 endfunction()

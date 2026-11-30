@@ -48,7 +48,7 @@ from dependency_utils import (
 if str(REPO_ROOT / "cmake") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "cmake"))
 from runtime_dependencies import (
-    PYTHON_RUNTIME_IMPORT, MODULE_CATALOG, load_modules, read_pe_imports,
+    PYTHON_RUNTIME_IMPORT, read_pe_imports,
     shipped_pe_files, python_runtime_imports, runtime_closure,
 )
 
@@ -441,82 +441,38 @@ def write_windows_marker(
     )
 
 
-def verify_build_metadata(
-    meta_path: Path,
-    expected_component: str | None = None,
-    allow_dirty: bool = False,
-) -> dict:
-    """Validate build metadata JSON format, schema, commit validity and dirty status."""
-    if not meta_path.is_file():
-        raise RuntimeError(f"package verification failed: missing build metadata {meta_path}")
-    try:
-        data = load_json_file(meta_path)
-    except Exception as exc:
-        raise RuntimeError(f"package verification failed: corrupted build metadata {meta_path}: {exc}") from exc
-    if not isinstance(data, dict):
-        raise RuntimeError(f"package verification failed: invalid build metadata root in {meta_path}")
-
-    epoch = data.get("built_at_epoch")
-    if not isinstance(epoch, int) or isinstance(epoch, bool) or epoch <= 0:
-        raise RuntimeError(f"package verification failed: invalid built_at_epoch in {meta_path}")
-
-    commit = data.get("commit")
-    dirty = data.get("dirty")
-
-    if expected_component and data.get("component") != expected_component:
+def verify_release_workspace(repo_root: Path, allow_dirty: bool) -> None:
+    """Enforce a clean Git workspace for release packaging unless --allow-dirty is given."""
+    if allow_dirty:
+        return
+    commit, _, dirty = check_git_workspace(repo_root)
+    if not commit or commit == "unknown":
+        raise RuntimeError(f"release packaging rejected: git commit is unknown in {repo_root}")
+    if dirty is not False:
         raise RuntimeError(
-            f"package verification failed: component mismatch in {meta_path} "
-            f"(expected '{expected_component}', got '{data.get('component')}')"
+            f"release packaging rejected: workspace is dirty ({dirty}) in {repo_root}; pass --allow-dirty for local dev"
         )
-
-    if not allow_dirty:
-        if not commit or commit == "unknown":
-            raise RuntimeError(
-                f"package verification failed: {meta_path.name} commit is unknown; release packaging rejected"
-            )
-        if dirty is not False:
-            raise RuntimeError(
-                f"package verification failed: {meta_path.name} is dirty ({dirty}); release packaging rejected"
-            )
-    return data
 
 
 def copy_project_runtime(
     build_dir: Path,
     install_dir: Path,
     include_pdb: bool,
-    allow_dirty: bool = False,
     ownership: InstallOwnership | None = None,
 ) -> None:
-    """Copy project DLLs, plugins, and QML resources."""
+    """Copy project DLLs and optional PDBs computed from the runtime PE closure."""
     bin_dir = build_dir / "bin"
     if not bin_dir.is_dir():
         bin_dir = build_dir
 
-    modules = load_modules(bin_dir)
-    bridge = next(module for module in modules if module.component == "visionrt_python_bridge")
-    for artifact in runtime_closure(bin_dir, [find_executable(build_dir), bin_dir / bridge.library]):
+    bridge_path = bin_dir / "visionrt_python_bridge.dll"
+    if not bridge_path.is_file():
+        raise RuntimeError(f"missing required Python bridge: {bridge_path}")
+
+    for artifact in runtime_closure(bin_dir, [find_executable(build_dir), bridge_path]):
         if artifact.suffix.lower() == ".dll":
             owned_copy(artifact, install_dir / artifact.name, ownership)
-    for module in modules:
-        if not (install_dir / module.library).is_file():
-            raise RuntimeError(f"product module is outside the runtime closure: {module.library}")
-        metadata = bin_dir / module.metadata
-        verify_build_metadata(metadata, expected_component=module.component, allow_dirty=allow_dirty)
-        owned_copy(metadata, install_dir / metadata.name, ownership)
-    owned_copy(bin_dir / MODULE_CATALOG, install_dir / MODULE_CATALOG, ownership)
 
-    # 2. 构建完成阶段生成的组件元数据：关于弹窗只从 exe 同目录读取它们
-    for name, comp in (("build_info.json", "VisionRT"), ("contracts-build-info.json", "VisionRTContracts")):
-        build_info = bin_dir / name
-        if build_info.is_file():
-            verify_build_metadata(build_info, expected_component=comp, allow_dirty=allow_dirty)
-            owned_copy(build_info, install_dir / name, ownership)
-        else:
-            if not allow_dirty:
-                raise RuntimeError(f"package verification failed: missing required build metadata {build_info}")
-
-    # 3. PDB debug symbols if requested
     if include_pdb and bin_dir.is_dir():
         for pdb in bin_dir.glob("*.pdb"):
             owned_copy(pdb, install_dir / pdb.name, ownership)
@@ -641,7 +597,6 @@ def deploy_tools_package(
     package_zip: Path,
     validator: Path | None = None,
     external_index: Path | None = None,
-    allow_dirty: bool = False,
     ownership: InstallOwnership | None = None,
 ) -> None:
     """Deploy external tools package ZIP into install_dir/tools-package (D-05 / D-06)."""
@@ -687,14 +642,6 @@ def deploy_tools_package(
 
         # 3. Validate tools package using host JSON validator (D-06)
         verify_tools_package(tmp_dir, validator)
-
-        # 4. Validate build metadata in release mode (S47-01)
-        tools_build_info = tmp_dir / "build_info.json"
-        if not tools_build_info.is_file():
-            if not allow_dirty:
-                raise RuntimeError(f"package verification failed: tools package missing required build_info.json in {package_zip}")
-        else:
-            verify_build_metadata(tools_build_info, expected_component="VisionTools", allow_dirty=allow_dirty)
 
         # 4. Atomic installation: if validation succeeded, cleanly replace target_pkg
         stage_dir = install_dir / f".tools-package-staging-{os.getpid()}"
@@ -1157,22 +1104,17 @@ def verify_package(
     allow_dirty: bool = False,
 ) -> None:
     """Verify package completeness strictly according to RS-06 and RT-04."""
+    del allow_dirty  # Workspace cleanliness is enforced directly by verify_release_workspace.
     if not install_dir.is_dir():
         raise RuntimeError(f"package verification failed: installation directory does not exist: {install_dir}")
 
     required_files = [
         install_dir / f"{PROJECT_NAME}.exe",
         install_dir / MARKER_FILE,
-        install_dir / MODULE_CATALOG,
         install_dir / "quickui.dll",
         # The bridge is a product component and ships with the host; the interpreter does not.
         install_dir / "visionrt_python_bridge.dll",
     ]
-    if not allow_dirty:
-        required_files.extend([
-            install_dir / "build_info.json",
-            install_dir / "contracts-build-info.json",
-        ])
 
     if require_qt:
         required_files.extend([
@@ -1211,40 +1153,12 @@ def verify_package(
         problems.append("package contains links: " + ", ".join(linked_paths))
     problems.extend(verify_examples(install_dir))
 
-    if (install_dir / MODULE_CATALOG).is_file():
-        for module in load_modules(install_dir):
-            if not (install_dir / module.library).is_file():
-                problems.append(f"missing product module: {module.library}")
-            try:
-                verify_build_metadata(install_dir / module.metadata,
-                                      expected_component=module.component, allow_dirty=allow_dirty)
-            except RuntimeError as error:
-                problems.append(str(error))
-
-    # Verify build metadata
-    for name, comp in (("build_info.json", "VisionRT"), ("contracts-build-info.json", "VisionRTContracts")):
-        meta_file = install_dir / name
-        if meta_file.is_file():
-            try:
-                verify_build_metadata(meta_file, expected_component=comp, allow_dirty=allow_dirty)
-            except RuntimeError as exc:
-                problems.append(str(exc))
-
     if problems:
         raise RuntimeError("package verification failed: " + "; ".join(problems))
 
     # Verify tools package if merged
     tools_pkg_dir = install_dir / "tools-package"
     if tools_pkg_dir.is_dir():
-        tools_build_info = tools_pkg_dir / "build_info.json"
-        if not tools_build_info.is_file():
-            if not allow_dirty:
-                raise RuntimeError(f"package verification failed: required tools build_info.json missing in {tools_pkg_dir}")
-        else:
-            try:
-                verify_build_metadata(tools_build_info, expected_component="VisionTools", allow_dirty=allow_dirty)
-            except RuntimeError as exc:
-                raise RuntimeError(f"package verification failed: {exc}") from exc
         if validator is not None:
             verify_tools_package(tools_pkg_dir, validator)
             print("tools package verification passed successfully")
@@ -1290,7 +1204,6 @@ def main() -> int:
             resolve_project_path(args.tools_package),
             validator=validator_path,
             external_index=ext_index,
-            allow_dirty=args.allow_dirty,
             ownership=ownership,
         )
         # Only the tools subtree changed; everything else the previous package owned keeps its
@@ -1300,6 +1213,8 @@ def main() -> int:
         write_install_manifest(install_dir, new_files)
         print(f"tools package successfully deployed into {install_dir / 'tools-package'}")
         return 0
+
+    verify_release_workspace(REPO_ROOT, args.allow_dirty)
 
     dependency_file = resolve_project_path(args.dependencies)
 
@@ -1317,8 +1232,7 @@ def main() -> int:
 
     packaged_exe = install_dir / source_exe.name
     owned_copy(source_exe, packaged_exe, ownership)
-    copy_project_runtime(build_dir, install_dir, args.include_pdb, allow_dirty=args.allow_dirty,
-                         ownership=ownership)
+    copy_project_runtime(build_dir, install_dir, args.include_pdb, ownership=ownership)
     copy_examples(install_dir, ownership)
 
     if args.tools_package:
@@ -1328,7 +1242,6 @@ def main() -> int:
             resolve_project_path(args.tools_package),
             validator=validator_path,
             external_index=ext_index,
-            allow_dirty=args.allow_dirty,
             ownership=ownership,
         )
 

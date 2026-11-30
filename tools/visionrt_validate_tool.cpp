@@ -56,11 +56,23 @@ int main(int argc, char **argv)
         if (packageMode)
         {
             visionrt::validateToolsPackage(path);
+            const auto package = visionrt::readToolsPackage(path);
+            if (!visionrt::PluginLoader::findPackageLibrary(package).empty())
+            {
+                visionrt::ToolStatus pkgStatus;
+                if (!visionrt::PluginLoader::probePackageInfo(package, &pkgStatus))
+                {
+                    std::cerr << "Package library validation failed: " << pkgStatus.message << '\n';
+                    if (!pkgStatus.detail.empty())
+                        std::cerr << pkgStatus.detail << '\n';
+                    return 2;
+                }
+            }
             if (load)
             {
                 visionrt::ToolRegistry registry;
                 registry.setNativeProvider(std::make_shared<visionrt::PluginLoader>());
-                registry.registerPackage(visionrt::readToolsPackage(path));
+                registry.registerPackage(package);
                 registry.loadNativeImplementations();
                 bool available = true;
                 for (const auto &definition : registry.definitions())

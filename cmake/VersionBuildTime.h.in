@@ -2,3 +2,4 @@
 
 // Generated build metadata consumed only by Version.cpp.
 #define @LIBPREFIX@_BUILD_TIME "@BUILD_TIME@"
+#define @LIBPREFIX@_BUILT_AT_EPOCH @BUILT_AT_EPOCH@LL

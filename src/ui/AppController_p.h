@@ -81,7 +81,7 @@ struct AppController::Impl : PresentationHost
     // A draft whose interpreter is being checked. Exactly one commit is in flight: a second apply is
     // refused until the check answers, so no two probes overlap.
     std::optional<Settings>           pendingSettings;
-    // 读取随包发布的宿主与 Contracts 构建元数据；工具包的元数据在 loadToolsPackage 中读取。
+    // 从 C++ Version 接口读取宿主与 Contracts 元数据；工具包元数据在 loadToolsPackage 中经 visiontools 总库读取。
     void                              loadComponentBuildInfo();
     AppController                    *q;
     std::filesystem::path             applicationDirectory;
@@ -90,7 +90,6 @@ struct AppController::Impl : PresentationHost
     // Set before the members are torn down: a runtime answer that was already posted must not read
     // them, and the timer it was posted through is destroyed with this object.
     bool                              tearingDown = false;
-    // 三个组件的构建元数据分别来自各自的构建产物元数据文件，缺失即为未知，绝不互相顶替。
     std::optional<ComponentBuildInfo> hostBuildInfo;
     std::optional<ComponentBuildInfo> contractsBuildInfo;
     std::optional<ComponentBuildInfo> toolsPackageBuildInfo;

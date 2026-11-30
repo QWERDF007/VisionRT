@@ -48,50 +48,12 @@ function(configure_version target LIBPREFIX incpath VERSION_FULL)
         set(VERSION_BUILD "${tmp}")
     endif()
 
-    # 构建时间（UTC 格式：YYYY-MM-DD HH:mm:ss UTC，符合 Spec AB-03）
+    # 构建时间（UTC 格式与纪元秒时间戳）
     string(TIMESTAMP BUILD_TIME "%Y-%m-%d %H:%M:%S UTC" UTC)
-
-    # 采集宿主实际引用的 Contracts 元数据 (Ticket AR-02 / Spec AB-04)
-    set(CONTRACTS_COMMIT "unknown")
-    set(CONTRACTS_BRANCH "unknown")
-    set(CONTRACTS_VERSION "0.1.0")
-    if(TARGET VisionRTContracts)
-        get_target_property(_cv_prop VisionRTContracts VISIONRT_CONTRACTS_VERSION)
-        if(_cv_prop)
-            set(CONTRACTS_VERSION "${_cv_prop}")
-        endif()
-    elseif(DEFINED VISIONRT_CONTRACTS_VERSION)
-        set(CONTRACTS_VERSION "${VISIONRT_CONTRACTS_VERSION}")
+    string(TIMESTAMP BUILT_AT_EPOCH "%s" UTC)
+    if(NOT BUILT_AT_EPOCH MATCHES "^[0-9]+$")
+        set(BUILT_AT_EPOCH 0)
     endif()
-
-    find_package(Git QUIET)
-    if(GIT_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/3rdparty/VisionRTContracts")
-        execute_process(
-            COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD
-            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/3rdparty/VisionRTContracts"
-            OUTPUT_VARIABLE _c_commit
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-            ERROR_QUIET
-        )
-        if(_c_commit)
-            set(CONTRACTS_COMMIT "${_c_commit}")
-        endif()
-        execute_process(
-            COMMAND "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
-            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/3rdparty/VisionRTContracts"
-            OUTPUT_VARIABLE _c_branch
-            OUTPUT_STRIP_TRAILING_WHITESPACE
-            ERROR_QUIET
-        )
-        if(_c_branch)
-            set(CONTRACTS_BRANCH "${_c_branch}")
-        endif()
-    endif()
-    # Contracts 的构建时刻只能来自它自己的产物，任何复用宿主时间的写法都是伪造；因此这里不再
-    # 往版本头文件里写 Contracts 的构建时间，改由构建完成阶段生成的组件元数据提供。
-    set(${LIBPREFIX}_CONTRACTS_VERSION "${CONTRACTS_VERSION}" CACHE INTERNAL "${TARGET} contracts version")
-    set(${LIBPREFIX}_CONTRACTS_COMMIT "${CONTRACTS_COMMIT}" CACHE INTERNAL "${TARGET} contracts commit")
-    set(${LIBPREFIX}_CONTRACTS_BRANCH "${CONTRACTS_BRANCH}" CACHE INTERNAL "${TARGET} contracts branch")
 
     # 由模板生成版本头文件
     configure_file(${config_version_script_path}/VersionDef.h.in

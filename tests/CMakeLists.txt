@@ -50,21 +50,6 @@ add_test(NAME package_app_contract COMMAND "${CMAKE_COMMAND}" -E env
     "VISIONRT_BUILD_ENTRY=${CMAKE_SOURCE_DIR}/tools/build.cmd"
     "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -S "${CMAKE_SOURCE_DIR}/tests/test_package_app.py")
 visionrt_apply_test_environment(package_app_contract)
-# The release record is assembled from facts another process produced; its audit rules are pure
-# Python and need neither a build nor an installation, so they run as their own quick test.
-add_test(NAME release_evidence_contract COMMAND "${CMAKE_COMMAND}" -E env
-    "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -S "${CMAKE_SOURCE_DIR}/tests/test_release_evidence.py")
-# The six real nested Git+CMake builds are a separate entry: the quick package suite must not
-# recurse into a compiler, and a candidate selects them explicitly with -L integration.
-add_test(NAME build_metadata_integration_contract COMMAND "${CMAKE_COMMAND}" -E env
-    "VISIONTOOLS_VALIDATOR=$<TARGET_FILE:visionrt_validate_tool>"
-    "CMAKE_COMMAND=${CMAKE_COMMAND}"
-    "CMAKE_MAKE_PROGRAM=${CMAKE_MAKE_PROGRAM}"
-    "CMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
-    "VISIONRT_BUILD_ENTRY=${CMAKE_SOURCE_DIR}/tools/build.cmd"
-    "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -S "${CMAKE_SOURCE_DIR}/tests/test_build_metadata_integration.py")
-visionrt_apply_test_environment(build_metadata_integration_contract)
-set_tests_properties(build_metadata_integration_contract PROPERTIES LABELS "package;integration")
 add_test(NAME dependency_manifest_contract COMMAND "${CMAKE_COMMAND}" -E env
     "CMAKE_COMMAND=${CMAKE_COMMAND}" "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -S
     "${CMAKE_SOURCE_DIR}/tests/dependency_manifest_contract.py")
@@ -580,8 +565,6 @@ endif()
 visionrt_group_test(validator_cli_contract LABELS package
     REQUIRES visionrt_validate_tool test_registration_valid test_plugin_legacy)
 visionrt_group_test(package_app_contract LABELS package)
-visionrt_group_test(release_evidence_contract LABELS package)
-visionrt_group_test(build_metadata_integration_contract LABELS package integration)
 visionrt_group_test(dependency_manifest_contract LABELS package)
 if(TEST build_incremental_contract)
     visionrt_group_test(build_incremental_contract LABELS package)

@@ -21,21 +21,6 @@ if(unresolved)
     message(FATAL_ERROR "Unresolved portable runtime dependencies: ${unresolved}")
 endif()
 file(COPY ${dependencies} DESTINATION "${DESTINATION}")
-file(READ "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@/visionrt-modules.json" modules)
-string(JSON module_count LENGTH "${modules}" modules)
-math(EXPR last_module "${module_count} - 1")
-foreach(index RANGE ${last_module})
-    string(JSON library GET "${modules}" modules ${index} library)
-    string(JSON metadata GET "${modules}" modules ${index} metadata)
-    if(NOT EXISTS "${DESTINATION}/${library}")
-        message(FATAL_ERROR "Module is outside the dependency closure: ${library}")
-    endif()
-    file(COPY "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@/${metadata}" DESTINATION "${DESTINATION}")
-endforeach()
-file(COPY "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@/visionrt-modules.json"
-    "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@/build_info.json"
-    "@CMAKE_RUNTIME_OUTPUT_DIRECTORY@/contracts-build-info.json"
-    DESTINATION "${DESTINATION}")
 execute_process(COMMAND "@VISIONRT_WINDEPLOYQT@" "$<IF:$<CONFIG:Debug>,--debug,--release>" --no-translations
     --qmldir "@CMAKE_SOURCE_DIR@/src/ui/qml"
     --qmlimport "@VISIONRT_QUICKUI_QML_ROOT@"

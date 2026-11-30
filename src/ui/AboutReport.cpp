@@ -67,12 +67,6 @@ QString aboutReportText(const AboutReport &report)
     lines << QStringLiteral("构建时间      %1").arg(builtAtText(report.contractsBuild));
     lines << QString();
 
-    lines << QStringLiteral("运行环境");
-    lines << QStringLiteral("Qt            %1").arg(QString::fromLatin1(qVersion()));
-    lines << QStringLiteral("Python        %1")
-                 .arg(report.pythonAvailable ? QStringLiteral("解释器可用") : QStringLiteral("不可用"));
-    lines << QString();
-
     lines << QStringLiteral("Copyright © VisionRT contributors");
 
     return lines.join(QLatin1Char('\n'));

@@ -1348,34 +1348,10 @@ void AppController::Impl::refreshFinished()
     emit q->catalogChanged();
 }
 
-namespace {
-// 组件构建元数据由构建完成阶段生成。缺失、损坏或没有时间戳都视为“未知”，绝不回退到别的组件
-// 时间——三个组件各自记录自己的构建完成时刻。
-std::optional<ComponentBuildInfo> readBuildInfo(const std::filesystem::path &path)
-{
-    QFile infoFile(workbench::pathText(path));
-    if (!infoFile.open(QIODevice::ReadOnly))
-        return std::nullopt;
-    QJsonParseError parseError;
-    const auto      doc = QJsonDocument::fromJson(infoFile.readAll(), &parseError);
-    if (parseError.error || !doc.isObject())
-        return std::nullopt;
-    const auto         obj = doc.object();
-    ComponentBuildInfo info;
-    info.version = obj.value(QStringLiteral("version")).toString().toStdString();
-    info.commit  = obj.value(QStringLiteral("commit")).toString().toStdString();
-    info.built_at_epoch = static_cast<std::int64_t>(obj.value(QStringLiteral("built_at_epoch")).toDouble(0));
-    if (info.version.empty() && info.commit.empty() && info.built_at_epoch == 0)
-        return std::nullopt;
-    return info;
-}
-
-} // namespace
-
 void AppController::Impl::loadComponentBuildInfo()
 {
-    hostBuildInfo      = readBuildInfo(applicationDirectory / "build_info.json");
-    contractsBuildInfo = readBuildInfo(applicationDirectory / "contracts-build-info.json");
+    hostBuildInfo      = GetHostBuildInfo();
+    contractsBuildInfo = GetContractsVersion();
 }
 
 // Reads the installed package and replaces the registered tool set; an absent or failing package yields an empty registered tool set.
@@ -1395,11 +1371,12 @@ void AppController::Impl::loadToolsPackage()
     toolsPackageInstalled = true;
     toolsPackageBuildInfo.reset();
 
-    toolsPackageBuildInfo = readBuildInfo(candidate / "build_info.json");
-
     try
     {
-        registry.registerPackage(readToolsPackage(candidate));
+        const auto pkg = readToolsPackage(candidate);
+        if (const auto pkgMeta = PluginLoader::probePackageInfo(pkg))
+            toolsPackageBuildInfo = pkgMeta->buildInfo;
+        registry.registerPackage(pkg);
         std::vector<std::string> customProblems;
         for (const auto &userTool : customStore.discoverCustomTools(&customProblems))
         {
@@ -1767,7 +1744,6 @@ QString AppController::aboutText() const
     report.tools           = impl_->toolsPackageBuildInfo;
     report.contracts       = GetContractsVersion();
     report.contractsBuild  = impl_->contractsBuildInfo;
-    report.pythonAvailable = static_cast<bool>(impl_->python);
     return aboutReportText(report);
 }
 
