@@ -275,6 +275,17 @@
         "created_by": "aoci-init",
         "order": 119,
         "enabled": true
+      },
+      {
+        "rule_id": "exclude-build-dirs",
+        "action": "exclude",
+        "pattern": "build-*/**",
+        "pattern_kind": "glob",
+        "reason": "Exclude CMake build-* output directories ignored by .gitignore",
+        "source": "user",
+        "created_by": "human",
+        "order": 200,
+        "enabled": true
       }
     ]
   },

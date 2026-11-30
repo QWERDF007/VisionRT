@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-20T13:34:27Z",
-  "updated_at": "2026-11-29T13:58:59Z",
+  "updated_at": "2026-11-30T08:51:26Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -35,9 +35,9 @@
     },
     "CMakeLists.txt": {
       "role": "index",
-      "sha256": "ae6f2d1cacc5e6256599cb0b7a41349541b66bfb1ada209321cc9393579cd8bd",
-      "size": 6004,
-      "normalized_sha256": "ae6f2d1cacc5e6256599cb0b7a41349541b66bfb1ada209321cc9393579cd8bd"
+      "sha256": "a158e5b13f2985e4bd3b3bf918f6cc4fbd431157248c35473630f0991f35854c",
+      "size": 4461,
+      "normalized_sha256": "a158e5b13f2985e4bd3b3bf918f6cc4fbd431157248c35473630f0991f35854c"
     },
     "CMakePresets.json": {
       "role": "index",
@@ -59,15 +59,15 @@
     },
     "WORKLOG.md": {
       "role": "index",
-      "sha256": "97c98ab3fee1eaf5ded47b3b42ea815670f8bf02e128da7b6684910974f45d27",
-      "size": 606938,
-      "normalized_sha256": "97c98ab3fee1eaf5ded47b3b42ea815670f8bf02e128da7b6684910974f45d27"
+      "sha256": "85aeb1e409ac58c24d0eedc460eb115191893634ad81c487a268da989cb7d6f9",
+      "size": 588936,
+      "normalized_sha256": "85aeb1e409ac58c24d0eedc460eb115191893634ad81c487a268da989cb7d6f9"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "10fcd55668eee636b5f07f68507304dbd880c08f34ded6c2072d7f1092aeac01",
-      "size": 95532,
-      "normalized_sha256": "10fcd55668eee636b5f07f68507304dbd880c08f34ded6c2072d7f1092aeac01"
+      "sha256": "6aa39537e7a4d47c6fe4b2aa672e92c127cd4d97acce412de2133852ad21d7b3",
+      "size": 94722,
+      "normalized_sha256": "6aa39537e7a4d47c6fe4b2aa672e92c127cd4d97acce412de2133852ad21d7b3"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -81,784 +81,17 @@
       "size": 1044,
       "normalized_sha256": "045c5abec4734a880ccd4582bb4b5c5e05abd5e36e0008d645b6d9cbad4533ad"
     },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/parameter_mapping_test.dir/parameter_mapping_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "0326e7d0ebd5b1f69dfa92a6f8ff4a9df19dc968033b981ae34003c5dbfd54c9",
-      "size": 2112954
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/parameter_mapping_test.dir/parameter_mapping_test_autogen/mocs_compilation.cpp.obj": {
-      "role": "observe",
-      "sha256": "a1574788b1c1022d62cfa7fa5c30ecd6b92b41ee37f8e4ccd6ebf59182f16ef1",
-      "size": 671
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/parameter_mapping_test_autogen.dir/AutogenInfo.json": {
-      "role": "observe",
-      "sha256": "5d506f9ffde31749dc0fd83c28893f17d1c782ccc214f656343ad491ebe30845",
-      "size": 4251,
-      "normalized_sha256": "5d506f9ffde31749dc0fd83c28893f17d1c782ccc214f656343ad491ebe30845"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/parameter_mapping_test_autogen.dir/AutogenUsed.txt": {
-      "role": "observe",
-      "sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2",
-      "size": 69,
-      "normalized_sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/parameter_mapping_test_autogen.dir/ParseCache.txt": {
-      "role": "observe",
-      "sha256": "f92da69509ee1093dec8991b323913a22c997c9b0d8c8562b4477331462a06eb",
-      "size": 133,
-      "normalized_sha256": "29d6e7e5051524bb9efea9380ee78f574ec307b1346a56a84aae0f9ec6b7cd89"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_array_contract.dir/test_array_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "ce76bd44fc09b177b5ba81038db425cba0f7bf4ccc53964b32ad066da525fc5c",
-      "size": 2489393
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_array_contract.dir/test_array_contract_autogen/mocs_compilation.cpp.obj": {
-      "role": "observe",
-      "sha256": "cb834688c4aaae5138da9c0ce2fa3d3cc2b1216f4622e41e90ab8d196c7c5a97",
-      "size": 667
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_array_contract_autogen.dir/AutogenInfo.json": {
-      "role": "observe",
-      "sha256": "7dc472f54e626a6ae05463362455d7d60fb40e3f3b1179dd42f553191cafe573",
-      "size": 3741,
-      "normalized_sha256": "7dc472f54e626a6ae05463362455d7d60fb40e3f3b1179dd42f553191cafe573"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_array_contract_autogen.dir/AutogenUsed.txt": {
-      "role": "observe",
-      "sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2",
-      "size": 69,
-      "normalized_sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_array_contract_autogen.dir/ParseCache.txt": {
-      "role": "observe",
-      "sha256": "368e792fe516ad58a094f4db2f155bfe7ca7c4bd964601011057c0fcd2d91650",
-      "size": 130,
-      "normalized_sha256": "05c687927e31ed4b6f42b55661ac0a5ac3d5bbda7773e9d0a42089d534f26e83"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_data_ref_contract.dir/test_data_ref_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "05bca256a50ec90061395af6360638f3672205cae424d064c7e83b3401a9fdbe",
-      "size": 609577
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_data_ref_contract.dir/test_data_ref_contract_autogen/mocs_compilation.cpp.obj": {
-      "role": "observe",
-      "sha256": "5e4f7cff61cc439b73931b1eb88a94e10245984c0f5ef3a11cae6fdd0606f5b5",
-      "size": 671
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_data_ref_contract_autogen.dir/AutogenInfo.json": {
-      "role": "observe",
-      "sha256": "398ca7a49d33a4683ddf46a76a19b4908694b15d9aa5c4d938135c689a2a7f88",
-      "size": 3519,
-      "normalized_sha256": "398ca7a49d33a4683ddf46a76a19b4908694b15d9aa5c4d938135c689a2a7f88"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_data_ref_contract_autogen.dir/AutogenUsed.txt": {
-      "role": "observe",
-      "sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2",
-      "size": 69,
-      "normalized_sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_data_ref_contract_autogen.dir/ParseCache.txt": {
-      "role": "observe",
-      "sha256": "c2cba048b3e413389f5eb622b1d5f7578b736634c829ecc61f83149826e9a64a",
-      "size": 133,
-      "normalized_sha256": "8f21e9fa6b4c1d5f64917ce4f05a7587d1c3f670e0f58ec71bbe285cc093865e"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_roi_view_contract.dir/test_roi_view_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "dd94af771357721a0796d6a5a513ad7735e52f847673644c75587de1014979fc",
-      "size": 186039
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_roi_view_contract.dir/test_roi_view_contract_autogen/mocs_compilation.cpp.obj": {
-      "role": "observe",
-      "sha256": "ee6f9e0f9729787894f58e09af159f0254b0b6980e6a9f35de07e1eb91bb3442",
-      "size": 671
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_roi_view_contract_autogen.dir/AutogenInfo.json": {
-      "role": "observe",
-      "sha256": "0dc46792381dd866c165040acbbadb0ce72b5153c5f5d28c3e3d754c7e5e4b8f",
-      "size": 4497,
-      "normalized_sha256": "0dc46792381dd866c165040acbbadb0ce72b5153c5f5d28c3e3d754c7e5e4b8f"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_roi_view_contract_autogen.dir/AutogenUsed.txt": {
-      "role": "observe",
-      "sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2",
-      "size": 69,
-      "normalized_sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_roi_view_contract_autogen.dir/ParseCache.txt": {
-      "role": "observe",
-      "sha256": "b774b53f9eb895215d11db8dca14fbd9eaea24159d4d6455f06b0b991e0f997d",
-      "size": 133,
-      "normalized_sha256": "045121227fdfb9cbf2cc8bb63dac2fb2d9a7c6733b832a4dd3e3d494110712a4"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_sdk_value_contract.dir/test_sdk_value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "665668e444b501c9a2f7acb73bbba0ad0c267bfbf1b5ad8961e6acb23c132939",
-      "size": 1920571
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_sdk_value_contract.dir/test_sdk_value_contract_autogen/mocs_compilation.cpp.obj": {
-      "role": "observe",
-      "sha256": "4995928762556ecc047b7afbaaa9633a090a85e88998bef68c3d44c6b5a9f4fc",
-      "size": 675
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_sdk_value_contract_autogen.dir/AutogenInfo.json": {
-      "role": "observe",
-      "sha256": "fd8f809de94da562cc892957d31544ce98972f3d99de44cbe296502ac5541e5d",
-      "size": 3273,
-      "normalized_sha256": "fd8f809de94da562cc892957d31544ce98972f3d99de44cbe296502ac5541e5d"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_sdk_value_contract_autogen.dir/AutogenUsed.txt": {
-      "role": "observe",
-      "sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2",
-      "size": 69,
-      "normalized_sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/test_sdk_value_contract_autogen.dir/ParseCache.txt": {
-      "role": "observe",
-      "sha256": "0d23c5ba78679e135679fc0c7f97b9d6e4242eeb570cf679c2ac26920cae5b06",
-      "size": 134,
-      "normalized_sha256": "fd6092f6fb402f9ac08871fd76e29805cb08b9279ede3d9d9eb7839a0c71afbf"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/tool_registration_test.dir/tool_registration_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "3a340725a55e40feacc471cf598f72585be2f25495813901c741f17a8aa00a7b",
-      "size": 1106804
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/tool_registration_test.dir/tool_registration_test_autogen/mocs_compilation.cpp.obj": {
-      "role": "observe",
-      "sha256": "aac99b468178eea78ff5cd11a8aaa1168a7409b035e31aa707854a6999a75554",
-      "size": 671
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/tool_registration_test_autogen.dir/AutogenInfo.json": {
-      "role": "observe",
-      "sha256": "544ac1bde8de29bf176ba6ab5bcfd01b6e0a7bdbfe68d67c9d163853cd04286c",
-      "size": 4005,
-      "normalized_sha256": "544ac1bde8de29bf176ba6ab5bcfd01b6e0a7bdbfe68d67c9d163853cd04286c"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/tool_registration_test_autogen.dir/AutogenUsed.txt": {
-      "role": "observe",
-      "sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2",
-      "size": 69,
-      "normalized_sha256": "6aaed9d4139ef464a1cbeb853a610867f110b61713b849af5d08260765bfecd2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CMakeFiles/tool_registration_test_autogen.dir/ParseCache.txt": {
-      "role": "observe",
-      "sha256": "173db71877b39416433a343d5a240d917f1809ebdb4d1ebb3b928648acf18ee0",
-      "size": 133,
-      "normalized_sha256": "b84e85e63b53270357ace17871185685f8c6de3abca0f3d60ac4f02c6c85d1c6"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/CTestTestfile.cmake": {
-      "role": "observe",
-      "sha256": "62c6740466dd1f74d8a0319f1eb44f91d328243e75fac45d6f84264a8c0c8000",
-      "size": 3875,
-      "normalized_sha256": "0980ff3f51256398bdbe529fda0358bb4cd36f94a6438c3fee31725a9fec14c8"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/cmake_install.cmake": {
-      "role": "observe",
-      "sha256": "03728cc9343106e5f2dc16452e464b838f78789c7ed82ebd527d030340d917f7",
-      "size": 1360,
-      "normalized_sha256": "096f5fa1dcfba63cf4d7a55a326cb4e12e5eec5fbbbd74021b53d2c5faa39189"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/parameter_mapping_test_autogen/deps": {
-      "role": "observe",
-      "sha256": "031474236ef29dae3f92fa48dd6b0f5345115535225fb3e206c022d7cbc3f114",
-      "size": 802,
-      "normalized_sha256": "031474236ef29dae3f92fa48dd6b0f5345115535225fb3e206c022d7cbc3f114"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/parameter_mapping_test_autogen/mocs_compilation.cpp": {
-      "role": "observe",
-      "sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412",
-      "size": 173,
-      "normalized_sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/parameter_mapping_test_autogen/timestamp": {
-      "role": "observe",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_array_contract_autogen/deps": {
-      "role": "observe",
-      "sha256": "eb5a46fcb26ad08f2ac3dc134ee7e170941e632f0fed52f1bc076413b83aa96f",
-      "size": 796,
-      "normalized_sha256": "eb5a46fcb26ad08f2ac3dc134ee7e170941e632f0fed52f1bc076413b83aa96f"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_array_contract_autogen/mocs_compilation.cpp": {
-      "role": "observe",
-      "sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412",
-      "size": 173,
-      "normalized_sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_array_contract_autogen/timestamp": {
-      "role": "observe",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_data_ref_contract_autogen/deps": {
-      "role": "observe",
-      "sha256": "0a1e5d3994326e95c18d684284cca421e68393d54975d6c1ccc3380a8391b3bf",
-      "size": 802,
-      "normalized_sha256": "0a1e5d3994326e95c18d684284cca421e68393d54975d6c1ccc3380a8391b3bf"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_data_ref_contract_autogen/mocs_compilation.cpp": {
-      "role": "observe",
-      "sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412",
-      "size": 173,
-      "normalized_sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_data_ref_contract_autogen/timestamp": {
-      "role": "observe",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_roi_view_contract_autogen/deps": {
-      "role": "observe",
-      "sha256": "7fc7af033167b696edeb43a1202367ce7b30a4167841b9101b37c93e631c8af8",
-      "size": 802,
-      "normalized_sha256": "7fc7af033167b696edeb43a1202367ce7b30a4167841b9101b37c93e631c8af8"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_roi_view_contract_autogen/mocs_compilation.cpp": {
-      "role": "observe",
-      "sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412",
-      "size": 173,
-      "normalized_sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_roi_view_contract_autogen/timestamp": {
-      "role": "observe",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_sdk_value_contract_autogen/deps": {
-      "role": "observe",
-      "sha256": "9d7193e4a01678830b1ea893ab1ab052990933209ab7cfa84a13e9d6abec7e8d",
-      "size": 804,
-      "normalized_sha256": "9d7193e4a01678830b1ea893ab1ab052990933209ab7cfa84a13e9d6abec7e8d"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_sdk_value_contract_autogen/mocs_compilation.cpp": {
-      "role": "observe",
-      "sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412",
-      "size": 173,
-      "normalized_sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/test_sdk_value_contract_autogen/timestamp": {
-      "role": "observe",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/tool_registration_test_autogen/deps": {
-      "role": "observe",
-      "sha256": "71912a4f7b84ee7842c43d2f376c7a43465b0af852678f088998460039d977f2",
-      "size": 802,
-      "normalized_sha256": "71912a4f7b84ee7842c43d2f376c7a43465b0af852678f088998460039d977f2"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/tool_registration_test_autogen/mocs_compilation.cpp": {
-      "role": "observe",
-      "sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412",
-      "size": 173,
-      "normalized_sha256": "3a980c470f20620fec75ec0a390d792f1dcc9ba7d99f4ec5fc30ff04b3b16412"
-    },
-    "build-verify/3rdparty/VisionRTContracts/tests/tool_registration_test_autogen/timestamp": {
-      "role": "observe",
-      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-      "normalized_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    },
-    "build-verify/CMakeFiles/assist_viewport_contract.dir/tests/assist_viewport_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "9cf7b622b95a9b33828aa0df0ad18b28df4b1db5ebb1cbef857994e3b06e2da9",
-      "size": 148771
-    },
-    "build-verify/CMakeFiles/cpu_tools_contract.dir/tests/cpu_tools_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "363e7a41e92f7b34891f30c3387770e6982e3829003c86aa02a5ced352395129",
-      "size": 3497904
-    },
-    "build-verify/CMakeFiles/custom_tool_store_contract.dir/tests/custom_tool_store_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "cb9b1c69dde664223bf49e2637b97ed003fea4025823a8efb19b2d71ff87e189",
-      "size": 1458082
-    },
-    "build-verify/CMakeFiles/definition_json_contract.dir/tests/definition_json_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "2822946f92e935ddd8c74a032e3dbb57fbd15aebdcbeee8c8b589031feb2fe4f",
-      "size": 1018789
-    },
-    "build-verify/CMakeFiles/display_conversion_benchmark.dir/tests/display_conversion_benchmark.cpp.obj": {
-      "role": "observe",
-      "sha256": "b3a06a2c0089f15fc0fe3c8190d250551e36e5d8fecd30958e912586f7537c02",
-      "size": 275351
-    },
-    "build-verify/CMakeFiles/display_reader_drain_test.dir/tests/display_reader_drain_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "e858db6a48cdff10d52418dddb135b4696bfd047899be995d572ea7bedf9a1ba",
-      "size": 182483
-    },
-    "build-verify/CMakeFiles/display_storage_contract.dir/tests/display_storage_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "9fefb69332d1569532706436e683212477c73563547b66cecaa4f74a0c8b7689",
-      "size": 1280266
-    },
-    "build-verify/CMakeFiles/edge_hierarchy_contract.dir/tests/edge_hierarchy_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "075bd32ac79472935cec8287e5fb78374621ead275538cebcedb7ec28f9da927",
-      "size": 2420277
-    },
-    "build-verify/CMakeFiles/example_metadata_contract.dir/tests/example_metadata_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "655b20be2222a0643707d31e5a62dd083faf493ed4bc2b44efce444e96e04f75",
-      "size": 1147498
-    },
-    "build-verify/CMakeFiles/example_pipelines_contract.dir/tests/example_pipelines.cpp.obj": {
-      "role": "observe",
-      "sha256": "c56d56495545df439ee6ef9e1e42ac78ee5d17a464ad1d51ffa92cac0c4756c4",
-      "size": 5716879
-    },
-    "build-verify/CMakeFiles/example_project_contract.dir/tests/example_project_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "0ba97f7e60306a7d9a58213ca3778d04309a25ad3da06e6763094f8e62d1b43c",
-      "size": 1927256
-    },
-    "build-verify/CMakeFiles/gpu_tools_contract.dir/tests/gpu_tools_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "bfc158c1b3937a768812a09dab85d6e6aebee367afcb0d97d343da3af67eb346",
-      "size": 1968750
-    },
-    "build-verify/CMakeFiles/installed_pipeline_contract.dir/tests/installed_pipeline_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "1fbcc5a568bf89f182335cc03aadaa804a0a88498f4b52d458a7ede6bf2cd4cf",
-      "size": 6712954
-    },
-    "build-verify/CMakeFiles/installed_python_author_contract.dir/tests/installed_python_author_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "f1694ec058bca99bcd14f7619482a37648fe33a0ec241294eb4bbaf679729a7e",
-      "size": 2035488
-    },
-    "build-verify/CMakeFiles/libavoid_contract.dir/tests/libavoid_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "15c657aed03e682eb2c6d3592bf2d02d14bfa5de04709769af8959699c4c98ff",
-      "size": 52168
-    },
-    "build-verify/CMakeFiles/log_aggregation_contract.dir/tests/log_aggregation_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "cc2d7565d9cc437fe43bc3f2fb840aad34b73fc9019dc973a895ca5e684077ac",
-      "size": 760979
-    },
-    "build-verify/CMakeFiles/log_level_contract.dir/tests/log_level_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "98576d9ccefd26448ec712306830c12a06905118deb028532f784fa255d32535",
-      "size": 98966
-    },
-    "build-verify/CMakeFiles/log_lifecycle_contract.dir/tests/log_lifecycle_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "b81224fd906d8a45e4759fbff25a6a1e2f11b6c37fa240d210ed0ba25f06089e",
-      "size": 586219
-    },
-    "build-verify/CMakeFiles/log_text_contract.dir/tests/log_text_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "bfb0c86fc20714438f72bf6d2e0ed93353bd24e045780a8459d8a4bb9eef4f46",
-      "size": 300770
-    },
-    "build-verify/CMakeFiles/logic_node_execution_test.dir/tests/logic_node_execution_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "26cb09ba14a1c3aae87c1a53aac87bf6dac7423bab4cbf4fb9443066ef78eaa0",
-      "size": 3715448
-    },
-    "build-verify/CMakeFiles/module_registration_contract.dir/tests/module_registration_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "854796644351853be950ead9066ca414a84d74a8380cea99b13666a1a17629f2",
-      "size": 1544632
-    },
-    "build-verify/CMakeFiles/native_value_lifetime_contract.dir/tests/native_value_lifetime_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "810aa04b55de8e89f877f21d69e91f510761010df349b1bd0b33071eb6346444",
-      "size": 1091950
-    },
-    "build-verify/CMakeFiles/node_activity_mailbox_test.dir/tests/node_activity_mailbox_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "08fe45601aa9cee54c4836e292b7120e1beed1958f04ea9808f987ac256ff0be",
-      "size": 187842
-    },
-    "build-verify/CMakeFiles/node_list_model_test.dir/tests/node_list_model_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "b4e93a8a7c35dee0aad604da4ca0393c6a842d32a46548cb357313e0fcd61c43",
-      "size": 475521
-    },
-    "build-verify/CMakeFiles/output_text_readback_test.dir/tests/output_text_readback_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "011ccc343e6b3c096067e5f4c52e24d32e8734353926eed710b0d0dc29a821c8",
-      "size": 1327283
-    },
-    "build-verify/CMakeFiles/output_value_contract.dir/tests/output_value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "0e217d59cab205bd80cc34ae45b94d112524e65fdfbc5b53396ce676bba36afa",
-      "size": 5955764
-    },
-    "build-verify/CMakeFiles/package_replacement_test.dir/tests/package_replacement_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "cf9cc571d8e53d389ef1e307fb693929401c686c9eae407a858d7597ce9f14bd",
-      "size": 2882721
-    },
-    "build-verify/CMakeFiles/performance_contract.dir/tests/performance_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "e5da398cab399ade9445b3454c10a9937e380773bd630ef72ad226ec7c60090d",
-      "size": 7245461
-    },
-    "build-verify/CMakeFiles/plugin_contract.dir/tests/plugin_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "fae3eedf4598fdf3b6bf984ea801488bdf712253bd99f2d5b68f42c29729b367",
-      "size": 3789893
-    },
-    "build-verify/CMakeFiles/port_value_validation_test.dir/tests/port_value_validation_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "8657e5074727100d5f5e6121ab2a0aff25e2ae76913f0df6a8f533946bdfc695",
-      "size": 1740626
-    },
-    "build-verify/CMakeFiles/presentation_visibility_contract.dir/tests/presentation_visibility_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "86c25520d89fad4d454ca8fb56091acc0dc7067d8fde68073ce6ebbb3a405b26",
-      "size": 1914405
-    },
-    "build-verify/CMakeFiles/project_editor_contract.dir/tests/project_editor_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "a8c9e72e6dc4cff9f078ccfbbd80579e1582aba6d600de1a5e662805b090f43d",
-      "size": 2598999
-    },
-    "build-verify/CMakeFiles/project_storage_contract.dir/tests/project_storage_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "882651219a6e0bc75e14fc3483e992b7fe88a10c4e45d6f1c0aa3cdc0f2b2f7d",
-      "size": 3302477
-    },
-    "build-verify/CMakeFiles/project_value_contract.dir/tests/project_value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "cae2c2e88549ba593ecd66f631020f30f954ebee52bce745c9d876b1bc0ca0af",
-      "size": 6164668
-    },
-    "build-verify/CMakeFiles/python_adapter_contract.dir/tests/python_adapter_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "dbb81657eb9dd4163bf3d38a2400f79d377a7eaa268e43595eece90af9daf505",
-      "size": 5026184
-    },
-    "build-verify/CMakeFiles/python_array_lifetime_contract.dir/tests/python_array_lifetime_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "306094e4a80f7e80767a897c77736f71c758e7497770e08b0545d2ed40bae56c",
-      "size": 4015982
-    },
-    "build-verify/CMakeFiles/python_environment_contract.dir/tests/python_environment_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "ada3a83203b853d40208fa1ee3fbf8054c3f931a8cfc9b2a4e774af099efee70",
-      "size": 801663
-    },
-    "build-verify/CMakeFiles/python_loading_contract.dir/tests/python_loading_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "f0e7c4f8eca6f6102b9084515e176888d2e331d28ea81c2399d76715d55379da",
-      "size": 5025122
-    },
-    "build-verify/CMakeFiles/python_probe_contract.dir/tests/python_probe_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "08ab6f83a8a9bc4de7c26a04f608961f7fd5958a954a1ebe6767c592de3ec3b3",
-      "size": 145866
-    },
-    "build-verify/CMakeFiles/python_shutdown_contract.dir/tests/python_shutdown_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "2ee1db7493c2ae879085e87042be9b6b88e2de2096eebab956737d016b073371",
-      "size": 4388200
-    },
-    "build-verify/CMakeFiles/python_tools_execution_test.dir/tests/python_tools_execution_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "5ba6961bba54dca83a71856137c79a1296fd79509f382d00253263cb453a6834",
-      "size": 2869465
-    },
-    "build-verify/CMakeFiles/python_value_contract.dir/tests/python_value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "3d362f03ad4cb91effa8a853c401c22caf8cfda9fd872f34a65527e56094537d",
-      "size": 5144452
-    },
-    "build-verify/CMakeFiles/recent_projects_contract.dir/tests/recent_projects_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "f130f718a6f7bc7b40f927f2cc1b725a669eef72738782ceaf7fb7d9b01302e9",
-      "size": 258545
-    },
-    "build-verify/CMakeFiles/result_readback_barrier_test.dir/tests/result_readback_barrier_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "240b80ff1168c1cebab35a78501f3839059c298c930679cf746f89e80a65ea50",
-      "size": 2279264
-    },
-    "build-verify/CMakeFiles/roi_view_benchmark.dir/tests/roi_view_benchmark.cpp.obj": {
-      "role": "observe",
-      "sha256": "597d2c91770913de659373ba8622d1c4a293c5a733392819a758134f85d6d4d7",
-      "size": 285362
-    },
-    "build-verify/CMakeFiles/runtime_contract.dir/tests/runtime_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "5d2c5517b7d78a0ed984c85caf48824353dad7e35982f392defa52bd0db5cb1a",
-      "size": 11043259
-    },
-    "build-verify/CMakeFiles/runtime_diagnostics_contract.dir/tests/runtime_diagnostics_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "312d76c4d04d13c79c31737e1c038f5aaade02fb68e788762fef7a60b8a60b5e",
-      "size": 2286013
-    },
-    "build-verify/CMakeFiles/runtime_hotpath_contract.dir/tests/runtime_hotpath_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "a025e3af2dfb821b029c3932140dc84c5fee7fbf18db39b21e13ade9338cd90e",
-      "size": 1278872
-    },
-    "build-verify/CMakeFiles/runtime_node_activity_contract.dir/tests/runtime_node_activity_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "75d9d76b48c87c4b059656e36f6058dec6f456662002bb895f2fe68fe3f62cba",
-      "size": 3710381
-    },
-    "build-verify/CMakeFiles/runtime_python_lazy_contract.dir/tests/runtime_python_lazy_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "7ac57bf46b3d4944574e3d9b4569379099e655568986a1a4733cf2c323300775",
-      "size": 2207726
-    },
-    "build-verify/CMakeFiles/runtime_value_contract.dir/tests/runtime_value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "af520db840ce99e5bc36c2bf6089fbe0b5e05d9352b569a917359caa3210f85f",
-      "size": 4410053
-    },
-    "build-verify/CMakeFiles/test_plugin_module.dir/tests/test_plugin_module.cpp.obj": {
-      "role": "observe",
-      "sha256": "2068f0ceff1e8aff3dcb109ff4eaf815d533a84a78cdcd56752520b181c68144",
-      "size": 933079
-    },
-    "build-verify/CMakeFiles/tool_definition_validation_test.dir/tests/tool_definition_validation_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "65ee40093ddda2013073da8ce0c0c20011e52b60ffe5fe07bca348ce40843f85",
-      "size": 1401349
-    },
-    "build-verify/CMakeFiles/tool_discovery_contract.dir/tests/tool_discovery_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "b1739c38451ef9375c1301ccf670380f7e96dfa3d43e628fb21fe9bc473104bd",
-      "size": 1106660
-    },
-    "build-verify/CMakeFiles/tool_editor_controller_test.dir/tests/tool_editor_controller_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "c542843e6e38da01a629d1abaef004f263000e5224dcbff8c802146729eae0d7",
-      "size": 846412
-    },
-    "build-verify/CMakeFiles/tool_editor_dialog_test.dir/tests/tool_editor_dialog_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "eed2332cda6e97a9edcfcf5cd098ae2ccab6f254b554d964e9ad4c2b71656278",
-      "size": 713189
-    },
-    "build-verify/CMakeFiles/tool_port_list_model_test.dir/tests/tool_port_list_model_test.cpp.obj": {
-      "role": "observe",
-      "sha256": "78fcc30e866d653481d5cee7ad28bdce13c6e97c59578d646f16caa0e252707a",
-      "size": 849525
-    },
-    "build-verify/CMakeFiles/tool_registry_contract.dir/tests/tool_registry_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "48dc2130f31570e32a40722732634c658c7e60eeefd3badf3fc59e36bf952638",
-      "size": 2425239
-    },
-    "build-verify/CMakeFiles/tools_package_contract.dir/tests/tools_package_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "248151943615b53b10a9b719d76278a77a9875d92316be988e216b07a68eff5c",
-      "size": 687523
-    },
-    "build-verify/CMakeFiles/ui_completion_contract.dir/tests/ui_completion_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "7567c7efff4e9b3f41c6dc04f1324541fe4366a820533da47f2314ff9b9dac13",
-      "size": 1438994
-    },
-    "build-verify/CMakeFiles/ui_notifications_contract.dir/tests/ui_notifications_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "27d43feecd7442d2f555e616349012acd52d4613f4f5832d5458c883800614ea",
-      "size": 1367290
-    },
-    "build-verify/CMakeFiles/ui_preferences_contract.dir/tests/ui_preferences_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "5f809ca4f7f70fdad5bf5dcbd01bb4746ff463e695e9e17dd9338f14b3bcdcaf",
-      "size": 103142
-    },
-    "build-verify/CMakeFiles/ui_receiver_identity_contract.dir/tests/ui_receiver_identity_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "c83dea47cab701a4477c16089765fb38eeb201119c6d38c11566d12bdc629b5f",
-      "size": 2363132
-    },
-    "build-verify/CMakeFiles/ui_result_isolation_contract.dir/tests/ui_result_isolation_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "2dd8b1b0d1c80234ee6b44d0118fbcb9fcecc97ea7783805211b42af48199c5e",
-      "size": 2532573
-    },
-    "build-verify/CMakeFiles/ui_storage_contract.dir/tests/ui_storage_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "c2f47c4b37ad0df073df40f38e54a520399322fc4966e751d8ff79f9de84b93d",
-      "size": 652728
-    },
-    "build-verify/CMakeFiles/ui_unc_paths_contract.dir/tests/ui_unc_paths_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "597948d2cee0b6aea1d01a3e74175ec56ff3a0aaadd92cdb11557265ecb1a112",
-      "size": 712016
-    },
-    "build-verify/CMakeFiles/ui_value_contract.dir/tests/ui_value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "7740eea84ad33374510a0052e86d3cab174e6e85b5107da38db7d6d146ba0658",
-      "size": 629544
-    },
-    "build-verify/CMakeFiles/value_bridge_benchmark.dir/tests/value_bridge_benchmark.cpp.obj": {
-      "role": "observe",
-      "sha256": "dfc0ab9da6bdc21edcf3db7e37dbe19c27a532780763340571c1177effa78b1d",
-      "size": 8237441
-    },
-    "build-verify/CMakeFiles/value_contract.dir/tests/value_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "9125490549d958da78a8db3c06744566ecc0da0c740376c21e5b358ee1094466",
-      "size": 1414446
-    },
-    "build-verify/CMakeFiles/value_json_contract.dir/tests/value_json_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "cc0c34cfb0341464f47629a8a820fb1515f5e47969d6d3f0e4a4f074b8b040a5",
-      "size": 1382286
-    },
-    "build-verify/CMakeFiles/version_contract.dir/tests/version_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "126b08a0b167bd8a7907e623a12e28648faf15043e94ee24d61d6b7877c26467",
-      "size": 47358
-    },
-    "build-verify/CMakeFiles/viewport_contract.dir/tests/viewport_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "19cfdf1925d5bc068ea1bacd58787daf06a738a93e6fc04504649f935c11b90b",
-      "size": 997386
-    },
-    "build-verify/CMakeFiles/viewport_lifetime_contract.dir/tests/viewport_lifetime_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "f11ebcf0f9255f9ac609d6a3767150642f39313a39c30683506096e731824800",
-      "size": 68171
-    },
-    "build-verify/CMakeFiles/visionrt_python_testing.dir/tests/TestPythonEnvironment.cpp.obj": {
-      "role": "observe",
-      "sha256": "85070e3b38f7e791a1b2f2cb095a82fa18e2e9940412cfaca043dfed1de24ea0",
-      "size": 92285
-    },
-    "build-verify/CMakeFiles/wire_router_contract.dir/tests/wire_router_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "0c205e170e572d0541f6fc951327b0ef96ce0327ee39a76e64070d4e0aa0c59a",
-      "size": 272721
-    },
-    "build-verify/CMakeFiles/wire_routing_benchmark.dir/tests/wire_routing_benchmark.cpp.obj": {
-      "role": "observe",
-      "sha256": "53706c410375f05ded83c7bbca1509b27282a0435c2acb93abdc1e251f015e34",
-      "size": 2171485
-    },
-    "build-verify/CMakeFiles/workbench_assist_contract.dir/tests/workbench_assist_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "f9f40063d95680219f20a2041f2951bac0d51875b1c480a32f9768b8bc99ff14",
-      "size": 736421
-    },
-    "build-verify/CMakeFiles/workbench_assist_release_contract.dir/tests/workbench_assist_release_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "ff1a7b680a98f6380b0a712e12f19b921491d220ac2eb2c84426d8136b465569",
-      "size": 2226783
-    },
-    "build-verify/CMakeFiles/workbench_clipboard_contract.dir/tests/workbench_clipboard_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "9c7cc492279ba26560156e4e10d67f1b59ee99f686fd628d57cbca2fe6d97711",
-      "size": 734678
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/flow_canvas_scenarios.cpp.obj": {
-      "role": "observe",
-      "sha256": "131d425cbd6443001da7b04aadae74054414a10be33c48f3dedbb2853d138d5c",
-      "size": 1747862
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_cancellation.cpp.obj": {
-      "role": "observe",
-      "sha256": "694d2885ad6bbdcd615e9e1f69553d364f2374fcdbf79ba5392d0f144062956b",
-      "size": 2672301
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "08e79ea1f0953f8aef185183eacb3701d84f2250d55d97aaf0fdd20a2d4ec8f8",
-      "size": 3651582
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_parameter_states.cpp.obj": {
-      "role": "observe",
-      "sha256": "c44d1e3cc4216e1ac221ca56853b05ba7857dea6e30aee51e2c2bfc6c0df1ab9",
-      "size": 317404
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_parameters.cpp.obj": {
-      "role": "observe",
-      "sha256": "3d0028811b29d5e1c72b8a38cf8189569aa6ccb4a65c6b411d12dafb14661907",
-      "size": 711341
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_paths.cpp.obj": {
-      "role": "observe",
-      "sha256": "70ee75439e02d0d2fba27062b5657b9c8b28d1e963400b7d4bc9145cd7828ee2",
-      "size": 1080582
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_popups.cpp.obj": {
-      "role": "observe",
-      "sha256": "75e992fd8522c400abb96bd4f09dde2339f9d641f0ab35931623e8124af83a93",
-      "size": 1380443
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_roi.cpp.obj": {
-      "role": "observe",
-      "sha256": "048195e322077b2b41986979ef066fe2bca9720e1cc16482efdfe8c244e4b1d4",
-      "size": 1392740
-    },
-    "build-verify/CMakeFiles/workbench_contract.dir/tests/workbench_startup.cpp.obj": {
-      "role": "observe",
-      "sha256": "a66741c0b6fe14e45961724424e927a775da2280cc5b19cc337d3a23e7fe954d",
-      "size": 1129512
-    },
-    "build-verify/CMakeFiles/workbench_expression_contract.dir/tests/workbench_expression_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "c0f547b31d12a2e9309f074f5e7a3a3ee043428fa5a68e7d7ccb55b27f2a117a",
-      "size": 807460
-    },
-    "build-verify/CMakeFiles/workbench_flows_contract.dir/tests/workbench_flows_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "832152e2182bf856355bfc641c974c92f260b9b86236aced0f26efb6336126fe",
-      "size": 755072
-    },
-    "build-verify/CMakeFiles/workbench_interaction_contract.dir/tests/workbench_interaction_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "ec39eb11420409adce4681c933471fa558aba981ce5604ed2af624992eea82e8",
-      "size": 1463895
-    },
-    "build-verify/CMakeFiles/workbench_layout_contract.dir/tests/workbench_layout_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "09bbfaf1b8dc5aaa5edd9f82984c50105fdd9c6043cc9c6ed8277b09336230c7",
-      "size": 628648
-    },
-    "build-verify/CMakeFiles/workbench_lifecycle_contract.dir/tests/workbench_lifecycle_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "a3b2b43b4cb345366426f70cb086778dd3636d3c351f0f66afdbb219cf0d2427",
-      "size": 1623630
-    },
-    "build-verify/CMakeFiles/workbench_publication_contract.dir/tests/workbench_publication_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "a55699beae062fbbe3d931be923a7e9faaac8e5b7073b24ce8bdef18315c87b5",
-      "size": 1346350
-    },
-    "build-verify/CMakeFiles/workbench_status_contract.dir/tests/workbench_status_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "47d4a6bd4fc57e30dc8c0cbebe4ed846c51892d614bc13f267737113aeabcfdf",
-      "size": 1706953
-    },
-    "build-verify/CMakeFiles/workbench_tooltree_contract.dir/tests/workbench_tooltree_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "36d24ab0c235e4375f1c10766fd14be17310082f336634ecfe6104e67066951d",
-      "size": 664938
-    },
-    "build-verify/CMakeFiles/workbench_unavailable_tool_contract.dir/tests/workbench_unavailable_tool_contract.cpp.obj": {
-      "role": "observe",
-      "sha256": "612b166dacacb3cd99e99fcb6e6407bca7e454e268a6273df8ac66f3601b8190",
-      "size": 666472
-    },
     "cmake/AddModule.cmake": {
       "role": "index",
-      "sha256": "669320c56101b691af81b8f54ccfdca50cf1898ee9d7532b70e33f5c16963777",
-      "size": 4195,
-      "normalized_sha256": "669320c56101b691af81b8f54ccfdca50cf1898ee9d7532b70e33f5c16963777"
+      "sha256": "55386850b6de215b41cf43d0e4a11a78828e618240b1727d95c140a838485cbe",
+      "size": 2345,
+      "normalized_sha256": "55386850b6de215b41cf43d0e4a11a78828e618240b1727d95c140a838485cbe"
     },
     "cmake/AddTest.cmake": {
       "role": "index",
-      "sha256": "7a2b0079aef8583ea13998abf12bed9e581a90928cc7b9ad9b566c63114c6554",
-      "size": 7741,
-      "normalized_sha256": "7a2b0079aef8583ea13998abf12bed9e581a90928cc7b9ad9b566c63114c6554"
+      "sha256": "697579624e115432624fc4cfa577439f50727d33900bce0e0003a159416c9eb3",
+      "size": 7729,
+      "normalized_sha256": "697579624e115432624fc4cfa577439f50727d33900bce0e0003a159416c9eb3"
     },
     "cmake/Config3rdparty.cmake": {
       "role": "index",
@@ -922,15 +155,15 @@
     },
     "cmake/ConfigVersion.cmake": {
       "role": "index",
-      "sha256": "fb77281e81a6beb5c512b80ad6ce72f1cf611d0e94d707bfad5b3500a6c4e177",
-      "size": 7692,
-      "normalized_sha256": "fb77281e81a6beb5c512b80ad6ce72f1cf611d0e94d707bfad5b3500a6c4e177"
+      "sha256": "7b1a11578a576c2f7a10090372cfbf377c94e4364d7a1a2ddf2ec6ba34f296f6",
+      "size": 5863,
+      "normalized_sha256": "7b1a11578a576c2f7a10090372cfbf377c94e4364d7a1a2ddf2ec6ba34f296f6"
     },
     "cmake/Deploy.cmake.in": {
       "role": "index",
-      "sha256": "619df7020205f0991e7e393c5c2a64b474b8f050199d8170d4d83f28429c065f",
-      "size": 3380,
-      "normalized_sha256": "619df7020205f0991e7e393c5c2a64b474b8f050199d8170d4d83f28429c065f"
+      "sha256": "2f3bc3de25c75841141a21dbe8caa048139a52e36953cb9a377b8e1e5b7a0391",
+      "size": 2565,
+      "normalized_sha256": "2f3bc3de25c75841141a21dbe8caa048139a52e36953cb9a377b8e1e5b7a0391"
     },
     "cmake/GetGitRevisionDescription.cmake": {
       "role": "index",
@@ -964,9 +197,9 @@
     },
     "cmake/VersionBuildTime.h.in": {
       "role": "index",
-      "sha256": "8a57d0094ee7bd9a640b15fbc25b3a5bc8011fda7c51976d2a99a876e7dcd8cf",
-      "size": 118,
-      "normalized_sha256": "8a57d0094ee7bd9a640b15fbc25b3a5bc8011fda7c51976d2a99a876e7dcd8cf"
+      "sha256": "1b4a27d3e7643386b65cead26c575edd726dca34d3fa0e50bd0c3bc4a96fce58",
+      "size": 172,
+      "normalized_sha256": "1b4a27d3e7643386b65cead26c575edd726dca34d3fa0e50bd0c3bc4a96fce58"
     },
     "cmake/VersionDef.h.in": {
       "role": "index",
@@ -976,15 +209,9 @@
     },
     "cmake/VersionUtils.h.in": {
       "role": "index",
-      "sha256": "71a74299ec6afbf35c2598a625947b21eb63583294d35fbed2dd54eb252b42e7",
-      "size": 421,
-      "normalized_sha256": "71a74299ec6afbf35c2598a625947b21eb63583294d35fbed2dd54eb252b42e7"
-    },
-    "cmake/WriteBuildInfo.cmake": {
-      "role": "index",
-      "sha256": "f282af636f6afbfaad7491453e431dc878c33ff542cd84aa59ba80cce011f572",
-      "size": 3926,
-      "normalized_sha256": "f282af636f6afbfaad7491453e431dc878c33ff542cd84aa59ba80cce011f572"
+      "sha256": "505550a2435bbfe3e5a096e414ef06f58a8d410cf76722ffdbff0fe7231cc109",
+      "size": 245,
+      "normalized_sha256": "505550a2435bbfe3e5a096e414ef06f58a8d410cf76722ffdbff0fe7231cc109"
     },
     "cmake/check_git_workspace.py": {
       "role": "index",
@@ -994,521 +221,9 @@
     },
     "docs/README.md": {
       "role": "index",
-      "sha256": "cf0d5f13cd601d62b599e4fbf50302f5b5ac09c189cd0650adad1d6671d3b149",
-      "size": 9254,
-      "normalized_sha256": "cf0d5f13cd601d62b599e4fbf50302f5b5ac09c189cd0650adad1d6671d3b149"
-    },
-    "docs/VisionRT_EasyTouch与训练实施方案.md": {
-      "role": "index",
-      "sha256": "5f121c6275e203c82f7b57de338c4bb957f1b33b7798a8ad5c0387467f247d12",
-      "size": 2133,
-      "normalized_sha256": "5f121c6275e203c82f7b57de338c4bb957f1b33b7798a8ad5c0387467f247d12"
-    },
-    "docs/easytouch-training/README.md": {
-      "role": "index",
-      "sha256": "b1babcdb921ae35c1cc32730c9f4590766aa669b936a2f0f9ead0648c4a92d68",
-      "size": 959,
-      "normalized_sha256": "b1babcdb921ae35c1cc32730c9f4590766aa669b936a2f0f9ead0648c4a92d68"
-    },
-    "docs/easytouch-training/evidence.md": {
-      "role": "index",
-      "sha256": "ee27e1eb213a6e5859ba48277ce532eed336908e24354b2b789a738842e7e908",
-      "size": 1758,
-      "normalized_sha256": "ee27e1eb213a6e5859ba48277ce532eed336908e24354b2b789a738842e7e908"
-    },
-    "docs/easytouch-training/history.md": {
-      "role": "index",
-      "sha256": "68d9c4a409862417e87d6e8e7d4566ff32471f5a40fd106d15dfec336c040874",
-      "size": 6572,
-      "normalized_sha256": "68d9c4a409862417e87d6e8e7d4566ff32471f5a40fd106d15dfec336c040874"
-    },
-    "docs/easytouch-training/issues/01-readable-declarations.md": {
-      "role": "index",
-      "sha256": "e345a3206dbf9cd0db0a2bacddf47cf96424cc62d6be2fed695883e5afc57fe0",
-      "size": 438,
-      "normalized_sha256": "e345a3206dbf9cd0db0a2bacddf47cf96424cc62d6be2fed695883e5afc57fe0"
-    },
-    "docs/easytouch-training/issues/01-sdk-declaration.md": {
-      "role": "index",
-      "sha256": "da941a46d17c9ab6a1fafe271c8e86e81a900fd13bc74b2870ae5a270a71dada",
-      "size": 2054,
-      "normalized_sha256": "da941a46d17c9ab6a1fafe271c8e86e81a900fd13bc74b2870ae5a270a71dada"
-    },
-    "docs/easytouch-training/issues/02-authoring-catalog.md": {
-      "role": "index",
-      "sha256": "2e472c5243e57dfd8947e56e2d71b8549305b890063465e2d60198596fb943e7",
-      "size": 1077,
-      "normalized_sha256": "2e472c5243e57dfd8947e56e2d71b8549305b890063465e2d60198596fb943e7"
-    },
-    "docs/easytouch-training/issues/02-package-and-editor.md": {
-      "role": "index",
-      "sha256": "0917b7ae00827c958beb0508aba892c172e70bf2d8ccc06950d4481488b40f3d",
-      "size": 514,
-      "normalized_sha256": "0917b7ae00827c958beb0508aba892c172e70bf2d8ccc06950d4481488b40f3d"
-    },
-    "docs/easytouch-training/issues/02-runtime-port-binding.md": {
-      "role": "index",
-      "sha256": "2e472c5243e57dfd8947e56e2d71b8549305b890063465e2d60198596fb943e7",
-      "size": 1077,
-      "normalized_sha256": "2e472c5243e57dfd8947e56e2d71b8549305b890063465e2d60198596fb943e7"
-    },
-    "docs/easytouch-training/issues/03-circle-parameters.md": {
-      "role": "index",
-      "sha256": "7b9239e46d0574a65e25e61e83a50a06f230e4b6c9f16360f42e2a0c52996ba9",
-      "size": 506,
-      "normalized_sha256": "7b9239e46d0574a65e25e61e83a50a06f230e4b6c9f16360f42e2a0c52996ba9"
-    },
-    "docs/easytouch-training/issues/03-native-training-set.md": {
-      "role": "index",
-      "sha256": "6bf9fac193cb4c112cb108f3a7825fbcf933fce550c42ae1e8e38a222c8bb7cc",
-      "size": 2886,
-      "normalized_sha256": "6bf9fac193cb4c112cb108f3a7825fbcf933fce550c42ae1e8e38a222c8bb7cc"
-    },
-    "docs/easytouch-training/issues/04-python-training-set.md": {
-      "role": "index",
-      "sha256": "c16a4555b4b2790c80887f4e24ba7f156aa0bb72e89d16abacc818bf1955f67c",
-      "size": 1048,
-      "normalized_sha256": "c16a4555b4b2790c80887f4e24ba7f156aa0bb72e89d16abacc818bf1955f67c"
-    },
-    "docs/easytouch-training/issues/04-row-spacing.md": {
-      "role": "index",
-      "sha256": "eecf4f5ad8dbf0dd563f489666e3cd3bcc290b3f7064ea2e24906c71465be637",
-      "size": 478,
-      "normalized_sha256": "eecf4f5ad8dbf0dd563f489666e3cd3bcc290b3f7064ea2e24906c71465be637"
-    },
-    "docs/easytouch-training/issues/05-circle-pick.md": {
-      "role": "index",
-      "sha256": "cd5d26190a209bc54dc9575fbc05acd024e7ef251332c1f7f5d73673350ec8c9",
-      "size": 1271,
-      "normalized_sha256": "cd5d26190a209bc54dc9575fbc05acd024e7ef251332c1f7f5d73673350ec8c9"
-    },
-    "docs/easytouch-training/issues/05-memory-draft.md": {
-      "role": "index",
-      "sha256": "264e9a542c3f5ac9aba802c2f30462e5a2016d7c4ff9802ab86237c45695d3a8",
-      "size": 518,
-      "normalized_sha256": "264e9a542c3f5ac9aba802c2f30462e5a2016d7c4ff9802ab86237c45695d3a8"
-    },
-    "docs/easytouch-training/issues/06-atomic-publication.md": {
-      "role": "index",
-      "sha256": "7a56f0e4ffb0fda958e32d5df0ff9d7526b72ed9f7a3aa94bfe41fecc478ec01",
-      "size": 518,
-      "normalized_sha256": "7a56f0e4ffb0fda958e32d5df0ff9d7526b72ed9f7a3aa94bfe41fecc478ec01"
-    },
-    "docs/easytouch-training/issues/06-row-spacing-pick.md": {
-      "role": "index",
-      "sha256": "9149e0a3bcd19ada01dd49ea4ba631e71818b248b3ea163a401982c255ac36f2",
-      "size": 908,
-      "normalized_sha256": "9149e0a3bcd19ada01dd49ea4ba631e71818b248b3ea163a401982c255ac36f2"
-    },
-    "docs/easytouch-training/issues/07-color-roundtrip.md": {
-      "role": "index",
-      "sha256": "0319927c551bfea004cff867c5f837f6d7010565ee946c4fd08cfc91ddec37c9",
-      "size": 485,
-      "normalized_sha256": "0319927c551bfea004cff867c5f837f6d7010565ee946c4fd08cfc91ddec37c9"
-    },
-    "docs/easytouch-training/issues/07-memory-training.md": {
-      "role": "index",
-      "sha256": "9879947eae6715b12b0ec8fc6068d481d97bee0ca1f37e4c75b5819ed2229606",
-      "size": 1728,
-      "normalized_sha256": "9879947eae6715b12b0ec8fc6068d481d97bee0ca1f37e4c75b5819ed2229606"
-    },
-    "docs/easytouch-training/issues/08-apply-publication.md": {
-      "role": "index",
-      "sha256": "63d18d4a17634ad86382359ff8826b1fa26296c9cd971b364659eae24c428ee2",
-      "size": 1448,
-      "normalized_sha256": "63d18d4a17634ad86382359ff8826b1fa26296c9cd971b364659eae24c428ee2"
-    },
-    "docs/easytouch-training/issues/08-edge-fit.md": {
-      "role": "index",
-      "sha256": "b16b35bb40a1ff74befb9c843ce56b9479d71e11f43b46018b27a892ce961513",
-      "size": 468,
-      "normalized_sha256": "b16b35bb40a1ff74befb9c843ce56b9479d71e11f43b46018b27a892ce961513"
-    },
-    "docs/easytouch-training/issues/09-color-model.md": {
-      "role": "index",
-      "sha256": "68c20c39e5ddad6ad7125d1a9d107ea6dc8073abf4378e42891ce35d8e07062c",
-      "size": 1433,
-      "normalized_sha256": "68c20c39e5ddad6ad7125d1a9d107ea6dc8073abf4378e42891ce35d8e07062c"
-    },
-    "docs/easytouch-training/issues/09-edge-assistance.md": {
-      "role": "index",
-      "sha256": "7348d273a3e96517db0e8ec983f1077e159ab4b3942b3283d990d7f2b1c1ca54",
-      "size": 574,
-      "normalized_sha256": "7348d273a3e96517db0e8ec983f1077e159ab4b3942b3283d990d7f2b1c1ca54"
-    },
-    "docs/easytouch-training/issues/10-edge-model.md": {
-      "role": "index",
-      "sha256": "ea5505a146eed4093149106c508ea1154b970b2f0ae39b6576943616c6e192a1",
-      "size": 1163,
-      "normalized_sha256": "ea5505a146eed4093149106c508ea1154b970b2f0ae39b6576943616c6e192a1"
-    },
-    "docs/easytouch-training/issues/10-installed-acceptance.md": {
-      "role": "index",
-      "sha256": "bff113f68b9ed409289dd110bb42a0a476105429810a3235b87f248bebdb7fe5",
-      "size": 726,
-      "normalized_sha256": "bff113f68b9ed409289dd110bb42a0a476105429810a3235b87f248bebdb7fe5"
-    },
-    "docs/easytouch-training/issues/11-edge-assist.md": {
-      "role": "index",
-      "sha256": "4a1f7f8c67fc34e7f56a99a52650561f38d48df55c559d32e54da65662ecdcd0",
-      "size": 1274,
-      "normalized_sha256": "4a1f7f8c67fc34e7f56a99a52650561f38d48df55c559d32e54da65662ecdcd0"
-    },
-    "docs/easytouch-training/issues/12-portable-assets.md": {
-      "role": "index",
-      "sha256": "a5ccb8d52249cfa87e5205e8f3edaccf9f27a12d89680c013d55d1aa63388abd",
-      "size": 1414,
-      "normalized_sha256": "a5ccb8d52249cfa87e5205e8f3edaccf9f27a12d89680c013d55d1aa63388abd"
-    },
-    "docs/easytouch-training/issues/13-tool-editor.md": {
-      "role": "index",
-      "sha256": "8d36dd4cedd0cfc78505e6df7413bf2c2dca4aeedd258df78c436f82816e9c14",
-      "size": 944,
-      "normalized_sha256": "8d36dd4cedd0cfc78505e6df7413bf2c2dca4aeedd258df78c436f82816e9c14"
-    },
-    "docs/easytouch-training/issues/14-install-cutover.md": {
-      "role": "index",
-      "sha256": "ff5c8003263b633432bfcaf8d0c2fcc5a35c31787561d86bf22cb6ca66ba2b00",
-      "size": 1643,
-      "normalized_sha256": "ff5c8003263b633432bfcaf8d0c2fcc5a35c31787561d86bf22cb6ca66ba2b00"
-    },
-    "docs/easytouch-training/issues/15-cable-inputs.md": {
-      "role": "index",
-      "sha256": "2e7ba82c1cf80ba9d9d0a8c0a9a8a90bbd92036ebdd4b03cc2e2888c7a72c525",
-      "size": 993,
-      "normalized_sha256": "2e7ba82c1cf80ba9d9d0a8c0a9a8a90bbd92036ebdd4b03cc2e2888c7a72c525"
-    },
-    "docs/easytouch-training/issues/16-cable-release.md": {
-      "role": "index",
-      "sha256": "dd77640b373b1683f9e499460efc2d21a51a4a82eb319876eff869d22a1eef42",
-      "size": 1211,
-      "normalized_sha256": "dd77640b373b1683f9e499460efc2d21a51a4a82eb319876eff869d22a1eef42"
-    },
-    "docs/easytouch-training/spec.md": {
-      "role": "index",
-      "sha256": "93bd2f9b7c24a81f7c158ab901e2f09db7860d3cc0c3ad6e67e9f393587c5692",
-      "size": 5412,
-      "normalized_sha256": "93bd2f9b7c24a81f7c158ab901e2f09db7860d3cc0c3ad6e67e9f393587c5692"
-    },
-    "examples/01_基础入门/01_图像读取/README.md": {
-      "role": "index",
-      "sha256": "d7ef37c81476291e4d0ffe476db6023505d3015a2a8367587cf3a081eebdc39d",
-      "size": 372,
-      "normalized_sha256": "d7ef37c81476291e4d0ffe476db6023505d3015a2a8367587cf3a081eebdc39d"
-    },
-    "examples/01_基础入门/01_图像读取/images/input_01.png": {
-      "role": "index",
-      "sha256": "aef7d27115019bbb14ac7392356ed4716bcb6861277634c4470830c0bdb3bc8d",
-      "size": 411
-    },
-    "examples/01_基础入门/01_图像读取/images/input_02.png": {
-      "role": "index",
-      "sha256": "c806f65958f73049251a99881b33893fe43cfca18daae14b19e3375650cd527b",
-      "size": 717
-    },
-    "examples/01_基础入门/01_图像读取/图像读取.json": {
-      "role": "index",
-      "sha256": "066bdc9ec4b37c3a45a753b3d5ee7540171f0b952139d4ef5076066e89d0426c",
-      "size": 3285,
-      "normalized_sha256": "066bdc9ec4b37c3a45a753b3d5ee7540171f0b952139d4ef5076066e89d0426c"
-    },
-    "examples/01_基础入门/01_图像读取/图像读取.vrt.json": {
-      "role": "index",
-      "sha256": "cb05889008a46733091a1b454d8f5893b78091f164177376c1555eaa24b5275f",
-      "size": 3452,
-      "normalized_sha256": "dad3ff50cf0a7f182b70ebd2955764b179f3915161a4f8822ccb211115602dc1"
-    },
-    "examples/02_工具示例/01_ROI定位与裁剪/README.md": {
-      "role": "index",
-      "sha256": "642e8b4688d03c19638c9dbc05ba5793423027a96b657fdb541630dc32d8b3f6",
-      "size": 330,
-      "normalized_sha256": "642e8b4688d03c19638c9dbc05ba5793423027a96b657fdb541630dc32d8b3f6"
-    },
-    "examples/02_工具示例/01_ROI定位与裁剪/ROI定位与裁剪.json": {
-      "role": "index",
-      "sha256": "37d814e75fc1cfb9c17c09528d970011e872c070fb27aef314446ab6aef7a671",
-      "size": 8055,
-      "normalized_sha256": "37d814e75fc1cfb9c17c09528d970011e872c070fb27aef314446ab6aef7a671"
-    },
-    "examples/02_工具示例/01_ROI定位与裁剪/ROI定位与裁剪.vrt.json": {
-      "role": "index",
-      "sha256": "4d0dea3a6a87d5815b8eb56a99b291bad05e738d31da8925b185015cc883be8d",
-      "size": 8428,
-      "normalized_sha256": "00740ac36a173c4537fef707d621fee7052d205aa0f535e1aa71eaac249edaef"
-    },
-    "examples/02_工具示例/01_ROI定位与裁剪/images/input_01.png": {
-      "role": "index",
-      "sha256": "0aa23480a35d13535338579d381dda07ebdc9d932c6ec111072e7d2ba15a049f",
-      "size": 583
-    },
-    "examples/02_工具示例/02_图像预处理/README.md": {
-      "role": "index",
-      "sha256": "318e0896ed4d516a5a0db6eee0333aad76cd47892628d5f3371b2b6ce6b63ad2",
-      "size": 476,
-      "normalized_sha256": "318e0896ed4d516a5a0db6eee0333aad76cd47892628d5f3371b2b6ce6b63ad2"
-    },
-    "examples/02_工具示例/02_图像预处理/images/input_01.png": {
-      "role": "index",
-      "sha256": "524e6aa5d22d4b341003dc2c8166e86dcdb289996a992ac01943126769f51d16",
-      "size": 764
-    },
-    "examples/02_工具示例/02_图像预处理/图像预处理.json": {
-      "role": "index",
-      "sha256": "ef509d5e2000fc6df1be8beb578240b9780513a69dad8dc4e93a025ed5d30f5a",
-      "size": 8371,
-      "normalized_sha256": "ef509d5e2000fc6df1be8beb578240b9780513a69dad8dc4e93a025ed5d30f5a"
-    },
-    "examples/02_工具示例/02_图像预处理/图像预处理.vrt.json": {
-      "role": "index",
-      "sha256": "bb82d88565a9ed05681bd909ec1a8404066e75be06db8104e32403a88b5f635e",
-      "size": 8062,
-      "normalized_sha256": "dce098b22375643bff30a7e703e3fd95afd9f7e38f43f8b9a7ebe4f6340e0227"
-    },
-    "examples/02_工具示例/03_圆测量/README.md": {
-      "role": "index",
-      "sha256": "17e04cd3d53f332d8afb2b35034a205a44fa50107d67a1ed2fcb1fafc7e4c37e",
-      "size": 373,
-      "normalized_sha256": "17e04cd3d53f332d8afb2b35034a205a44fa50107d67a1ed2fcb1fafc7e4c37e"
-    },
-    "examples/02_工具示例/03_圆测量/images/input_01.png": {
-      "role": "index",
-      "sha256": "8c2c935b348b15d8b51a13006defb4467c0c12eec37102c7e67fa7cadd598265",
-      "size": 645
-    },
-    "examples/02_工具示例/03_圆测量/圆测量.json": {
-      "role": "index",
-      "sha256": "e87032b191a1af6975c8ab895cb1d0bc162072109cbad13dc287eea5665228a9",
-      "size": 10875,
-      "normalized_sha256": "e87032b191a1af6975c8ab895cb1d0bc162072109cbad13dc287eea5665228a9"
-    },
-    "examples/02_工具示例/03_圆测量/圆测量.vrt.json": {
-      "role": "index",
-      "sha256": "231f545dd4ff324c47f87d7d9c7cdef4d040f13e2a0e9ba9c3650684d8fb8563",
-      "size": 11211,
-      "normalized_sha256": "b80407546cb6dc9d4fa08a789834e5a17d7724273e2218ab55e3b0730006d844"
-    },
-    "examples/02_工具示例/04_行间距测量/README.md": {
-      "role": "index",
-      "sha256": "8fb35b5101516c1375fe18ceb58ba68f339169c4781bc887702fcd19664c676b",
-      "size": 409,
-      "normalized_sha256": "8fb35b5101516c1375fe18ceb58ba68f339169c4781bc887702fcd19664c676b"
-    },
-    "examples/02_工具示例/04_行间距测量/images/input_01.png": {
-      "role": "index",
-      "sha256": "5d26d7c1ad2e4a72e15d4ace5eb9981be67f9ec84991d07169b1d29ab03ccc02",
-      "size": 450
-    },
-    "examples/02_工具示例/04_行间距测量/行间距测量.json": {
-      "role": "index",
-      "sha256": "8d660827e9a0e7ec66215b85b5b87c31598d966f1a8eb260b5871d9d3e269ec9",
-      "size": 10176,
-      "normalized_sha256": "8d660827e9a0e7ec66215b85b5b87c31598d966f1a8eb260b5871d9d3e269ec9"
-    },
-    "examples/02_工具示例/04_行间距测量/行间距测量.vrt.json": {
-      "role": "index",
-      "sha256": "d31a6bf7d176f424b463d7ee2bc0cfaf49143bd011b6c5e1d4aa5866e9215ef5",
-      "size": 10158,
-      "normalized_sha256": "0291ff748b33f88b5e2bd875a0a1a4c0e49e1a9a4a53fe99d07f4e284fbd9b7e"
-    },
-    "examples/03_综合示例/01_多分支视觉检测/README.md": {
-      "role": "index",
-      "sha256": "c9f5cb6fd51469a680c2baf2a81df5eb2b002abcfa2b9a104475696f2a9d9f83",
-      "size": 518,
-      "normalized_sha256": "c9f5cb6fd51469a680c2baf2a81df5eb2b002abcfa2b9a104475696f2a9d9f83"
-    },
-    "examples/03_综合示例/01_多分支视觉检测/images/input_01.png": {
-      "role": "index",
-      "sha256": "4c20ee55cb45eb49011a58b54e35698a81147e956f352ad54ff90428b8466bb9",
-      "size": 785
-    },
-    "examples/03_综合示例/01_多分支视觉检测/多分支视觉检测.json": {
-      "role": "index",
-      "sha256": "a05b233e696f6afef3f5a39987b6ac45beeee780a01a25bc123c7b7d4cfb3117",
-      "size": 17440,
-      "normalized_sha256": "a05b233e696f6afef3f5a39987b6ac45beeee780a01a25bc123c7b7d4cfb3117"
-    },
-    "examples/03_综合示例/01_多分支视觉检测/多分支视觉检测.vrt.json": {
-      "role": "index",
-      "sha256": "b274591d0914eff31fbab8d3fb1cc8f2ba197ca750dd43ce448e2776e71819d6",
-      "size": 18058,
-      "normalized_sha256": "4c9353a6d9bed5e3830909a078a864cc510b27136952057b921e3ddfd490e27d"
-    },
-    "examples/03_综合示例/02_识别线缆颜色/README.md": {
-      "role": "index",
-      "sha256": "f5a6cf298c2e360b6f61fca43a8867aae26fcf25cefe86cbd4a16791c8c39c4b",
-      "size": 1497,
-      "normalized_sha256": "f5a6cf298c2e360b6f61fca43a8867aae26fcf25cefe86cbd4a16791c8c39c4b"
-    },
-    "examples/03_综合示例/02_识别线缆颜色/images/cable_11.png": {
-      "role": "index",
-      "sha256": "06377bc16bfa83cf4656d81a3214290a2e6f01bdc8a28dce95b129924e047d01",
-      "size": 2409497
-    },
-    "examples/03_综合示例/02_识别线缆颜色/training/cable_11.png": {
-      "role": "index",
-      "sha256": "06377bc16bfa83cf4656d81a3214290a2e6f01bdc8a28dce95b129924e047d01",
-      "size": 2409497
-    },
-    "examples/03_综合示例/02_识别线缆颜色/training/线缆对齐.json": {
-      "role": "index",
-      "sha256": "57c301c614e9739e820f9c4c627d4762d38d8c1a57f2a240cfe8ad89600dc504",
-      "size": 707,
-      "normalized_sha256": "eeb7e05114b3f883da5a6e66d8d057ce5619d1c069150d488b380c4fdcb6e910"
-    },
-    "examples/03_综合示例/02_识别线缆颜色/training/线缆颜色.json": {
-      "role": "index",
-      "sha256": "296520c45147a50fa06c2aa34a0d46706714c11fa3d462dfc523b8a13d1902d1",
-      "size": 1521,
-      "normalized_sha256": "9ed41a66f24ffdad2e332c2c67c4e8961388d134524cb1589a8ba29b72875498"
-    },
-    "examples/03_综合示例/02_识别线缆颜色/识别线缆颜色.assets/training/2/1/manifest.json": {
-      "role": "index",
-      "sha256": "ec1d413f268625c0b5a1dd35c97d10397320c999c06251467effb1cca1e96c17",
-      "size": 195,
-      "normalized_sha256": "ec1d413f268625c0b5a1dd35c97d10397320c999c06251467effb1cca1e96c17"
-    },
-    "examples/03_综合示例/02_识别线缆颜色/识别线缆颜色.assets/training/3/1/manifest.json": {
-      "role": "index",
-      "sha256": "cbc466d642352f8fff3dc30bc8fb8dad39de1072921091899dbf4afa3a5df2ac",
-      "size": 189,
-      "normalized_sha256": "cbc466d642352f8fff3dc30bc8fb8dad39de1072921091899dbf4afa3a5df2ac"
-    },
-    "examples/03_综合示例/02_识别线缆颜色/识别线缆颜色.json": {
-      "role": "index",
-      "sha256": "7f6960f4aa65a651ccedcc361b05586910967712c3a3d7db37e2352a53972c1b",
-      "size": 40126818
-    },
-    "examples/03_综合示例/02_识别线缆颜色/识别线缆颜色.vrt.json": {
-      "role": "index",
-      "sha256": "261844b5b335f2840e0d245d2c0042b81784e2cc053b57d88e5348eb81eede92",
-      "size": 12575,
-      "normalized_sha256": "261844b5b335f2840e0d245d2c0042b81784e2cc053b57d88e5348eb81eede92"
-    },
-    "examples/03_综合示例/03_变距尺子标定测量/README.md": {
-      "role": "index",
-      "sha256": "19aaea269af152a77c5c2a88c07787f8329b11b5d8179a827b5cdeb74ce24743",
-      "size": 678,
-      "normalized_sha256": "19aaea269af152a77c5c2a88c07787f8329b11b5d8179a827b5cdeb74ce24743"
-    },
-    "examples/03_综合示例/03_变距尺子标定测量/calplate_80mm.cpd": {
-      "role": "index",
-      "sha256": "974cb16dcf278ac72bac010dff94b05d9aade6d8639b68dd5aa7fff61fd5a6d3",
-      "size": 51634,
-      "normalized_sha256": "974cb16dcf278ac72bac010dff94b05d9aade6d8639b68dd5aa7fff61fd5a6d3"
-    },
-    "examples/03_综合示例/03_变距尺子标定测量/变距尺子标定测量.assets/training/2/1/manifest.json": {
-      "role": "index",
-      "sha256": "48bd8a936da7f720672bed552ec1c3bd1f326adda6d972c80a56fb908809570f",
-      "size": 208,
-      "normalized_sha256": "48bd8a936da7f720672bed552ec1c3bd1f326adda6d972c80a56fb908809570f"
-    },
-    "examples/03_综合示例/03_变距尺子标定测量/变距尺子标定测量.assets/training/2/1/models/calibration-model.bin": {
-      "role": "index",
-      "sha256": "5270f8f18bf0466d3353a958d9b29aeb0a35c3b266be123bcef2b5d717ac3203",
-      "size": 674,
-      "normalized_sha256": "5270f8f18bf0466d3353a958d9b29aeb0a35c3b266be123bcef2b5d717ac3203"
-    },
-    "examples/04_扩展示例/01_Python图像统计/Python图像统计.json": {
-      "role": "index",
-      "sha256": "234e8d085a1b39991d308897cb78e41a93b380966eaaf942612bd3ccb71878ff",
-      "size": 11446,
-      "normalized_sha256": "234e8d085a1b39991d308897cb78e41a93b380966eaaf942612bd3ccb71878ff"
-    },
-    "examples/04_扩展示例/01_Python图像统计/Python图像统计.vrt.json": {
-      "role": "index",
-      "sha256": "7aa202233a83ac7cc6c1b01c45f234d2ef4acb6bf1760bb814987208aab0b317",
-      "size": 11992,
-      "normalized_sha256": "e0f474c99660f5c51d2b0f4da701be05fe1a27cec6923e5075b458374db4a932"
-    },
-    "examples/04_扩展示例/01_Python图像统计/README.md": {
-      "role": "index",
-      "sha256": "22d72133dcfeb1edd6a9c733d02f732e6ed1acc50aa2dac66f1be8b0c390856d",
-      "size": 741,
-      "normalized_sha256": "22d72133dcfeb1edd6a9c733d02f732e6ed1acc50aa2dac66f1be8b0c390856d"
-    },
-    "examples/04_扩展示例/01_Python图像统计/images/input_01.png": {
-      "role": "index",
-      "sha256": "a20ee729afdc4bec75454b2cee3c62c3bc095759744bdbc0f2d8853aafac5cda",
-      "size": 536
-    },
-    "examples/04_扩展示例/01_Python图像统计/images/input_02.png": {
-      "role": "index",
-      "sha256": "4f0521e8299dcfc4ce0f74289ed9fb2b660801d8dfbd7f112b8712cc1d868b3b",
-      "size": 409
-    },
-    "examples/04_扩展示例/02_逻辑表达式与条件分支/README.md": {
-      "role": "index",
-      "sha256": "98eee9b8d347b5a46f396d20798ecb736666589ded3db4f3c56a806bbc60a300",
-      "size": 887,
-      "normalized_sha256": "98eee9b8d347b5a46f396d20798ecb736666589ded3db4f3c56a806bbc60a300"
-    },
-    "examples/04_扩展示例/02_逻辑表达式与条件分支/images/input_01.png": {
-      "role": "index",
-      "sha256": "a20ee729afdc4bec75454b2cee3c62c3bc095759744bdbc0f2d8853aafac5cda",
-      "size": 536
-    },
-    "examples/04_扩展示例/02_逻辑表达式与条件分支/images/input_02.png": {
-      "role": "index",
-      "sha256": "4f0521e8299dcfc4ce0f74289ed9fb2b660801d8dfbd7f112b8712cc1d868b3b",
-      "size": 409
-    },
-    "examples/04_扩展示例/02_逻辑表达式与条件分支/逻辑表达式与条件分支.json": {
-      "role": "index",
-      "sha256": "c8055e0b0c26661d6fb3414b2a6751c49b9c174df75f5bf88df7e77de96c4a45",
-      "size": 9854,
-      "normalized_sha256": "c8055e0b0c26661d6fb3414b2a6751c49b9c174df75f5bf88df7e77de96c4a45"
-    },
-    "examples/04_扩展示例/02_逻辑表达式与条件分支/逻辑表达式与条件分支.vrt.json": {
-      "role": "index",
-      "sha256": "cca257c2fa7e2ab5450c8e34c1c70b9d9d5720c5d286f082d6ecd593f465042e",
-      "size": 10294,
-      "normalized_sha256": "e15f2e76068fbda826f0a80817b6aca630349ffeae70448f9d22fd3b6f9f0bc1"
-    },
-    "examples/04_扩展示例/03_GPU目标检测/GPU目标检测.json": {
-      "role": "index",
-      "sha256": "50c66451e0ab9563831160bdf5a6586c69ee2a6a5688bd6eece2798bf650cad9",
-      "size": 12533,
-      "normalized_sha256": "50c66451e0ab9563831160bdf5a6586c69ee2a6a5688bd6eece2798bf650cad9"
-    },
-    "examples/04_扩展示例/03_GPU目标检测/GPU目标检测.vrt.json": {
-      "role": "index",
-      "sha256": "ae756887957f7ade8afda906ec1e6860658522a06a7fd91ac32542797ad99c4c",
-      "size": 13090,
-      "normalized_sha256": "ed44107074d2aad0cc7b3fd5691940f7d461375dada9d0000a11001a4051c77a"
-    },
-    "examples/04_扩展示例/03_GPU目标检测/README.md": {
-      "role": "index",
-      "sha256": "72076e6e7ce66d825d70a4c995f2e340feb76c3c73e54738da15c90e1a696b67",
-      "size": 891,
-      "normalized_sha256": "72076e6e7ce66d825d70a4c995f2e340feb76c3c73e54738da15c90e1a696b67"
-    },
-    "examples/04_扩展示例/04_错误诊断/README.md": {
-      "role": "index",
-      "sha256": "3769a97ac053546b94ce68e7267a3c42fc1495b1ea2c50e39fac38b95f82ea91",
-      "size": 674,
-      "normalized_sha256": "3769a97ac053546b94ce68e7267a3c42fc1495b1ea2c50e39fac38b95f82ea91"
-    },
-    "examples/04_扩展示例/04_错误诊断/images/input_01.png": {
-      "role": "index",
-      "sha256": "a20ee729afdc4bec75454b2cee3c62c3bc095759744bdbc0f2d8853aafac5cda",
-      "size": 536
-    },
-    "examples/04_扩展示例/04_错误诊断/images/input_02.png": {
-      "role": "index",
-      "sha256": "4f0521e8299dcfc4ce0f74289ed9fb2b660801d8dfbd7f112b8712cc1d868b3b",
-      "size": 409
-    },
-    "examples/04_扩展示例/04_错误诊断/错误诊断.json": {
-      "role": "index",
-      "sha256": "14ebcc56c23a3dd2f5f95d9a42738651009b7e82f873e265873dc96acdb35666",
-      "size": 10985,
-      "normalized_sha256": "14ebcc56c23a3dd2f5f95d9a42738651009b7e82f873e265873dc96acdb35666"
-    },
-    "examples/04_扩展示例/04_错误诊断/错误诊断.vrt.json": {
-      "role": "index",
-      "sha256": "ac987a18076e3cb6f735fbfdd68cde0b4a98b752facaa98ce8bdede7d6c3f288",
-      "size": 11485,
-      "normalized_sha256": "072fd30af625509b6ee0f716391a3248bee97baaa263707fb846469a72c7a38a"
+      "sha256": "9249e0275d9eac0182ac46136a55a5b7cd236a945fbc3eada3cb883db9ee13fc",
+      "size": 9206,
+      "normalized_sha256": "9249e0275d9eac0182ac46136a55a5b7cd236a945fbc3eada3cb883db9ee13fc"
     },
     "examples/README.md": {
       "role": "index",
@@ -1516,59 +231,130 @@
       "size": 1790,
       "normalized_sha256": "539d929096d72fc990d9fdfecd04f5d22c03e4dfd0762af34d81b5993c94fad6"
     },
-    "examples/综合示例/01_多分支视觉检测/README.md": {
+    "examples/images/变距尺子标定测量/calibration_plate.png": {
       "role": "index",
-      "sha256": "c9f5cb6fd51469a680c2baf2a81df5eb2b002abcfa2b9a104475696f2a9d9f83",
-      "size": 518,
-      "normalized_sha256": "c9f5cb6fd51469a680c2baf2a81df5eb2b002abcfa2b9a104475696f2a9d9f83"
+      "sha256": "56eee909aebc99b236f1c1d810783e4215e82aa7ae9f0c5c1b698fd06591b32e",
+      "size": 564692
     },
-    "examples/综合示例/01_多分支视觉检测/多分支视觉检测.json": {
+    "examples/images/变距尺子标定测量/ruler_high.png": {
       "role": "index",
-      "sha256": "a05b233e696f6afef3f5a39987b6ac45beeee780a01a25bc123c7b7d4cfb3117",
-      "size": 17440,
-      "normalized_sha256": "a05b233e696f6afef3f5a39987b6ac45beeee780a01a25bc123c7b7d4cfb3117"
+      "sha256": "5df95c04ca05dadea7cc112bf70f34250ce909d642b79c56f362ded98342deb5",
+      "size": 779622
     },
-    "examples/综合示例/02_识别线缆颜色/README.md": {
+    "examples/images/多分支视觉检测/input_01.png": {
       "role": "index",
-      "sha256": "3e7577fb4360430fab40d610b59f4021a7aee7c6fa7233ab14e9bf81213715fa",
-      "size": 1459,
-      "normalized_sha256": "3e7577fb4360430fab40d610b59f4021a7aee7c6fa7233ab14e9bf81213715fa"
+      "sha256": "4c20ee55cb45eb49011a58b54e35698a81147e956f352ad54ff90428b8466bb9",
+      "size": 785
     },
-    "examples/综合示例/02_识别线缆颜色/assets/training/2/1/manifest.json": {
+    "examples/images/弯曲引脚检测/bent_leads_01.png": {
       "role": "index",
-      "sha256": "ec1d413f268625c0b5a1dd35c97d10397320c999c06251467effb1cca1e96c17",
-      "size": 195,
-      "normalized_sha256": "ec1d413f268625c0b5a1dd35c97d10397320c999c06251467effb1cca1e96c17"
+      "sha256": "246c2cb5efab01f032f3c9834c5758feb2b1cdef8495467d55295c190c7f30c6",
+      "size": 541326
     },
-    "examples/综合示例/02_识别线缆颜色/assets/training/3/1/manifest.json": {
+    "examples/images/弯曲引脚检测/bent_leads_02.png": {
       "role": "index",
-      "sha256": "cbc466d642352f8fff3dc30bc8fb8dad39de1072921091899dbf4afa3a5df2ac",
-      "size": 189,
-      "normalized_sha256": "cbc466d642352f8fff3dc30bc8fb8dad39de1072921091899dbf4afa3a5df2ac"
+      "sha256": "87e36e0c3453e4d437a7d6946b71d0babe3c4753424f364e8b5573af9e3e0a45",
+      "size": 546915
     },
-    "examples/综合示例/03_变距尺子标定测量/README.md": {
+    "examples/images/弯曲引脚检测/bent_leads_03.png": {
       "role": "index",
-      "sha256": "fed23f023c90343605cde8d465138f81dc96299edf66a6ff165e83409edf2ff9",
-      "size": 685,
-      "normalized_sha256": "fed23f023c90343605cde8d465138f81dc96299edf66a6ff165e83409edf2ff9"
+      "sha256": "2fd3f12f2044f5107507e97ffa0a10fe3b43ff100f2ad5e723c0068e27815c4a",
+      "size": 557098
     },
-    "examples/综合示例/03_变距尺子标定测量/assets/calplate_80mm.cpd": {
+    "examples/images/弯曲引脚检测/bent_leads_04.png": {
       "role": "index",
-      "sha256": "974cb16dcf278ac72bac010dff94b05d9aade6d8639b68dd5aa7fff61fd5a6d3",
-      "size": 51634,
-      "normalized_sha256": "974cb16dcf278ac72bac010dff94b05d9aade6d8639b68dd5aa7fff61fd5a6d3"
+      "sha256": "3acda7ccc69cd51995b4fbc10f2469221417b9f5887bba2769f628f2087ef095",
+      "size": 560379
     },
-    "examples/综合示例/03_变距尺子标定测量/assets/training/2/1/manifest.json": {
+    "examples/images/弯曲引脚检测/bent_leads_05.png": {
       "role": "index",
-      "sha256": "48bd8a936da7f720672bed552ec1c3bd1f326adda6d972c80a56fb908809570f",
-      "size": 208,
-      "normalized_sha256": "48bd8a936da7f720672bed552ec1c3bd1f326adda6d972c80a56fb908809570f"
+      "sha256": "3e2fccd66728edaeadd15a91ac9bf7c77ec98a0d111c14e764a2c7515b58c415",
+      "size": 571788
     },
-    "examples/综合示例/03_变距尺子标定测量/assets/training/2/1/models/calibration-model.bin": {
+    "examples/images/弯曲引脚检测/bent_leads_06.png": {
       "role": "index",
-      "sha256": "5270f8f18bf0466d3353a958d9b29aeb0a35c3b266be123bcef2b5d717ac3203",
-      "size": 674,
-      "normalized_sha256": "5270f8f18bf0466d3353a958d9b29aeb0a35c3b266be123bcef2b5d717ac3203"
+      "sha256": "fc1a0ce205d91d343344ce90bc5b41b8d126d95f14510fd05bb7d111fa647142",
+      "size": 579079
+    },
+    "examples/images/弯曲引脚检测/bent_leads_07.png": {
+      "role": "index",
+      "sha256": "c1f0bbbbded927101c88a409bff43ecb58b2bd07e0ebd7ba6c80922a30e8b0cd",
+      "size": 589029
+    },
+    "examples/images/弯曲引脚检测/bent_leads_08.png": {
+      "role": "index",
+      "sha256": "135dd23fc5c85d6e8d2cc52d980c23ffd4c2cf63267988a109d322dd429c092c",
+      "size": 514964
+    },
+    "examples/images/弯曲引脚检测/bent_leads_09.png": {
+      "role": "index",
+      "sha256": "64f4ce9eefec6b3fbf6808bafb745c8bbb30b1b8189c36e36c9f0b5ec300045c",
+      "size": 518512
+    },
+    "examples/images/畸变标尺校正测量/calibration_plate_distorted.png": {
+      "role": "index",
+      "sha256": "2407c33f5fa57000a6e8270e6e3dda33f323c2144892f763e3fe05bf97708dfd",
+      "size": 548256
+    },
+    "examples/images/畸变标尺校正测量/ruler_distorted.png": {
+      "role": "index",
+      "sha256": "ec6ed44325f83163b64c426e6675b7ab064c0cc723ad1d6ef7fb940164fe4fc8",
+      "size": 792266
+    },
+    "examples/images/识别线缆颜色/cable_01.png": {
+      "role": "index",
+      "sha256": "396d73b0e50984015617f71e0c4d9e5345c42886c373bb3d17f2637eccdd9097",
+      "size": 2369846
+    },
+    "examples/images/识别线缆颜色/cable_02.png": {
+      "role": "index",
+      "sha256": "85843c564e26be6d21141a62daadb1310a8a58cb2eef500843af8cb2eaabc586",
+      "size": 2414385
+    },
+    "examples/images/识别线缆颜色/cable_03.png": {
+      "role": "index",
+      "sha256": "a8e6419b48ac4fd8714a9cc8f24c1ea2e9867b85492d334024a55702bdc2c547",
+      "size": 2392756
+    },
+    "examples/images/识别线缆颜色/cable_04.png": {
+      "role": "index",
+      "sha256": "ea6b4b99a4f4e850b1df6c206f273780895ca4a677b6163940546756e8b975a0",
+      "size": 2412448
+    },
+    "examples/images/识别线缆颜色/cable_05.png": {
+      "role": "index",
+      "sha256": "b908f3d027702555fa131ebbd0bdf7a581d0304b0e82628e25cd22a873f36874",
+      "size": 2417279
+    },
+    "examples/images/识别线缆颜色/cable_06.png": {
+      "role": "index",
+      "sha256": "8d3974836b066e46bd299a9e13b11ddaeef327024de7bac68590c44298234be1",
+      "size": 2232840
+    },
+    "examples/images/识别线缆颜色/cable_07.png": {
+      "role": "index",
+      "sha256": "427f414ba56f2e2a056fb048347ecc6f39d805696753f9225a14bd599304133a",
+      "size": 2348545
+    },
+    "examples/images/识别线缆颜色/cable_08.png": {
+      "role": "index",
+      "sha256": "b707478ed8a6cd61fdacb676296041f65d808904b65e2922434f35c697f1c296",
+      "size": 2177426
+    },
+    "examples/images/识别线缆颜色/cable_09.png": {
+      "role": "index",
+      "sha256": "03caeef72006e2074c5a7da954560975c5b5dab6f7c015c0d00cde7781874b4f",
+      "size": 2268631
+    },
+    "examples/images/识别线缆颜色/cable_10.png": {
+      "role": "index",
+      "sha256": "41eb8d03c9c88cb102be86fd7ab042e441a5af31bbc22b7fdd9fe8d8b1214f01",
+      "size": 2404261
+    },
+    "examples/images/识别线缆颜色/cable_11.png": {
+      "role": "index",
+      "sha256": "06377bc16bfa83cf4656d81a3214290a2e6f01bdc8a28dce95b129924e047d01",
+      "size": 2409497
     },
     "examples/综合示例/变距尺子标定测量/README.md": {
       "role": "index",
@@ -1576,11 +362,10 @@
       "size": 744,
       "normalized_sha256": "c53b03601d6b94580d012c7499a70989039d142043b87fd96585cc6c6a44078b"
     },
-    "examples/综合示例/变距尺子标定测量/assets/calibration-model.bin": {
+    "examples/综合示例/变距尺子标定测量/assets/calibration-model.zip": {
       "role": "index",
-      "sha256": "5270f8f18bf0466d3353a958d9b29aeb0a35c3b266be123bcef2b5d717ac3203",
-      "size": 674,
-      "normalized_sha256": "5270f8f18bf0466d3353a958d9b29aeb0a35c3b266be123bcef2b5d717ac3203"
+      "sha256": "d23c2f49c1e18ab32ead520fa2f2d3d38f09d41bfd7df40b6e9a57a40cb643bb",
+      "size": 565593
     },
     "examples/综合示例/变距尺子标定测量/assets/calplate_80mm.cpd": {
       "role": "index",
@@ -1588,17 +373,21 @@
       "size": 51634,
       "normalized_sha256": "974cb16dcf278ac72bac010dff94b05d9aade6d8639b68dd5aa7fff61fd5a6d3"
     },
+    "examples/综合示例/变距尺子标定测量/变距尺子标定测量.vrtapp": {
+      "role": "index",
+      "sha256": "984e334a75011af9ffee76403dbd8128000a26de59c339e2ea876d9701281cba",
+      "size": 1489
+    },
     "examples/综合示例/多分支视觉检测/README.md": {
       "role": "index",
       "sha256": "c9f5cb6fd51469a680c2baf2a81df5eb2b002abcfa2b9a104475696f2a9d9f83",
       "size": 518,
       "normalized_sha256": "c9f5cb6fd51469a680c2baf2a81df5eb2b002abcfa2b9a104475696f2a9d9f83"
     },
-    "examples/综合示例/多分支视觉检测/多分支视觉检测.json": {
+    "examples/综合示例/多分支视觉检测/多分支视觉检测.vrtapp": {
       "role": "index",
-      "sha256": "a05b233e696f6afef3f5a39987b6ac45beeee780a01a25bc123c7b7d4cfb3117",
-      "size": 17440,
-      "normalized_sha256": "a05b233e696f6afef3f5a39987b6ac45beeee780a01a25bc123c7b7d4cfb3117"
+      "sha256": "2173cf5bc33cb8933686b6eeac5009d7f0537607a88e054cb85f1d278992b4d1",
+      "size": 1147
     },
     "examples/综合示例/弯曲引脚检测/README.md": {
       "role": "index",
@@ -1606,11 +395,31 @@
       "size": 704,
       "normalized_sha256": "37440be3e881206ccb29f78dddee7d5450bf16c9bb2551d5d2e70a1f82a4dc9f"
     },
+    "examples/综合示例/弯曲引脚检测/assets/alignment-model.zip": {
+      "role": "index",
+      "sha256": "3a3cfcb178ff0d8086bfdec81edf6cfcaf7830711ae2f580a304b7ec6999520d",
+      "size": 907899
+    },
+    "examples/综合示例/弯曲引脚检测/assets/presence-model.zip": {
+      "role": "index",
+      "sha256": "4db2ab4ce1b434911c18a21f8035b95fad21d73b702846365437dfe57b0fbf0c",
+      "size": 1684454
+    },
+    "examples/综合示例/弯曲引脚检测/弯曲引脚检测.vrtapp": {
+      "role": "index",
+      "sha256": "77300a6cfde1ddbd17a1151d4ad623f07567545b04f43b48606f5f0ef60cca64",
+      "size": 2051
+    },
     "examples/综合示例/畸变标尺校正测量/README.md": {
       "role": "index",
       "sha256": "5f77f245560b787a5d16bf665a65b6558d428c1685a9a82506bff272b9023a39",
       "size": 746,
       "normalized_sha256": "5f77f245560b787a5d16bf665a65b6558d428c1685a9a82506bff272b9023a39"
+    },
+    "examples/综合示例/畸变标尺校正测量/assets/calibration-model.zip": {
+      "role": "index",
+      "sha256": "53f631a61d3736bba97e5bd4448dc117bf9cede86112d7b0e997fffff8ee108c",
+      "size": 1057596
     },
     "examples/综合示例/畸变标尺校正测量/assets/calplate_80mm.cpd": {
       "role": "index",
@@ -1618,365 +427,31 @@
       "size": 51634,
       "normalized_sha256": "974cb16dcf278ac72bac010dff94b05d9aade6d8639b68dd5aa7fff61fd5a6d3"
     },
+    "examples/综合示例/畸变标尺校正测量/畸变标尺校正测量.vrtapp": {
+      "role": "index",
+      "sha256": "3103133def892694b995c9c248b4c4f97d7fdb7b70777516a3497db320261d7a",
+      "size": 1412
+    },
     "examples/综合示例/识别线缆颜色/README.md": {
       "role": "index",
       "sha256": "22def60c7eb871c859977cb5ada084fda1ab2388f66ed1c77e0965b81b979331",
       "size": 1409,
       "normalized_sha256": "22def60c7eb871c859977cb5ada084fda1ab2388f66ed1c77e0965b81b979331"
     },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_autocomplete.py": {
-      "role": "observe",
-      "sha256": "0ee1af80bb645bd57e6f6383f5e5473f901e9d40524992abf9c48a4163997eef",
-      "size": 11093,
-      "normalized_sha256": "0ee1af80bb645bd57e6f6383f5e5473f901e9d40524992abf9c48a4163997eef"
+    "examples/综合示例/识别线缆颜色/assets/color-model.zip": {
+      "role": "index",
+      "sha256": "a5f37f1c327b0dc87e7b86c15231ca67773680fa500534657b824cb85d302f26",
+      "size": 2396792
     },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_autocomplete_w.py": {
-      "role": "observe",
-      "sha256": "f8cd80196c2841f65f53ca5ae1c4fb99c7c215b29cf88774e0b189c99e4cee79",
-      "size": 720,
-      "normalized_sha256": "f8cd80196c2841f65f53ca5ae1c4fb99c7c215b29cf88774e0b189c99e4cee79"
+    "examples/综合示例/识别线缆颜色/assets/edge-model.zip": {
+      "role": "index",
+      "sha256": "6b77e8025efbb1754a5a565ea42caa666795a29e96e82afbe1610b64f4e830c1",
+      "size": 2396639
     },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_autoexpand.py": {
-      "role": "observe",
-      "sha256": "85f913f8cbd5dfd5d52d3b7d00eedec231ec3e4ee7d117db4a2bb714eb1a7243",
-      "size": 4638,
-      "normalized_sha256": "85f913f8cbd5dfd5d52d3b7d00eedec231ec3e4ee7d117db4a2bb714eb1a7243"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_browser.py": {
-      "role": "observe",
-      "sha256": "bdfd3bd9ab02ee535e77f3233920f80891eb84d7042f7db381afc7766b3702eb",
-      "size": 8420,
-      "normalized_sha256": "bdfd3bd9ab02ee535e77f3233920f80891eb84d7042f7db381afc7766b3702eb"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_calltip.py": {
-      "role": "observe",
-      "sha256": "a67efd1c92e824321254f615d35a72508ee09d75e1058c3d01ad7d8bf3be1ebf",
-      "size": 13658,
-      "normalized_sha256": "a67efd1c92e824321254f615d35a72508ee09d75e1058c3d01ad7d8bf3be1ebf"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_calltip_w.py": {
-      "role": "observe",
-      "sha256": "7462c048c689f82c3ae6b5782a18776762f88055b80ae77a92243b6c0606e004",
-      "size": 686,
-      "normalized_sha256": "7462c048c689f82c3ae6b5782a18776762f88055b80ae77a92243b6c0606e004"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_codecontext.py": {
-      "role": "observe",
-      "sha256": "84e6b890b22b2abcc0865c691162b93c6ffb9b4e17f05011bdaffa770a52fcf0",
-      "size": 16082,
-      "normalized_sha256": "84e6b890b22b2abcc0865c691162b93c6ffb9b4e17f05011bdaffa770a52fcf0"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_colorizer.py": {
-      "role": "observe",
-      "sha256": "6a3fbb630e0ecc7aafc9c8bc56ece3462911c733aa3bb4c52ee55c1d897301d4",
-      "size": 22882,
-      "normalized_sha256": "6a3fbb630e0ecc7aafc9c8bc56ece3462911c733aa3bb4c52ee55c1d897301d4"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_config.py": {
-      "role": "observe",
-      "sha256": "02546eb557e57b1654da9016cf56f1826869f3e6c78bcafffb8a89013641c1a1",
-      "size": 32091,
-      "normalized_sha256": "02546eb557e57b1654da9016cf56f1826869f3e6c78bcafffb8a89013641c1a1"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_config_key.py": {
-      "role": "observe",
-      "sha256": "54d0c65e1f66d37c415d3fe533c8db891974f08e8fca6374596280d64db86586",
-      "size": 11462,
-      "normalized_sha256": "54d0c65e1f66d37c415d3fe533c8db891974f08e8fca6374596280d64db86586"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_configdialog.py": {
-      "role": "observe",
-      "sha256": "ff4cb730050116208c232cef2e4875b90765da6e7497b1b8ea73f43372e06a67",
-      "size": 55442,
-      "normalized_sha256": "ff4cb730050116208c232cef2e4875b90765da6e7497b1b8ea73f43372e06a67"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_debugger.py": {
-      "role": "observe",
-      "sha256": "6bd4a3eaf6a24022bfc355a84d2a6a5f57b4083668ced98ef2c10b5762083d75",
-      "size": 9788,
-      "normalized_sha256": "6bd4a3eaf6a24022bfc355a84d2a6a5f57b4083668ced98ef2c10b5762083d75"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_debugger_r.py": {
-      "role": "observe",
-      "sha256": "ccc0ba5e03ee1df449f78a164efdc6739f5a530315ab3971ac05c652bc779cea",
-      "size": 965,
-      "normalized_sha256": "ccc0ba5e03ee1df449f78a164efdc6739f5a530315ab3971ac05c652bc779cea"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_debugobj.py": {
-      "role": "observe",
-      "sha256": "5427a574cfcfd36a48e365f6f8864b226ee8d7eb48702ff1496570302b1d9acc",
-      "size": 1611,
-      "normalized_sha256": "5427a574cfcfd36a48e365f6f8864b226ee8d7eb48702ff1496570302b1d9acc"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_debugobj_r.py": {
-      "role": "observe",
-      "sha256": "22d74368ba175175b9c14315f9d82fd7ddde60ae93d2e5572e9a647de7e869eb",
-      "size": 545,
-      "normalized_sha256": "22d74368ba175175b9c14315f9d82fd7ddde60ae93d2e5572e9a647de7e869eb"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_delegator.py": {
-      "role": "observe",
-      "sha256": "559d39df8c1ff38d177943f245b87f5379ee5ea93399fd6b5f7bfa882e6ed8ca",
-      "size": 1567,
-      "normalized_sha256": "559d39df8c1ff38d177943f245b87f5379ee5ea93399fd6b5f7bfa882e6ed8ca"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_editmenu.py": {
-      "role": "observe",
-      "sha256": "ed3800137d48ffcf86ecb71afe5a24cd9ed381571f23036438ba8a97f502326a",
-      "size": 2564,
-      "normalized_sha256": "ed3800137d48ffcf86ecb71afe5a24cd9ed381571f23036438ba8a97f502326a"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_editor.py": {
-      "role": "observe",
-      "sha256": "654ae5ca7f747a4a88d2868de48c7bff1f35b26098075f840722e955fe4cb83e",
-      "size": 8151,
-      "normalized_sha256": "654ae5ca7f747a4a88d2868de48c7bff1f35b26098075f840722e955fe4cb83e"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_filelist.py": {
-      "role": "observe",
-      "sha256": "d4cea5fdba68fb9e361541820d44eed003c317f4ef14bb9df3406b8d2c53ef7c",
-      "size": 795,
-      "normalized_sha256": "d4cea5fdba68fb9e361541820d44eed003c317f4ef14bb9df3406b8d2c53ef7c"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_format.py": {
-      "role": "observe",
-      "sha256": "b356a2a8f5fe14c39c6af73623484df4ed930cc16ef4605f3b04fd9b618867a6",
-      "size": 23610,
-      "normalized_sha256": "b356a2a8f5fe14c39c6af73623484df4ed930cc16ef4605f3b04fd9b618867a6"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_grep.py": {
-      "role": "observe",
-      "sha256": "9d3128f6b027c648bee7f3c6d44b473d60ee17a000af366f00c00741e6033e16",
-      "size": 5134,
-      "normalized_sha256": "9d3128f6b027c648bee7f3c6d44b473d60ee17a000af366f00c00741e6033e16"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_help.py": {
-      "role": "observe",
-      "sha256": "85bccf41fc642e9814e15ac9c2e2a8b2b86864120dcc0d1fec2b1057bd9310ba",
-      "size": 891,
-      "normalized_sha256": "85bccf41fc642e9814e15ac9c2e2a8b2b86864120dcc0d1fec2b1057bd9310ba"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_help_about.py": {
-      "role": "observe",
-      "sha256": "47663dfbcddced35ad97631cebb690a30ab3aa724bde0a7174d11290ac79eb02",
-      "size": 5904,
-      "normalized_sha256": "47663dfbcddced35ad97631cebb690a30ab3aa724bde0a7174d11290ac79eb02"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_history.py": {
-      "role": "observe",
-      "sha256": "6319fe7810ed91786b503de80701a291a4f9abe54c9e101c19c0917b709e62f3",
-      "size": 5517,
-      "normalized_sha256": "6319fe7810ed91786b503de80701a291a4f9abe54c9e101c19c0917b709e62f3"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_hyperparser.py": {
-      "role": "observe",
-      "sha256": "cd2fbc788d4d75b514e53951dc90d00d41a8a87baad31bc1e380b7449bfcf183",
-      "size": 9082,
-      "normalized_sha256": "cd2fbc788d4d75b514e53951dc90d00d41a8a87baad31bc1e380b7449bfcf183"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_iomenu.py": {
-      "role": "observe",
-      "sha256": "8250eb60ea1d7760589febf38c171c8c6e202e527a680030233539db59439d8d",
-      "size": 2457,
-      "normalized_sha256": "8250eb60ea1d7760589febf38c171c8c6e202e527a680030233539db59439d8d"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_macosx.py": {
-      "role": "observe",
-      "sha256": "975e48ab453711c5072988e2e66a7fe51e716ac64e494f022a5ff82781ccd368",
-      "size": 3444,
-      "normalized_sha256": "975e48ab453711c5072988e2e66a7fe51e716ac64e494f022a5ff82781ccd368"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_mainmenu.py": {
-      "role": "observe",
-      "sha256": "faa064ffd9c8e30b1205e46bb4ede816c74b7948cfa34c7795ed19c35eac10d5",
-      "size": 1638,
-      "normalized_sha256": "faa064ffd9c8e30b1205e46bb4ede816c74b7948cfa34c7795ed19c35eac10d5"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_multicall.py": {
-      "role": "observe",
-      "sha256": "a199d3377480440d5d822248dc0b25bcd6351c9da47138c2d91fbfeff9dbf583",
-      "size": 1378,
-      "normalized_sha256": "a199d3377480440d5d822248dc0b25bcd6351c9da47138c2d91fbfeff9dbf583"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_outwin.py": {
-      "role": "observe",
-      "sha256": "4496f1158880573b8f3c11438109c93f7f36175ae5ad5005210687be4a6cbf89",
-      "size": 5669,
-      "normalized_sha256": "4496f1158880573b8f3c11438109c93f7f36175ae5ad5005210687be4a6cbf89"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_parenmatch.py": {
-      "role": "observe",
-      "sha256": "5e0ba86116e28d46e7db9ed33d85cf7caa837e1779e1b8feb5f6b6b4a837551e",
-      "size": 3544,
-      "normalized_sha256": "5e0ba86116e28d46e7db9ed33d85cf7caa837e1779e1b8feb5f6b6b4a837551e"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_pathbrowser.py": {
-      "role": "observe",
-      "sha256": "a7d9c5085ff5c64232897f6ee0a09258a41a35f153f47ff0f3b8fa97ec67be9e",
-      "size": 2422,
-      "normalized_sha256": "a7d9c5085ff5c64232897f6ee0a09258a41a35f153f47ff0f3b8fa97ec67be9e"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_percolator.py": {
-      "role": "observe",
-      "sha256": "133b134a46b23cf2c635be3116415fd388e3a1c1581bf1a77d7f7f0aff3a725b",
-      "size": 4065,
-      "normalized_sha256": "133b134a46b23cf2c635be3116415fd388e3a1c1581bf1a77d7f7f0aff3a725b"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_pyparse.py": {
-      "role": "observe",
-      "sha256": "8f386a9f535369afb495322e104077c66c5a3abb91917ec69f868b405120cf35",
-      "size": 19365,
-      "normalized_sha256": "8f386a9f535369afb495322e104077c66c5a3abb91917ec69f868b405120cf35"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_pyshell.py": {
-      "role": "observe",
-      "sha256": "ff47aecd0657edbd7bc920473fe2e55b0bb0db6f347dc52f5e81b767897d3bc5",
-      "size": 4965,
-      "normalized_sha256": "ff47aecd0657edbd7bc920473fe2e55b0bb0db6f347dc52f5e81b767897d3bc5"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_query.py": {
-      "role": "observe",
-      "sha256": "5e67e6fae841c5a70e6f0947cdcbd934db4ce057618ce3b564054c608158ad06",
-      "size": 15523,
-      "normalized_sha256": "5e67e6fae841c5a70e6f0947cdcbd934db4ce057618ce3b564054c608158ad06"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_redirector.py": {
-      "role": "observe",
-      "sha256": "2ad01e9c58ba94cbff0749aa7cb7d9cfd5cf458b6f46a6fde586dc6a9d8def8a",
-      "size": 4239,
-      "normalized_sha256": "2ad01e9c58ba94cbff0749aa7cb7d9cfd5cf458b6f46a6fde586dc6a9d8def8a"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_replace.py": {
-      "role": "observe",
-      "sha256": "321333b3eaad9ecbf633186bc625d4a60c4c736def0fa00665add2ab899eecb1",
-      "size": 8299,
-      "normalized_sha256": "321333b3eaad9ecbf633186bc625d4a60c4c736def0fa00665add2ab899eecb1"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_rpc.py": {
-      "role": "observe",
-      "sha256": "1e2d997f442002389b3dadb47ed8134947c664a32ef637f43afdcbd1b5c13823",
-      "size": 805,
-      "normalized_sha256": "1e2d997f442002389b3dadb47ed8134947c664a32ef637f43afdcbd1b5c13823"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_run.py": {
-      "role": "observe",
-      "sha256": "3cbd9ab33ef7ad8e575f798cc205988d5f106d8be0df20e12b794394c3342b9e",
-      "size": 15756,
-      "normalized_sha256": "3cbd9ab33ef7ad8e575f798cc205988d5f106d8be0df20e12b794394c3342b9e"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_runscript.py": {
-      "role": "observe",
-      "sha256": "4264a834dc230d397725f398d905d0746321d543c56644e5c89af59fe3fedb61",
-      "size": 777,
-      "normalized_sha256": "4264a834dc230d397725f398d905d0746321d543c56644e5c89af59fe3fedb61"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_scrolledlist.py": {
-      "role": "observe",
-      "sha256": "a84ec601c8786daf0564e978c97c0e14095c23f9a08bb64950f9cb541b074b3a",
-      "size": 496,
-      "normalized_sha256": "a84ec601c8786daf0564e978c97c0e14095c23f9a08bb64950f9cb541b074b3a"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_search.py": {
-      "role": "observe",
-      "sha256": "c0550b241c99a566f61929515ca97aedf99f73568df3dfe93078ed22cb54892b",
-      "size": 2459,
-      "normalized_sha256": "c0550b241c99a566f61929515ca97aedf99f73568df3dfe93078ed22cb54892b"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_searchbase.py": {
-      "role": "observe",
-      "sha256": "2b8550dd411b75c6152c4da90843e1221094400080f9a1752e383d0b776f775b",
-      "size": 5691,
-      "normalized_sha256": "2b8550dd411b75c6152c4da90843e1221094400080f9a1752e383d0b776f775b"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_searchengine.py": {
-      "role": "observe",
-      "sha256": "519ddd5633eb8732539594f79ed21a6544f65e599a0d5c8c84db3a488ccdad97",
-      "size": 11588,
-      "normalized_sha256": "519ddd5633eb8732539594f79ed21a6544f65e599a0d5c8c84db3a488ccdad97"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_sidebar.py": {
-      "role": "observe",
-      "sha256": "5279cd252f50c70cb7bcfb77894bc90281fc0c422820bf08ada4391f1fec0a2c",
-      "size": 26905,
-      "normalized_sha256": "5279cd252f50c70cb7bcfb77894bc90281fc0c422820bf08ada4391f1fec0a2c"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_squeezer.py": {
-      "role": "observe",
-      "sha256": "fd5f695e2b1c296719e0a5b494a93184cc7e28cca22e9265def8171b23276b6c",
-      "size": 19656,
-      "normalized_sha256": "fd5f695e2b1c296719e0a5b494a93184cc7e28cca22e9265def8171b23276b6c"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_stackviewer.py": {
-      "role": "observe",
-      "sha256": "15eaeabf43bbaf7d7bc795fb3dfd59c92f3691c73a20548513dcadef8d45b8bf",
-      "size": 991,
-      "normalized_sha256": "15eaeabf43bbaf7d7bc795fb3dfd59c92f3691c73a20548513dcadef8d45b8bf"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_statusbar.py": {
-      "role": "observe",
-      "sha256": "0e9b262b9ad0046cbb0af1101a651fcb88cd1cba38e474b863abbb074b260a02",
-      "size": 1133,
-      "normalized_sha256": "0e9b262b9ad0046cbb0af1101a651fcb88cd1cba38e474b863abbb074b260a02"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_text.py": {
-      "role": "observe",
-      "sha256": "55abe8a9d0bdb45efecb879207f1259702cdcf47dbc636d7cca8dd458f0dc70f",
-      "size": 6970,
-      "normalized_sha256": "55abe8a9d0bdb45efecb879207f1259702cdcf47dbc636d7cca8dd458f0dc70f"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_textview.py": {
-      "role": "observe",
-      "sha256": "e45b199106608c7c981c149d3b4ccf092e7a2e7e9430cc76887cd769b9aaf533",
-      "size": 7364,
-      "normalized_sha256": "e45b199106608c7c981c149d3b4ccf092e7a2e7e9430cc76887cd769b9aaf533"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_tooltip.py": {
-      "role": "observe",
-      "sha256": "b9a82e57761bbca3d4e07193652e8294895765092ef8a651f4dcf63acec7f153",
-      "size": 5385,
-      "normalized_sha256": "b9a82e57761bbca3d4e07193652e8294895765092ef8a651f4dcf63acec7f153"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_tree.py": {
-      "role": "observe",
-      "sha256": "62ae68d64105485107e8173f94ce09739f276004bc8fa65efa5add2c6188e166",
-      "size": 1752,
-      "normalized_sha256": "62ae68d64105485107e8173f94ce09739f276004bc8fa65efa5add2c6188e166"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_undo.py": {
-      "role": "observe",
-      "sha256": "c5178b2dd77d794938fa52adce719d4948a92ba1a689068cec1fb6888d033e0e",
-      "size": 4228,
-      "normalized_sha256": "c5178b2dd77d794938fa52adce719d4948a92ba1a689068cec1fb6888d033e0e"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_util.py": {
-      "role": "observe",
-      "sha256": "300f627fc2199deb246ec793ef47b032de742d763a4170c8bb15e19ccbf602a5",
-      "size": 308,
-      "normalized_sha256": "300f627fc2199deb246ec793ef47b032de742d763a4170c8bb15e19ccbf602a5"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_warning.py": {
-      "role": "observe",
-      "sha256": "d1efc442b3fb93de89fb0988c73f8536fc5099afb761d2b69ec101c239c8c193",
-      "size": 2740,
-      "normalized_sha256": "d1efc442b3fb93de89fb0988c73f8536fc5099afb761d2b69ec101c239c8c193"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_window.py": {
-      "role": "observe",
-      "sha256": "336f2b6994f5aacca9689f32249db20a8dac36934314b7d5ba391d94169d63c6",
-      "size": 1075,
-      "normalized_sha256": "336f2b6994f5aacca9689f32249db20a8dac36934314b7d5ba391d94169d63c6"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_zoomheight.py": {
-      "role": "observe",
-      "sha256": "6300aa47014a5c2dfc9bc0d6c3fb234dff4e4b60a6527d4cdfbb8c416f99df44",
-      "size": 999,
-      "normalized_sha256": "6300aa47014a5c2dfc9bc0d6c3fb234dff4e4b60a6527d4cdfbb8c416f99df44"
-    },
-    "install/VisionRT-0.1.0/python/Lib/idlelib/idle_test/test_zzdummy.py": {
-      "role": "observe",
-      "sha256": "4502524aaa1923393725c04e6b2f27077399190e42bc8903415e95718c5f3c6f",
-      "size": 4455,
-      "normalized_sha256": "4502524aaa1923393725c04e6b2f27077399190e42bc8903415e95718c5f3c6f"
+    "examples/综合示例/识别线缆颜色/识别线缆颜色.vrtapp": {
+      "role": "index",
+      "sha256": "df0af9b65dd58f8e2a25a2999bb3f69830afb778ea3596a84f1ab777246453a0",
+      "size": 1415
     },
     "src/common/CMakeLists.txt": {
       "role": "index",
@@ -1986,9 +461,9 @@
     },
     "src/common/Version.cpp": {
       "role": "index",
-      "sha256": "02c3548241a042da5928172c2ba6860ec225fd2efc7ee1c4114aa6cab1345210",
-      "size": 1657,
-      "normalized_sha256": "02c3548241a042da5928172c2ba6860ec225fd2efc7ee1c4114aa6cab1345210"
+      "sha256": "f2738cf351cc7126fa266f27abbf1855dd27a070cc94ca8fa0dad06c494d9613",
+      "size": 1856,
+      "normalized_sha256": "f2738cf351cc7126fa266f27abbf1855dd27a070cc94ca8fa0dad06c494d9613"
     },
     "src/common/include/common/LoggerBinding.h": {
       "role": "index",
@@ -2004,9 +479,9 @@
     },
     "src/common/include/common/Version.h": {
       "role": "index",
-      "sha256": "0a36ac827ae632eafbfd3bb94f04900af6436390e655ba77d76621f13264a723",
-      "size": 1614,
-      "normalized_sha256": "0a36ac827ae632eafbfd3bb94f04900af6436390e655ba77d76621f13264a723"
+      "sha256": "305ad38163efc2f2c802c42ed2bb14f6f4ee4af98dbfbaa4042ac3931e00c1ee",
+      "size": 1711,
+      "normalized_sha256": "305ad38163efc2f2c802c42ed2bb14f6f4ee4af98dbfbaa4042ac3931e00c1ee"
     },
     "src/core/CMakeLists.txt": {
       "role": "index",
@@ -2085,12 +560,6 @@
       "sha256": "2e80efb976ee6326b5634840ce7eb8c2e29189bf4bb2781d450575da3d5e23ca",
       "size": 39297,
       "normalized_sha256": "2e80efb976ee6326b5634840ce7eb8c2e29189bf4bb2781d450575da3d5e23ca"
-    },
-    "src/core/ToolIntegrations.cpp": {
-      "role": "index",
-      "sha256": "25b9b3f89f29f049b37c890099c81d03b50ae767b5407a76f647a0058bc6c774",
-      "size": 5931,
-      "normalized_sha256": "25b9b3f89f29f049b37c890099c81d03b50ae767b5407a76f647a0058bc6c774"
     },
     "src/core/ToolPackage.cpp": {
       "role": "index",
@@ -2236,12 +705,6 @@
       "size": 4334,
       "normalized_sha256": "b9b8917030fe86c52747dca93f05cf3d99d3e2f8539be170f3872e2cd46cb055"
     },
-    "src/core/include/core/ToolIntegrations.h": {
-      "role": "index",
-      "sha256": "99919734f77db323008819abb35c44ccb9feb52f7ef7f5b1fe02703ac660d373",
-      "size": 1633,
-      "normalized_sha256": "99919734f77db323008819abb35c44ccb9feb52f7ef7f5b1fe02703ac660d373"
-    },
     "src/core/include/core/ToolPackage.h": {
       "role": "index",
       "sha256": "a4980c692b42965f92f2e29be840e13b594e39b7ff810f32ce27c3a5635db455",
@@ -2322,9 +785,9 @@
     },
     "src/main.cpp": {
       "role": "index",
-      "sha256": "6f7bbb310e9d71d113b2b60154fbea1ec6db580413e67d58b86f518dccaf745b",
-      "size": 13652,
-      "normalized_sha256": "6f7bbb310e9d71d113b2b60154fbea1ec6db580413e67d58b86f518dccaf745b"
+      "sha256": "3d1ea675fa0f220d033203ed3581ef2dbc13d0b488c1509bf6dbe2d4f2679fba",
+      "size": 11117,
+      "normalized_sha256": "3d1ea675fa0f220d033203ed3581ef2dbc13d0b488c1509bf6dbe2d4f2679fba"
     },
     "src/plugins/CMakeLists.txt": {
       "role": "index",
@@ -2340,15 +803,15 @@
     },
     "src/plugins/PluginLoader.cpp": {
       "role": "index",
-      "sha256": "f1dfacdbb31eb8b9f5485da09a90d88165624f82bee46df3841073dcb587c4e0",
-      "size": 16689,
-      "normalized_sha256": "f1dfacdbb31eb8b9f5485da09a90d88165624f82bee46df3841073dcb587c4e0"
+      "sha256": "d0f923486bcfe4655a3e7cd754ac7268b21019c74adad61642294417210da0cb",
+      "size": 21502,
+      "normalized_sha256": "d0f923486bcfe4655a3e7cd754ac7268b21019c74adad61642294417210da0cb"
     },
     "src/plugins/include/plugins/PluginLoader.h": {
       "role": "index",
-      "sha256": "98848621efa142c7055999797225416dc948a678b4076a30cfe31fcd60388c5e",
-      "size": 3014,
-      "normalized_sha256": "98848621efa142c7055999797225416dc948a678b4076a30cfe31fcd60388c5e"
+      "sha256": "f4b91c06e249e3bb85c958557b578db015f43b4020ea5ab58e608c710b49f309",
+      "size": 3708,
+      "normalized_sha256": "f4b91c06e249e3bb85c958557b578db015f43b4020ea5ab58e608c710b49f309"
     },
     "src/python/CMakeLists.txt": {
       "role": "index",
@@ -2568,15 +1031,15 @@
     },
     "src/ui/AboutReport.cpp": {
       "role": "index",
-      "sha256": "d598203087a1ab8f8f05187adff8f91c6f12e83b09f0a7dae7e36f1c7e771fee",
-      "size": 3385,
-      "normalized_sha256": "d598203087a1ab8f8f05187adff8f91c6f12e83b09f0a7dae7e36f1c7e771fee"
+      "sha256": "d2775040ee7ee98d49dd75eaeaa68e9f40306fb91902d18f746d9c5173651193",
+      "size": 3068,
+      "normalized_sha256": "d2775040ee7ee98d49dd75eaeaa68e9f40306fb91902d18f746d9c5173651193"
     },
     "src/ui/AppController.cpp": {
       "role": "index",
-      "sha256": "193ea9e9ea074bc65c59a88dfd153406a3db81018b37679c95aa7877b3aff22f",
-      "size": 86259,
-      "normalized_sha256": "193ea9e9ea074bc65c59a88dfd153406a3db81018b37679c95aa7877b3aff22f"
+      "sha256": "33d973d322929222ea3b23da7ae16b7ca40ded294d6610af25316f8837e7e30e",
+      "size": 85088,
+      "normalized_sha256": "33d973d322929222ea3b23da7ae16b7ca40ded294d6610af25316f8837e7e30e"
     },
     "src/ui/AppControllerAssist.cpp": {
       "role": "index",
@@ -2646,9 +1109,9 @@
     },
     "src/ui/AppController_p.h": {
       "role": "index",
-      "sha256": "5a4a1a00a80a2608f870c2dda92abca7b1df4546b3ba6e5345d4a9b1d6bd776c",
-      "size": 22482,
-      "normalized_sha256": "5a4a1a00a80a2608f870c2dda92abca7b1df4546b3ba6e5345d4a9b1d6bd776c"
+      "sha256": "400b630c7c793b342b3424fb640eb951a1c46cb699abb3e571bfd4e91bcff222",
+      "size": 22371,
+      "normalized_sha256": "400b630c7c793b342b3424fb640eb951a1c46cb699abb3e571bfd4e91bcff222"
     },
     "src/ui/AssistPreview.cpp": {
       "role": "index",
@@ -2856,9 +1319,9 @@
     },
     "src/ui/include/ui/AboutReport.h": {
       "role": "index",
-      "sha256": "392b0e8a38a84d65b8d59c973e9e1f04fbd9f0ee9eb7a88dc5a92813467726af",
-      "size": 986,
-      "normalized_sha256": "392b0e8a38a84d65b8d59c973e9e1f04fbd9f0ee9eb7a88dc5a92813467726af"
+      "sha256": "c572adec69aae4d1b15e58ea775d766ff6c3e2cc264d361769fa407d50936a25",
+      "size": 901,
+      "normalized_sha256": "c572adec69aae4d1b15e58ea775d766ff6c3e2cc264d361769fa407d50936a25"
     },
     "src/ui/include/ui/AppController.h": {
       "role": "index",
@@ -3250,12 +1713,6 @@
       "size": 7478,
       "normalized_sha256": "fb83280fe4ba0db40a7a65c7d0cf3d5a57c56e4afa629fbda3b300c4c16972fd"
     },
-    "src/ui/qml/RoiGeometryEditor.qml": {
-      "role": "index",
-      "sha256": "5ef0527f8fcd75a61a88f50adf86408fee5adb0d18389e118a464682302cf47f",
-      "size": 2337,
-      "normalized_sha256": "5ef0527f8fcd75a61a88f50adf86408fee5adb0d18389e118a464682302cf47f"
-    },
     "src/ui/qml/SelectTypeEditor.qml": {
       "role": "index",
       "sha256": "c693e7add753887d9b9a669f90ffbeb7489e34441893446164c3797599938458",
@@ -3390,9 +1847,9 @@
     },
     "tests/CMakeLists.txt": {
       "role": "observe",
-      "sha256": "24fb31ffb4099d79addd32f06113b393306c68b85e5c31fa4c82aeea1280f7d7",
-      "size": 41095,
-      "normalized_sha256": "24fb31ffb4099d79addd32f06113b393306c68b85e5c31fa4c82aeea1280f7d7"
+      "sha256": "f6a16c00d9c77b4dc949c9178ddeaca4c9dfd2fd9b8e89eee0b5662512405b7b",
+      "size": 39788,
+      "normalized_sha256": "f6a16c00d9c77b4dc949c9178ddeaca4c9dfd2fd9b8e89eee0b5662512405b7b"
     },
     "tests/DirectoryEvents.h": {
       "role": "observe",
@@ -3844,29 +2301,17 @@
       "size": 23949,
       "normalized_sha256": "109b9666695a7b6dc9d8fc88d63038c2d8eb71ef813c3c56336ac26aca162920"
     },
-    "tests/test_build_metadata_integration.py": {
-      "role": "observe",
-      "sha256": "d8d5ebf2217cadae3c3fbfcf900cb3fcd7d2457ff5eca00578a72a9aa4eba28a",
-      "size": 13541,
-      "normalized_sha256": "076f7a16ff6df8f644a9d3cce0122361caa5ae1725de835827db903d04bff5cb"
-    },
     "tests/test_package_app.py": {
       "role": "observe",
-      "sha256": "bba9b3323eb413bcde379f64caef2f06deb3eee7201acb61b58685ba3be5a39b",
-      "size": 58896,
-      "normalized_sha256": "bba9b3323eb413bcde379f64caef2f06deb3eee7201acb61b58685ba3be5a39b"
+      "sha256": "4145721dc02a89b9d319216e846b351d69e05433b09633beb286c8673b92319e",
+      "size": 41863,
+      "normalized_sha256": "4145721dc02a89b9d319216e846b351d69e05433b09633beb286c8673b92319e"
     },
     "tests/test_plugin_module.cpp": {
       "role": "observe",
       "sha256": "63f0303dd109be0996d00573c9805ba9cd28acec7193214502ccc223203f5f70",
       "size": 8449,
       "normalized_sha256": "63f0303dd109be0996d00573c9805ba9cd28acec7193214502ccc223203f5f70"
-    },
-    "tests/test_release_evidence.py": {
-      "role": "observe",
-      "sha256": "4fbf609777dd015ba96418a7f82837c7c4807f17e89849be10cf36e3d97145e5",
-      "size": 8469,
-      "normalized_sha256": "4fbf609777dd015ba96418a7f82837c7c4807f17e89849be10cf36e3d97145e5"
     },
     "tests/tool_discovery_contract.cpp": {
       "role": "observe",
@@ -3996,9 +2441,9 @@
     },
     "tests/version_contract.cpp": {
       "role": "observe",
-      "sha256": "0e6a812c44fa79e5c5b44c37f2098dbe38ed9642881e871904edbf25fe89e5f6",
-      "size": 2359,
-      "normalized_sha256": "0e6a812c44fa79e5c5b44c37f2098dbe38ed9642881e871904edbf25fe89e5f6"
+      "sha256": "d079b38316ef9f93f0b49e4fe116e3a7168cde5c00c7fb780d6bb2f93ad4b05d",
+      "size": 2481,
+      "normalized_sha256": "d079b38316ef9f93f0b49e4fe116e3a7168cde5c00c7fb780d6bb2f93ad4b05d"
     },
     "tests/viewport_contract.cpp": {
       "role": "observe",
@@ -4122,9 +2567,9 @@
     },
     "tests/workbench_popups.cpp": {
       "role": "observe",
-      "sha256": "9ec0fb738fcb77d014b9e2a171e61cfa207febde75312cc61b2b37c15c0205e3",
-      "size": 40220,
-      "normalized_sha256": "9ec0fb738fcb77d014b9e2a171e61cfa207febde75312cc61b2b37c15c0205e3"
+      "sha256": "3fc244d5ca1bbb85d6f2fd3bda189fd59427220ca1ddf335c0a8a8c6414cb560",
+      "size": 38465,
+      "normalized_sha256": "3fc244d5ca1bbb85d6f2fd3bda189fd59427220ca1ddf335c0a8a8c6414cb560"
     },
     "tests/workbench_publication_contract.cpp": {
       "role": "observe",
@@ -4182,9 +2627,9 @@
     },
     "tools/README.md": {
       "role": "index",
-      "sha256": "c6ffd91ee6aa4e8300262e6ba0b26f26f13baef369d1844f48aab0c462f052c1",
-      "size": 5285,
-      "normalized_sha256": "c6ffd91ee6aa4e8300262e6ba0b26f26f13baef369d1844f48aab0c462f052c1"
+      "sha256": "790f10b408743968e75d62a59efebe1fcd584c8370e3959f8baa2ec32fa1cfbd",
+      "size": 3958,
+      "normalized_sha256": "790f10b408743968e75d62a59efebe1fcd584c8370e3959f8baa2ec32fa1cfbd"
     },
     "tools/archive_evidence.py": {
       "role": "index",
@@ -4224,21 +2669,15 @@
     },
     "tools/package_app.py": {
       "role": "index",
-      "sha256": "b982a0b6a7efdc5126bc4ca35211f84e485894152e29f41e610bad4db19bc38f",
-      "size": 61719,
-      "normalized_sha256": "b982a0b6a7efdc5126bc4ca35211f84e485894152e29f41e610bad4db19bc38f"
-    },
-    "tools/release_evidence.py": {
-      "role": "index",
-      "sha256": "2c9184078c3fb29cbdc7ce748e7f1b1ee806d336adad32282615749f3ce52d5e",
-      "size": 14083,
-      "normalized_sha256": "2c9184078c3fb29cbdc7ce748e7f1b1ee806d336adad32282615749f3ce52d5e"
+      "sha256": "4ce742d43f7ea57a1c8efbe4072c2e787c1640277cf429b28a8a6bd11a7aa0e8",
+      "size": 57389,
+      "normalized_sha256": "4ce742d43f7ea57a1c8efbe4072c2e787c1640277cf429b28a8a6bd11a7aa0e8"
     },
     "tools/runtime_dependencies.py": {
       "role": "index",
-      "sha256": "a8c52b6882cfa004903901999c365a691e9a925bc818ac0856e8a083a8dca5f3",
-      "size": 7310,
-      "normalized_sha256": "a8c52b6882cfa004903901999c365a691e9a925bc818ac0856e8a083a8dca5f3"
+      "sha256": "e36d4b5372fba6f79e8cb9951b98cdd3f7500be6d59df89e46c69bbff1e4fe3e",
+      "size": 6532,
+      "normalized_sha256": "e36d4b5372fba6f79e8cb9951b98cdd3f7500be6d59df89e46c69bbff1e4fe3e"
     },
     "tools/verify_ui_notifications.cjs": {
       "role": "index",
@@ -4248,14 +2687,14 @@
     },
     "tools/visionrt_validate_tool.cpp": {
       "role": "index",
-      "sha256": "bd4dc7cf669d7e09a66a9306d58a2bf435884b933ceb208b502a50bc453d5159",
-      "size": 4618,
-      "normalized_sha256": "bd4dc7cf669d7e09a66a9306d58a2bf435884b933ceb208b502a50bc453d5159"
+      "sha256": "8256c2293aa186173e3dd362a87ca653a7cb4a46d96bb484ff9a6f7b2a270615",
+      "size": 5179,
+      "normalized_sha256": "8256c2293aa186173e3dd362a87ca653a7cb4a46d96bb484ff9a6f7b2a270615"
     }
   },
   "managed_scope": {
     "version": "managed-scope-baseline/v1",
-    "policy_identity": "e0f548d87fe5462c412a1c54409871a60ddf2ae5c30609258ff8739fdfcc8e76",
+    "policy_identity": "c16a0ea2fb3974bcfaa4a2b1758f0935dc4c486f356ef16d4672d59edb72ab2d",
     "observe_change_policy": "review_required",
     "budget_policy_identity": "15e9b37a6c57e9bf03c9df3d0d049eb5b9a7f5540f9d34960408114e2538a32d",
     "budget_policy": {

@@ -13,7 +13,7 @@ README.md[SG4T]: F:介绍工业视觉低代码平台并指向工程文档与常�
 WORKLOG.md[SG6L]: F:维护唯一任务账本，记录实际交付、验证证据和恢复入口 | R:code:AGENTS.md | A:- | S:真实日志按最新在前追加于固定示例之后；未验证项不得记完成；仅用户可拍板阻塞进入顶部裁决区
 
 ===/<repository>/cmake/===
-AddModule.cmake[FV8T]: F:统一创建模块DLL、导出头、日志接入、安装规则和模块元数据清单 | R:code:cmake/ModuleLogging.cpp.in,code:cmake/WriteBuildInfo.cmake | A:visionrt_add_module,visionrt_module_logging,visionrt_write_module_catalog | S:include目录输入仅作头文件，定义表不得交给DLL链接器；模块默认隐藏符号；元数据取链接后实际产物，清单从注册目标派生
+AddModule.cmake[FV8T]: F:统一创建模块DLL、导出头、日志接入与安装规则 | R:code:cmake/ModuleLogging.cpp.in | A:visionrt_add_module,visionrt_module_logging | S:include目录输入仅作头文件，定义表不得交给DLL链接器；模块默认隐藏符号
 AddTest.cmake[FQ7S]: F:注册契约测试、成本分组、运行环境与聚合构建目标 | R:code:tests/CMakeLists.txt | A:visionrt_contract,visionrt_group_test,visionrt_audit_test_groups | S:UI测试共享桌面资源锁；测试目标不参与默认构建；空组和不存在的前置目标在配置时失败
 Config3rdparty.cmake[FV4T]: F:为Taskflow头文件库提供接口目标 | R:code:CMakeLists.txt | A:visionrt_taskflow | S:-
 ConfigBuildTree.cmake[FV5T]: F:统一构建树bin、lib输出路径与Debug名称后缀 | R:code:CMakeLists.txt | A:CMAKE_RUNTIME_OUTPUT_DIRECTORY,CMAKE_DEBUG_POSTFIX | S:MSVC各配置输出到同层目录，构建树相互隔离
@@ -25,33 +25,32 @@ ConfigPython.cmake[FV7T]: F:解析CPython嵌入开发资源、pybind11头、测�
 ConfigQT.cmake[FV6T]: F:解析Qt依赖、启用自动代码生成并定位部署工具 | R:code:cmake/ConfigDependencyDefaults.cmake | A:VISIONRT_QT_BIN,VISIONRT_WINDEPLOYQT | S:Qt最低要求6.5，QTP0004仅在6.8及以上启用
 ConfigQuickUI.cmake[FV5T]: F:复用QuickUI子模块或导入包并确定QML运行资源目录 | R:code:.gitmodules | A:VISIONRT_QUICKUI_DLL,VISIONRT_QUICKUI_QML_ROOT | S:优先构建本地子模块；导入目标与源码目标使用不同资源定位
 ConfigSpdlog.cmake[FV6T]: F:从固定子模块构建仅供内部模块链接的spdlog静态库 | R:code:.gitmodules,code:cmake/AddModule.cmake | A:spdlog::spdlog | S:关闭示例、测试、安装、共享库与外部fmt，不在运行期下载依赖
-ConfigVersion.cmake[FV7S]: F:采集Git及Contracts身份并为目标生成版本头和符号版本配置 | R:code:cmake/GetGitRevisionDescription.cmake,code:cmake/VersionDef.h.in,code:cmake/VersionUtils.h.in | A:configure_version,configure_symbol_versioning | S:Contracts构建时刻不复用宿主配置时间，真实构建元数据由产物生成
-Deploy.cmake.in[OV8T]: F:按宿主与桥接运行依赖闭包生成便携部署目录 | R:code:CMakeLists.txt,code:cmake/AddModule.cmake | A:DESTINATION | S:排除CPython与系统运行库；未解析依赖或模块不在闭包即失败；Qt部署失败不能宣布目录可用
+ConfigVersion.cmake[FV7S]: F:采集Git身份与UTC构建时间戳并为目标生成版本头和符号版本配置 | R:code:cmake/GetGitRevisionDescription.cmake,code:cmake/VersionDef.h.in,code:cmake/VersionBuildTime.h.in,code:cmake/VersionUtils.h.in | A:configure_version,configure_symbol_versioning | S:BUILT_AT_EPOCH非纯数字时回退为0；Contracts版本改由自身C++接口提供，不在宿主配置期缓存
+Deploy.cmake.in[OV8T]: F:按宿主与桥接运行依赖闭包及Qt运行时生成便携部署目录 | R:code:CMakeLists.txt | A:DESTINATION | S:排除CPython与系统运行库；存在未解析依赖或windeployqt失败时立即报错中止
 GetGitRevisionDescription.cmake[XV5M]: F:读取Git引用、提交与分支并提供标签描述和工作区变更查询 | R:code:cmake/GetGitRevisionDescription.cmake.in | A:get_git_head_revision,git_describe,git_get_exact_tag,git_local_changes,git_branch | S:复制HEAD与引用到构建树，使提交变化触发重新配置；dirty查询不计未跟踪文件
 GetGitRevisionDescription.cmake.in[FV5T]: F:为版本配置解析普通引用、packed-refs或游离HEAD的提交哈希 | R:code:cmake/GetGitRevisionDescription.cmake | A:HEAD_REF,HEAD_HASH | S:引用文件经configure_file复制以进入CMake依赖追踪
 ModuleLogging.cpp.in[IO6T]: F:生成各DLL默认日志器的注册与恢复实现 | R:code:cmake/ModuleLogging.h.in,code:src/common/include/common/LoggerBinding.h | A:registerLogger,unregisterLogger | S:每个模块保存原默认logger，解绑时从本模块registry移除共享logger再恢复原值
 ModuleLogging.h.in[IO5T]: F:生成带模块导出标记的日志器注册接口 | R:code:cmake/ModuleLogging.cpp.in | A:registerLogger,unregisterLogger | S:-
 PrintConfig.cmake[XV3T]: F:输出版本、编译器、CPython开发库、运行目录和构建开关摘要 | R:code:CMakeLists.txt | A:- | S:-
-VersionBuildTime.h.in[FV4T]: F:生成仅供版本实现使用的构建时间宏 | R:code:cmake/ConfigVersion.cmake | A:BUILD_TIME | S:-
+VersionBuildTime.h.in[FV4T]: F:生成仅供版本实现使用的构建时间字符串与纪元秒宏 | R:code:cmake/ConfigVersion.cmake | A:BUILD_TIME,BUILT_AT_EPOCH | S:-
 VersionDef.h.in[LV6S]: F:生成版本分量、整数编码、构建字符串和API选择宏 | R:code:cmake/ConfigVersion.cmake,code:cmake/ConfigCompiler.cmake | A:MAKE_VERSION,VERSION,VERSION_STRING,VERSION_API | S:整数版本按百万、万、百、一位组合；变参展开依赖MSVC标准预处理器
-VersionUtils.h.in[FV4T]: F:生成宿主与Contracts提交、分支及版本内部宏 | R:code:cmake/ConfigVersion.cmake | A:COMMIT,BRANCH,CONTRACTS_VERSION | S:-
-WriteBuildInfo.cmake[OV7T]: F:通过共享CMake与Git查询生成组件身份、dirty及实际产物时间元数据 | R:code:cmake/AddModule.cmake,code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake | A:COMPONENT,OUTPUT,REPO_DIR,SOURCE_FILE,SCAN_DIR,RELEASE_BUILD | S:原生构建不调用Python；发布拒绝脏或未知候选；优先取产物修改时刻，不能用配置时间冒充构建完成
+VersionUtils.h.in[FV4T]: F:生成宿主Git提交与分支内部宏 | R:code:cmake/ConfigVersion.cmake | A:COMMIT,BRANCH | S:-
 check_git_workspace.py[XV6T]: F:为Python打包代码适配共享CMake的Git工作区查询 | R:code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake,code:tools/package_app.py | A:check_git_workspace | S:Git状态策略只在共享CMake实现；失败保留unknown，不把查询失败判成干净
 
 ===/<repository>/docs/===
-README.md[SG7T]: F:索引共享契约、模块实现、工作台交互组件、构建验证及仓库认知入口 | R:code:WORKLOG.md,code:src/ui/AppControllerAssist.cpp,code:src/ui/AppControllerBindings.cpp,code:src/ui/qml/OutputPanel.qml,code:examples/README.md | A:- | S:只维护实现入口，运行证据归WORKLOG，避免复述代码形成第二份事实
+README.md[SG7T]: F:索引共享契约、模块实现、工作台交互组件、构建配置与仓库认知入口 | R:code:WORKLOG.md,code:cmake/ConfigVersion.cmake,code:tools/README.md,code:examples/README.md | A:- | S:只维护实现入口，运行证据归WORKLOG，避免复述代码形成第二份事实
 
 ===/<repository>/examples/===
 README.md[SA5T]: F:索引无编号五个综合示例的.vrtapp工程、集中图片、训练资源包和验证入口 | R:code:src/core/include/core/ProjectArchive.h,code:tools/package_app.py | A:- | S:修改安装示例须另存；原图存examples/images，训练资源包与描述文件存assets，相对路径均基于安装目录
 
 ===/<repository>/src/common/===
 CMakeLists.txt[FV5T]: F:构建共享common模块并生成公共版本头 | R:code:cmake/AddModule.cmake,code:src/common/Version.cpp | A:visionrt_common | S:-
-Version.cpp[CV5T]: F:将生成宏转换为宿主及Contracts的结构化版本查询 | R:code:src/common/include/common/Version.h,code:cmake/ConfigVersion.cmake | A:GetVersion,GetContractsVersion,GetFullVersionString | S:Contracts构建时刻在此返回未知，由实际组件元数据提供
+Version.cpp[CV5T]: F:将宿主生成宏与Contracts C++版本接口转换为结构化版本与构建信息 | R:code:src/common/include/common/Version.h,code:cmake/ConfigVersion.cmake,code:3rdparty/VisionRTContracts/include/visionrt/contracts/Version.h | A:GetHostBuildInfo,GetContractsVersion,GetVersion,GetFullVersionString | S:Contracts名称、提交与构建时刻直接取自Contracts自身C++库，不复用宿主配置宏
 
 ===/<repository>/src/common/include/common/===
 LoggerBinding.h[CO6T]: F:通过RAII给多个模块注册同一日志器并逆序解绑 | R:code:cmake/ModuleLogging.cpp.in | A:LoggerRegistration,LoggerBinding | S:不可复制，析构按注册逆序恢复各模块logger
 Singleton.h[CU4T]: F:提供QML单例注册所需的实例与工厂声明宏 | R:- | A:VISIONRT_QML_SINGLETON | S:-
-Version.h[LV5T]: F:定义组件构建信息、结构化版本及导出查询接口 | R:code:src/common/Version.cpp | A:ComponentBuildInfo,VersionInfo,GetVersion | S:built_at_epoch为零表示未知，组件时间来自构建产物
+Version.h[LV5T]: F:定义组件构建信息、结构化版本及导出查询接口 | R:code:src/common/Version.cpp | A:ComponentBuildInfo,VersionInfo,GetHostBuildInfo,GetContractsVersion,GetVersion | S:built_at_epoch为零表示未知
 
 ===/<repository>/src/core/===
 CMakeLists.txt[FV5T]: F:汇集工具声明、包发现、工程编辑、容器和存储源码构建core模块 | R:code:cmake/AddModule.cmake,code:src/core/ProjectArchive.cpp,code:src/core/ToolPackage.cpp | A:visionrt_core | S:-
@@ -112,15 +111,15 @@ LogModel.h[LO5T]: F:公开有界日志列表模型、容量和文本复制接口
 LogService.h[LO8M]: F:声明进程级日志服务、配置、消息来源及有界文本接口 | R:code:src/log/LogService.cpp | A:LogService,LogConfig,LogRecord,LogSource,BoundedText | S:生产者共享锁与关闭独占锁形成排空屏障；窗口隐藏不复制GUI数据；阈值变化只影响新消息
 
 ===/<repository>/src/===
-main.cpp[EG8M]: F:启动Qt工作台、日志、模块绑定与缩略图提供者，提供工程运行、截图和Python取证命令 | R:code:src/ui/AppController.cpp,code:src/log/LogService.cpp,code:src/ui/UiPreferences.cpp | A:main,--project,--python-report,--run-once,--screenshot | S:禁用Qt磁盘shader缓存；加载Main.qml前注册visionrt_training与visionrt_results提供者；日志寿命覆盖控制器和QML销毁；Python取证模式不开窗口
+main.cpp[EG8M]: F:启动Qt工作台、日志、模块绑定与缩略图提供者，并提供工程运行和截图命令 | R:code:src/ui/AppController.cpp,code:src/log/LogService.cpp,code:src/ui/UiPreferences.cpp | A:main,--project,--run-once,--screenshot | S:禁用Qt磁盘shader缓存；加载Main.qml前注册visionrt_training与visionrt_results提供者；日志寿命覆盖控制器和QML销毁
 
 ===/<repository>/src/plugins/===
 CMakeLists.txt[FV5T]: F:构建依赖core的原生插件加载模块 | R:code:cmake/AddModule.cmake | A:visionrt_plugins | S:-
 LoadedModule.h[RE6T]: F:以RAII持有原生模块句柄、搜索目录cookie与工厂注册表 | R:code:src/plugins/PluginLoader.cpp | A:LoadedModule | S:实例与输出Owner持有模块共享引用，句柄只能在最后引用释放后卸载
-PluginLoader.cpp[IE8L]: F:加载并缓存原生动态库模块，校验ABI与工厂并适配初始化、执行、训练、EasyTouch及释放 | R:code:src/plugins/LoadedModule.h,code:src/plugins/include/plugins/PluginLoader.h | A:PluginLoader::loadModule,PluginLoader::createAdapter,DomainToolAdapter | S:train与easyTouch无需先initialize；execute/train输出及easyTouch建议值均绑定LoadedModule为Owner保活动态库；同路径重入加载返Busy，被拒模块解锁后卸载；同一工具ID禁止跨模块重复注册，实例须经factory->destroy释放
+PluginLoader.cpp[IE8L]: F:加载工具包总库与原生模块DLL，校验ABI与工厂并适配初始化、执行、训练、EasyTouch及释放 | R:code:src/plugins/LoadedModule.h,code:src/plugins/include/plugins/PluginLoader.h,code:3rdparty/VisionRTContracts/include/visionrt/contracts/PackageApi.h | A:PluginLoader::probePackageInfo,PluginLoader::probePackageLibrary,PluginLoader::loadModule,PluginLoader::createAdapter,DomainToolAdapter | S:探测PackageApi严格校验abi_major、struct_bytes与ComponentVersionInfo大小；train与easyTouch无需initialize并绑LoadedModule保活DLL；同路径重入返Busy且禁跨模块重工具ID
 
 ===/<repository>/src/plugins/include/plugins/===
-PluginLoader.h[LE7T]: F:公开原生插件加载提供者及支持执行、训练、EasyTouch与生命周期诊断的适配器接口 | R:code:src/plugins/PluginLoader.cpp | A:PluginLoader,DomainToolAdapter | S:按规范库路径共享加载与失败缓存，注册变更清空失败缓存；train与easyTouch允许未初始化实例调用，返回值持模块Owner
+PluginLoader.h[LE7T]: F:公开工具包元数据探测、原生插件加载提供者及执行、训练与EasyTouch适配器接口 | R:code:src/plugins/PluginLoader.cpp,code:src/common/include/common/Version.h,code:3rdparty/VisionRTContracts/include/visionrt/contracts/PackageApi.h | A:PackageMetadata,PluginLoader,DomainToolAdapter | S:按规范库路径共享加载与失败缓存，注册变更清空失败缓存；train与easyTouch允许未初始化实例调用，返回值持模块Owner
 
 ===/<repository>/src/python/===
 CMakeLists.txt[FV6T]: F:构建不链接CPython的Python后端与异步探测模块 | R:code:src/python/PythonBackend.cpp,code:src/python_bridge/CMakeLists.txt | A:visionrt_python | S:仅注入编译Python主次版本和桥接文件名，桥接本体运行期加载
@@ -175,8 +174,8 @@ ReceiveTool.h[LW4T]: F:声明跨流程接收宿主绑定的注册入口 | R:code
 SelectTool.h[LW4T]: F:声明合流宿主绑定的注册入口 | R:code:src/tools/SelectTool.cpp | A:registerSelectTools | S:-
 
 ===/<repository>/src/ui/===
-AboutReport.cpp[IU5T]: F:生成宿主、工具包、Contracts与运行环境的关于文本 | R:code:src/ui/include/ui/AboutReport.h | A:aboutReportText | S:组件构建时间缺失显示未知，不能借用其他组件时间；本地时间附UTC偏移
-AppController.cpp[AU9L]: F:装配工作台服务、增量列表模型与缩略图提供者，协调工程、运行期只读选点、活动同步、读回、声明驱动页签和设置生命周期 | R:code:src/ui/AppController_p.h,code:src/ui/ResultPresentation.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/ThumbnailImageProvider.cpp,code:src/runtime/RuntimeEngine.cpp | A:AppController,AppController::save,AppController::applySettings,AppController::registerImageProviders,AppController::setParameterMode | S:运行期允许selectNode但不自动恢复训练态；start前将训练会话的kModelPathPort写回节点；Loop置图像抑制，单次/单节点或清理恢复；单节点运行不改写底部全流程统计；poll仅在readsAllowed或enteringReadback时重建参数；初始化页仅存在非派生initParams时显示，训练页按能力显示；保存先落盘候选副本且内置示例须另存；关闭与析构置tearingDown并依次停Assist、排空读者、析构运行时后再释放Python
+AboutReport.cpp[IU5T]: F:生成宿主、工具包与Contracts版本及构建时间的关于文本 | R:code:src/ui/include/ui/AboutReport.h | A:aboutReportText | S:组件构建时间缺失显示未知，不能借用其他组件时间；本地时间附UTC偏移
+AppController.cpp[AU9L]: F:装配工作台服务、增量列表模型与缩略图提供者，协调工程、运行期只读选点、活动同步、读回、页签与组件信息 | R:code:src/ui/AppController_p.h,code:src/ui/ResultPresentation.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/ThumbnailImageProvider.cpp,code:src/runtime/RuntimeEngine.cpp | A:AppController,AppController::save,AppController::applySettings,AppController::registerImageProviders,AppController::setParameterMode | S:运行期允许selectNode但不自动恢复训练态；start前写回kModelPathPort；Loop置图像抑制，单次/单节点或清理恢复；单节点不改全局统计；poll按readsAllowed或enteringReadback重建参数；init/train页按声明与能力显隐；保存内置示例须另存；析构置tearingDown依次停Assist与运行时后再释Python
 AppControllerAssist.cpp[AU7L]: F:按easyTouch声明校验并构造智能点选预览与学习请求，事务提交区域与配套参数建议 | R:code:src/ui/AssistPreview.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/AppController_p.h | A:assistHover,assistClick,assistCancel,setEasyTouchEnabled,applyAssistOutcome | S:仅匹配easyTouch形状口；对齐批次无效直接拒绝不退回单位阵；非追加仅传光标附近seedRegions；点选拒上游目标，追加校验Exact/Min/Max兼容后事务写入；关闭开关释放会话
 AppControllerBindings.cpp[IU6M]: F:以捕获的端口上下文跨三阶段生成连接候选并提交绑定与定向断开 | R:code:src/core/ProjectEditor.cpp,code:src/ui/AppController.cpp,code:src/ui/OutputModel.cpp | A:portDeclarationContext,portResultContext,cascadeOutputCandidates,bindInput,bindOutputTo,unbindOutputFrom | S:声明上下文绑工程、节点、结构与交互身份，结果另绑publication且图像与Missing不可复制；操作覆盖Init/Train/Inputs；菜单只列空闲输入，定向断开须匹配当前源
 AppControllerDiagnostics.cpp[IO6S]: F:统一发布应用诊断、工具更新提示和日志窗口操作 | R:code:src/ui/Diagnostics.cpp,code:src/log/LogService.cpp | A:diagnosticsJson,copyAllLogs,publishToolUpdates | S:诊断同时写日志且内存历史限制100条；RegistryError保留其原始状态
@@ -188,7 +187,7 @@ AppControllerReadback.cpp[IU6T]: F:委托ResultPresentation处理读回、异步
 AppControllerRoi.cpp[IU7M]: F:统一初始化、训练、普通输入和记录字段的形状编辑启动、提交与清空 | R:code:src/ui/RoiEditSession.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/ImageViewport.cpp | A:editRoi,startParameterRoi,startTrainingRoi,startRoiDraw,clearRoi,setDrawShape | S:绘制形状须匹配会话类型；上游ROI须显式复制才可编辑；参数ROI启动会退出训练视图；结束先停合批计时器并恢复结果图索引；clearRoi只清Inputs并改Literal
 AppControllerRouting.cpp[IU5T]: F:校验QML节点几何与当前流程一致后调用连线器并转换路径与诊断 | R:code:src/ui/WireRouter.cpp,code:src/core/ProjectEditor.cpp | A:routeWires | S:要求几何列表与当前流程节点数及成员完全匹配；端口列表携带目标stage和portLabel；路由错误按error/source/target去重上报
 AppControllerTraining.cpp[AU8L]: F:组织训练参数草稿、增量训练记录模型、缩略图同步、后台训练、模型资源包发布和拟合形状展示 | R:code:src/ui/TrainingSession.cpp,code:src/ui/TrainingRecordModel.cpp,code:src/ui/TrainingAssets.cpp,code:src/ui/AssistPreview.cpp,code:src/ui/ThumbnailStore.cpp | A:trainingRecordModel,addTrainingImage,addTrainingRecord,applyTraining,selectTrainingDataset,setTrainingParameter | S:首建会话经hydrateNodeTrainingSets从.zip回填原图，否则同步kModelPathPort；改匹配训练ROI先finishRoi；训练经AssistPreview异步执行并解析上游trainParams，结束释放会话；空路径在applicationDirectory分配.zip，验落盘后仅写Literal并以非空回调推进initializationRevision；缩略图按签名同步至training/
-AppController_p.h[AU7L]: F:集中工作台服务、增量模型、缩略图存储、ROI防抖计时器、EasyTouch目标状态及契约与候选缓存所有权 | R:code:src/ui/ResultPresentation.h,code:src/ui/ParameterListModel.cpp,code:src/ui/TrainingRecordModel.cpp,code:src/ui/TrainingSession.cpp | A:AppController::Impl,workbench::kExpressionRow,workbench::kConditionRow,workbench::kSelectTypeRow | S:展示与ROI各有唯一所有者；runtimeChanged先refreshAssist防滞留禁用；契约与连接缓存按执行/结构修订失效；tearingDown拦析构回调，pendingTraining禁改配置
+AppController_p.h[AU7L]: F:集中工作台服务、增量模型、缩略图存储、ROI防抖计时器、EasyTouch目标状态及组件元数据与契约缓存 | R:code:src/ui/ResultPresentation.h,code:src/ui/ParameterListModel.cpp,code:src/ui/TrainingRecordModel.cpp,code:src/ui/TrainingSession.cpp | A:AppController::Impl,workbench::kExpressionRow,workbench::kConditionRow,workbench::kSelectTypeRow | S:展示与ROI各有唯一所有者；runtimeChanged先refreshAssist防滞留禁用；契约与连接缓存按执行/结构修订失效；tearingDown拦析构回调，pendingTraining禁改配置
 AssistPreview.cpp[RU7L]: F:通过单工作线程执行EasyTouch定位、点选与普通Values训练并传回结果 | R:code:src/ui/include/ui/AssistPreview.h,code:src/ui/AppControllerTraining.cpp | A:AssistPreview::request,AssistPreview::configure,AssistPreview::shutdown | S:easyTouch和training跳过initialize;训练直接调用train并按Outputs校验,结果仅带outputs不再传模型字节;悬停40ms合并,releasePending等GUI确认才解除Busy
 CMakeLists.txt[FV6T]: F:构建工作台、增量模型、虚线边框、缩略图提供者、视口与训练模块并嵌入QML | R:code:tools/export_ui_enums.cpp,code:src/ui/UiTypes.cpp,code:cmake/ConfigLibavoid.cmake | A:visionrt_ui | S:QML以NO_PLUGIN嵌入同一DLL；生成头依赖原生生成器目标，不在配置阶段执行Python
 Color.cpp[CU4T]: F:初始化工作台、节点状态、缺失工具灰、ROI及二维坐标轴和原点的统一颜色 | R:code:src/ui/include/ui/Color.h | A:VisionRTColor::getInstance,VisionRTColor::create | S:单例由C++持有；NodeMissing(#969696)专用于缺失工具节点；坐标轴红#FF0000绿#45B045与旋转柄#6FB7F9对齐MERLIC色板
@@ -225,7 +224,7 @@ ValueDisplay.cpp[CU6T]: F:统一标量、数组、具体形状、方向和二维
 WireRouter.cpp[KU6S]: F:按节点几何与逻辑边生成缓存的正交避障连线路径 | R:code:src/ui/include/ui/WireRouter.h,code:cmake/ConfigLibavoid.cmake | A:WireRouter::route | S:同端点多端口合成一根线；路由失败保留错误而不以直线假装成功
 
 ===/<repository>/src/ui/include/ui/===
-AboutReport.h[LU4T]: F:定义关于面板的组件事实输入与纯文本渲染接口 | R:code:src/ui/AboutReport.cpp | A:AboutReport,aboutReportText | S:-
+AboutReport.h[LU4T]: F:定义关于面板的三组件构建信息输入与纯文本渲染接口 | R:code:src/ui/AboutReport.cpp | A:AboutReport,aboutReportText | S:-
 AppController.h[LU8M]: F:向QML公开工作台总控契约，涵盖流程、四阶段参数与训练数据集、缩略图、运行设置及EasyTouch | R:code:src/ui/AppController.cpp,code:src/ui/AppControllerParameters.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/AppControllerBindings.cpp,code:src/ui/include/ui/ToolEditorController.h | A:AppController | S:workspaceEnabled为唯一交互门禁,runtimeBusy排除显示排空免禁绘制;ensureImageProviders在QML解析image://前懒注册;trainingDatasets与selectedTrainingDataset驱动多数据集切换;usePythonForTesting仅限测试
 AssistPreview.h[LU6S]: F:定义Scheme A EasyTouch点选与普通Values训练的请求、结果及有界后台生命周期接口 | R:code:src/ui/AssistPreview.cpp | A:AssistPreview,AssistContext,AssistRequest,AssistOutcome | S:easyTouch携带EasyTouchRequest与append标志;training只标识调用阶段且结果outputs回传而不携带模型字节;上下文与草稿序列共同拦截过期结果
 Color.h[CU4T]: F:公开节点状态、缺失工具色、ROI、辅助标签及二维坐标轴和原点颜色的QML单例属性 | R:code:src/ui/Color.cpp | A:VisionRTColor | S:-
@@ -317,18 +316,17 @@ WorkbenchTextField.qml[CU3T]: F:统一工作台文本字段高度、留白和边
 WorkbenchWindow.qml[CU5T]: F:封装带正文页脚的模态子窗口、居中唤起及关闭控制 | R:- | A:showAndRaise,body,footer | S:应用整体关闭可越过普通closeEnabled限制，避免子窗口阻挡退出
 
 ===/<repository>/tools/===
-README.md[SV5T]: F:索引构建、依赖、部署、验证和发布证据工具 | R:code:tools/build.cmd,code:tools/package_app.py,code:tools/verify_ui_notifications.cjs | A:- | S:运行环境事实以实际报告与实现为准
+README.md[SV5T]: F:索引构建、依赖闭包、打包部署与校验工具 | R:code:tools/build.cmd,code:tools/package_app.py,code:tools/runtime_dependencies.py,code:tools/visionrt_validate_tool.cpp | A:- | S:工具包格式与验证入口以校验器与包模型实现为准
 archive_evidence.py[XQ4T]: F:把构建证据目录中的普通文件复制归档到文档证据目录 | R:- | A:main | S:测试默认写build/evidence，本工具显式归档而非测试污染源码
 build.cmd[XV7M]: F:初始化MSVC x64环境并代理命令或编排配置、分组测试和打包 | R:code:CMakeLists.txt,code:tools/package_app.py | A:--config,--group,--test,--package,--build-dir | S:命令代理返回实际退出码；开发优先按成本组构建和验证
 dependencies.json[FV6T]: F:集中声明Qt、OpenCV和开发Python的本机默认路径及部署模式 | R:code:cmake/ConfigDependencyDefaults.cmake,code:tools/dependency_utils.py | A:dependencies | S:Python默认值是构建依赖，不代表发行应用运行环境
 dependency_utils.py[XV6M]: F:共享严格JSON、依赖路径解析、文件链接与DLL配置筛选原语 | R:code:tools/dependencies.json | A:load_dependencies,resolve_dependency_root,link_file,link_dir,dll_matches_config | S:成对识别Debug与Release库，避免把名称尾部d误判为调试依赖
 export_ui_enums.cpp[XV6T]: F:组合协议、界面、运行、Python环境和日志定义表并调用共享原生导出器 | R:code:src/ui/CMakeLists.txt,code:3rdparty/VisionRTContracts/tools/EnumExport.cpp | A:main,wmain | S:只编译定义表，不链接Qt或业务DLL，避免生成器与被生成模块形成构建循环；Windows入口接收宽字符路径
 link_dependencies.py[OV5M]: F:把开发依赖、Qt运行资源和工具包链接到构建bin目录 | R:code:tools/dependency_utils.py,code:tools/dependencies.json | A:link_external_dependencies,link_qt_runtime,link_tools | S:仅用于开发运行树，不等同可分发安装包
-package_app.py[OV8L]: F:生成并验证便携安装，部署工具包、Qt、运行依赖和五个综合示例并记录产品所有权 | R:code:tools/runtime_dependencies.py,code:tools/visionrt_validate_tool.cpp | A:InstallOwnership,deploy_tools_package,verify_package,verify_examples,example_project_problems,main | S:无编号五个.vrtapp综合工程为必装集合，校验program.json、集中图片与.zip训练包manifest.json并拒绝遗留.json和绝对路径；清理依旧产品清单保留用户文件，工具包先暂存校验，拒绝捆绑解释器
-release_evidence.py[XV7M]: F:汇总双仓提交、Contracts身份、构建及测试解释器配置、包证据与实际加载报告 | R:code:tools/package_app.py,code:src/main.cpp | A:audit,build_facts,summarize_report,main | S:缺少必要场景、Contracts不同或实际NumPy与解释器越出所选环境时不标记complete并退出2；allow-dirty只能作本地核对
-runtime_dependencies.py[XV7S]: F:读取模块清单和PE导入表，计算随包依赖闭包与CPython启动链违规 | R:code:tools/package_app.py,code:cmake/AddModule.cmake | A:load_modules,runtime_closure,read_pe_imports,python_runtime_imports | S:同时读取普通和延迟导入；仅从宿主可达的链判断启动CPython，动态加载的桥接不自动算违规
+package_app.py[OV8L]: F:生成并验证便携安装，部署工具包、Qt、运行依赖和五个综合示例并记录产品所有权 | R:code:tools/runtime_dependencies.py,code:tools/visionrt_validate_tool.cpp,code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake | A:InstallOwnership,verify_release_workspace,deploy_tools_package,verify_package,verify_examples,main | S:默认要求Git工作区干净（--allow-dirty跳过）；无编号五综合工程必装，校验program与manifest并拒绝对路径；按所有权清单清理且拒捆绑解释器
+runtime_dependencies.py[XV7S]: F:读取PE导入表，计算随包依赖闭包与CPython启动链违规 | R:code:tools/package_app.py | A:runtime_closure,read_pe_imports,python_runtime_imports,shipped_pe_files | S:同时读取普通和延迟导入；仅从宿主可达链判断启动CPython，动态加载桥接不算违规
 verify_ui_notifications.cjs[TU6T]: F:从CTest环境启动CDB取证静默通知、像素负对照、视口销毁和模型保存调用 | R:code:tests/ui_notifications_contract.cpp,code:tests/viewport_lifetime_contract.cpp,code:tests/workbench_training_publish_contract.cpp | A:capture | S:要求Windows及匹配PDB，禁用调试堆；除退出码外校验通知静默、像素负对照和实际模型保存调用次数
-visionrt_validate_tool.cpp[EE7S]: F:提供工具声明、模块索引、整包及实际原生工厂注册的命令行校验 | R:code:src/core/ToolPackage.cpp,code:src/plugins/PluginLoader.cpp | A:--package,--index,--emit-normalized-json,--load | S:load只用于package且不创建工具实例或加载模型；参数错误退出1，校验失败退出2
+visionrt_validate_tool.cpp[EE7S]: F:提供工具声明、模块索引、整包与总库ABI及原生工厂注册校验命令行 | R:code:src/core/ToolPackage.cpp,code:src/plugins/PluginLoader.cpp | A:--package,--index,--emit-normalized-json,--load | S:package存在visiontools总库时先校PackageApi与版本信息；load仅用于package且不建实例；参错退1，校败退2
 
 ===/<repository>/examples/综合示例/变距尺子标定测量/===
 README.md[SA4T]: F:索引变距尺子.vrtapp工程、集中图片、标定训练资源包和测量验证 | R:code:tests/calibration_example_contract.cpp | A:- | S:参考线长55mm，标定图与模型打包在assets/calibration-model.zip；相对路径基于安装目录
