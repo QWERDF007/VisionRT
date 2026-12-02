@@ -90,11 +90,11 @@ try
     app.selectNode("3");
     settle();
     app.setTrainingMode(true);
-    require(app.setTrainingParameter(kModelPathPort, "models/chosen-color.zip"), "custom model destination could not be set");
+    const auto exampleModel = node(app, 3).trainParams.at(kModelPathPort).literal;
     app.applyTraining();
     settle();
-    require(!app.trainingDirty() && std::filesystem::is_regular_file(installRoot / "models/chosen-color.zip"),
-            "color training did not save the requested installation-relative .zip archive");
+    require(!app.trainingDirty() && equalValues(node(app, 3).trainParams.at(kModelPathPort).literal, exampleModel),
+            "training after Save As must use the original example model path");
     require(isMissing(outputs->capture(PortId{3})->value), "color training retained old detection labels");
     const auto previousModel = node(app, 3).trainParams.at(kModelPathPort).literal;
     QFile blocked(QString::fromStdWString((installRoot / "blocked").wstring()));
@@ -138,6 +138,12 @@ try
     for (std::size_t i = 0; i < beforeLabels.front().size(); ++i)
         if (beforeLabels.front()[i] == "purple")
             require(labels.front()[i] == "updated-purple", "renamed class did not replace every purple prediction");
+    app.setTrainingMode(true);
+    require(app.setTrainingParameter(kModelPathPort, "models/chosen-color.zip"), "custom model destination could not be set");
+    app.applyTraining();
+    settle();
+    require(!app.trainingDirty() && std::filesystem::is_regular_file(installRoot / "models/chosen-color.zip"),
+            "color training did not save to the chosen installation-relative archive");
     require(app.save(), "trained project could not be saved");
     app.requestOpen(saved);
     app.resolveUnsaved(UnsavedDecision::Discard);

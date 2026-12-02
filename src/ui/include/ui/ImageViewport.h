@@ -1,8 +1,8 @@
 #pragma once
-
 #include "core/ToolDefinition.h"
 #include "ui/DisplayConverter.h"
 #include "ui/Export.h"
+#include "visionrt/contracts/EasyTouch.h"
 
 #include <QPointF>
 #include <QPointer>
@@ -61,7 +61,7 @@ class VISIONRT_UI_API ImageViewport : public QQuickItem
     Q_PROPERTY(bool readOnly READ readOnly WRITE setReadOnly NOTIFY readOnlyChanged)
     Q_PROPERTY(int drawShape READ drawShape WRITE setDrawShape NOTIFY drawShapeChanged)
     Q_PROPERTY(int selectedRoi READ selectedRoi NOTIFY selectedRoiChanged)
-    Q_PROPERTY(bool assistActive READ assistActive WRITE setAssistActive NOTIFY assistActiveChanged)
+    Q_PROPERTY(bool assistActive READ assistActive NOTIFY assistActiveChanged)
     Q_PROPERTY(QString pixelText READ pixelText NOTIFY pixelProbeChanged)
     Q_PROPERTY(QPointF pointerPosition READ pointerPosition NOTIFY pixelProbeChanged)
 public:
@@ -134,8 +134,8 @@ public:
     void endRoiEdit();
     // Transient assist candidate in current image coordinates. It never reaches the project and
     // never claims to be a formal result.
-    void setAssistPreview(ROI preview);
-    void setAssistActive(bool value);
+    void setAssistPreview(std::vector<EasyTouchOverlay> preview);
+    void setAssistCapabilities(bool active, bool hover, bool click);
 
     bool hasImage() const noexcept
     {
@@ -229,7 +229,7 @@ signals:
     void assistActiveChanged();
     void imagePresented(quint64 requestId);
     // Cursor in image coordinates. The host debounces and converts these into bounded requests.
-    void assistHover(const QPointF &imagePoint);
+    void assistHover(const QPointF &imagePoint, bool append);
     void assistLeave();
     void assistClicked(const QPointF &imagePoint, bool append);
     void assistCanceled();
@@ -321,7 +321,8 @@ private:
     RegionGroup                  outputs_;
     std::vector<GeometryOverlay> geometry_;
     RegionGroup                  editable_;
-    ROI                          assistPreview_;
+    std::vector<EasyTouchOverlay>                          assistPreview_;
+    bool                         assistHoverEnabled_ = false, assistClickEnabled_ = false, ctrlHeld_ = false;
     bool                         assistActive_ = false;
     bool                         assistAppend_ = false;
     std::optional<RoiEditTarget> target_;

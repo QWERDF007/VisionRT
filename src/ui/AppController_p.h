@@ -235,7 +235,10 @@ struct AppController::Impl : PresentationHost
     bool                           assistEnabled    = false;
     bool                           easyTouchEnabled = UiPreferences::easyTouchEnabled();
     QString                        assistDisabledReason;
-    ROI                            assistPreviewRois;
+    std::vector<EasyTouchOverlay>  assistOverlays;
+    QString                        assistMessage;
+    EasyTouchTone                  assistTone   = EasyTouchTone::Preview;
+    bool                           assistAppend = false;
     std::optional<AssistContext>   assistPreviewContext;
     struct PendingTrainingModel
     {
@@ -454,7 +457,9 @@ struct AppController::Impl : PresentationHost
     {
         const PortDefinition *port = nullptr;
         PortStage             stage = PortStage::Inputs;
-        std::optional<PortId> imageSource;
+        std::optional<PortRef> imageSource;
+        std::optional<PortRef> alignment;
+        bool                   hover, click, append;
     };
     std::optional<EasyTouchTarget> easyTouchTarget() const;
     void                         refreshAssist();

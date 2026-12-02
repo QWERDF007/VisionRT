@@ -237,10 +237,12 @@ AppController::Impl::Impl(AppController *owner, std::size_t workers, const QStri
                              clearAssistPreview();
                              return;
                          }
-                         assistPreviewRois    = outcome.preview;
+                         assistOverlays       = outcome.overlays;
+                         assistMessage        = outcome.quality;
+                         assistTone           = outcome.tone;
                          assistPreviewContext = outcome.context;
                          if (auto *viewport = presentation.viewport())
-                             viewport->setAssistPreview(assistPreviewRois);
+                             viewport->setAssistPreview(assistOverlays);
                          emit q->assistChanged();
                      });
     QObject::connect(assist.get(), &AssistPreview::busyChanged, owner,
@@ -799,7 +801,6 @@ void AppController::Impl::start(RunMode mode)
         return;
     if (!trainingMode)
         finishRoi();
-    q->parameters();
     const auto configuredProject = editor.project();
     for (const auto &sourceFlow : configuredProject.flows)
         for (const auto &node : sourceFlow.nodes)
@@ -1077,7 +1078,7 @@ void AppController::Impl::finishClose()
     assistEnabled = false;
     presentation.clearDisplay();
     if (auto *viewport = presentation.viewport())
-        viewport->setAssistActive(false);
+        viewport->setAssistCapabilities(false, false, false);
     roiSession.end();
     parameterModel.clear();
     parameterModelNode = 0;
@@ -1972,17 +1973,15 @@ void AppController::selectNode(const QString &id)
     }
     impl_->finishRoi();
     impl_->leaveTraining();
-    impl_->training = nullptr;
     impl_->selected = id;
+    const auto view = id.isEmpty() ? impl_->trainingViews.end() : impl_->trainingViews.find(workbench::nodeId(id));
+    const bool restoreTraining = view != impl_->trainingViews.end() && view->second.visible;
+    impl_->training = view == impl_->trainingViews.end() ? nullptr : &view->second.session;
     emit selectionChanged();
     emit parametersChanged();
     impl_->updateResults();
-    if (!id.isEmpty() && impl_->editingAllowed())
-    {
-        const auto view = impl_->trainingViews.find(workbench::nodeId(id));
-        if (view != impl_->trainingViews.end() && view->second.visible && trainingAvailable())
-            setTrainingMode(true);
-    }
+    if (restoreTraining && impl_->editingAllowed())
+        setTrainingMode(true);
 }
 
 void AppController::filterTools(const QString &text)

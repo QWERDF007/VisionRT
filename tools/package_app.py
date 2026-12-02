@@ -30,7 +30,6 @@ from dependency_utils import (
     REPO_ROOT,
     build_dll_variant_sets,
     build_config_directory,
-    copy_file,
     dependency_default_value,
     dependency_matches_config,
     dependency_patterns,
@@ -308,7 +307,9 @@ def owned_copy(source: Path, destination: Path, ownership: InstallOwnership | No
     """Copies a product file and records it as owned by this run."""
     if ownership is not None:
         ownership.check(destination)
-    copy_file(source, destination)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, destination)
+    print(f"copy {source} -> {destination}")
     if ownership is not None:
         ownership.claim(destination)
 

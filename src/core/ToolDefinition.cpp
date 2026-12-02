@@ -111,7 +111,6 @@ void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage, bo
 {
     const bool       output = stage == PortStage::Outputs;
     std::set<PortId> ids;
-    int              easyTouchCount = 0;
 
     for (const auto &port : ports)
     {
@@ -131,7 +130,7 @@ void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage, bo
             if (!isMissing(port.defaultValue) || port.editor != EditorKind::Default || port.minimum || port.maximum
                 || port.step || port.decimals || !port.options.empty() || port.optionsProvider != OptionsProvider::None
                 || port.image || port.alignment || port.sameGeometryAs || port.colorOrder != ColorOrder::Automatic
-                || port.imageVisible || port.easyTouch || port.maxRecords != 0 || !port.fields.empty())
+                || port.imageVisible || port.maxRecords != 0 || !port.fields.empty())
                 throw ContractError("type_from cannot have concrete value or display attributes: " + port.nameZh);
             continue;
         }
@@ -145,7 +144,7 @@ void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage, bo
         {
             if (port.editor != EditorKind::Default || port.minimum || port.maximum || port.step || port.decimals
                 || !port.options.empty() || port.optionsProvider != OptionsProvider::None || port.alignment
-                || port.easyTouch || port.maxRecords != 0 || !port.fields.empty())
+                || port.maxRecords != 0 || !port.fields.empty())
                 throw ContractError("输出端口不能包含输入编辑配置：" + port.nameZh);
         }
         if (port.maxRecords != 0 || !port.fields.empty())
@@ -159,13 +158,6 @@ void validatePorts(const std::vector<PortDefinition> &ports, PortStage stage, bo
                 throw ContractError("训练记录上限不能为负数：" + port.nameZh);
             validatePorts(port.fields, PortStage::Train, true);
             requireContiguousBusinessIds(port.fields, PortStage::Train, 1, true);
-        }
-        if (port.easyTouch)
-        {
-            if (!isShapeType(port.type.type) || !(stage == PortStage::Inputs || isDatasetField))
-                throw ContractError("easy_touch 仅支持输入阶段或训练数据集字段的形状端口：" + port.nameZh);
-            if (++easyTouchCount > 1)
-                throw ContractError("同一输入列表或训练数据集最多声明一个 easy_touch 端口：" + port.nameZh);
         }
 
         const bool pathEditor = port.editor == EditorKind::Path;
@@ -559,11 +551,6 @@ std::vector<std::string> retypePort(ToolDefinition &def, PortStage stage, PortId
     {
         port.imageVisible = false;
         note("图像显示");
-    }
-    if (port.easyTouch && !isShapeType(newType.type))
-    {
-        port.easyTouch = false;
-        note("EasyTouch");
     }
     if ((port.maxRecords != 0 || !port.fields.empty()) && newType != TypeSpec{Type::TrainingSet})
     {

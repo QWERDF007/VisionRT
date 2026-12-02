@@ -1,13 +1,9 @@
 #include "AppController_p.h"
-#include "core/InputNormalizer.h"
-#include "core/ToolValueValidation.h"
-#include "core/ValueJson.h"
 #include "log/LogService.h"
 #include "ui/UiPreferences.h"
 
 #include <QImage>
 #include <algorithm>
-#include <atomic>
 #include <utility>
 
 namespace visionrt {
@@ -20,23 +16,6 @@ namespace {
 bool nearCursor(std::span<const double> record, const Affine2D &referenceToImage, const QPointF &cursor,
                 double margin)
 {
-    if (record.size() < 3)
-        return false;
-    std::array<cv::Point2d, 2> bounds{};
-    try
-    {
-        bounds = transformedRoiBounds(record, referenceToImage);
-    }
-    catch (const ContractError &error)
-    {
-        // A singular or non-finite alignment has no image for the seed, so "not under the cursor"
-        // is the only honest answer. Report it once: a project whose alignment collapses would
-        // otherwise look like point-and-click silently ignoring the click.
-        static std::atomic_bool reported{false};
-        if (!reported.exchange(true))
-            LogService::write(LogLevel::Warn, LogSource::Ui, std::string("智能点选：对齐矩阵不可用：") + error.what());
-        return false;
-    }
     if (RegionView(record).kind() == RoiKind::Circle)
     {
         const auto        circle      = RegionView(record).circle();
@@ -46,6 +25,7 @@ bool nearCursor(std::span<const double> record, const Affine2D &referenceToImage
         const cv::Point2d reference{(m[4] * dx - m[1] * dy) / determinant, (-m[3] * dx + m[0] * dy) / determinant};
         return cv::norm(reference - circle.center()) <= circle.radius() + margin / std::sqrt(std::abs(determinant));
     }
+    const auto bounds = transformedRoiBounds(record, referenceToImage);
     return cursor.x() >= bounds[0].x - margin && cursor.x() <= bounds[1].x + margin
         && cursor.y() >= bounds[0].y - margin && cursor.y() <= bounds[1].y + margin;
 }
@@ -65,27 +45,28 @@ std::optional<AppController::Impl::EasyTouchTarget> AppController::Impl::easyTou
     const auto *tool = effectiveTool();
     if (!tool)
         return std::nullopt;
+    const auto caps = registry.easyTouchCapabilities(tool->nameEn);
     if (trainingMode)
     {
-        if (!training || !training->active() || !training->datasetParameter() || !training->roiParameter())
-            return std::nullopt;
-        const auto *field = workbench::port(training->recordParameters(), *training->roiParameter());
-        if (!field || !field->easyTouch || !isShapeType(field->type.type))
-            return std::nullopt;
-        return EasyTouchTarget{field, PortStage::Train, std::nullopt};
+        if (!caps.training || !training || !training->active())
+            return {};
+        const auto &spec = *caps.training;
+        if (spec.dataset && training->datasetParameter() != spec.dataset->id)
+            return {};
+        const auto *field = spec.field ? workbench::port(training->recordParameters(), *spec.field) : nullptr;
+        return EasyTouchTarget{field, PortStage::Train, {}, {}, spec.hover, spec.click, spec.append};
     }
-    for (const auto &port : tool->inputs)
-    {
-        if (!port.easyTouch)
-            continue;
-        if (!isShapeType(port.type.type) || !port.image || port.image->stage != PortStage::Inputs)
-            return std::nullopt;
-        const auto *imagePort = workbench::port(tool->inputs, port.image->id);
-        if (!imagePort || imagePort->type.type != Type::Image)
-            return std::nullopt;
-        return EasyTouchTarget{&port, PortStage::Inputs, port.image->id};
-    }
-    return std::nullopt;
+    if (!caps.processing)
+        return {};
+    const auto &spec = *caps.processing;
+    const auto *port = spec.target ? workbench::port(tool->inputs, spec.target->id) : nullptr;
+    return EasyTouchTarget{port,
+                           PortStage::Inputs,
+                           spec.image ? spec.image : port->image,
+                           spec.alignment ? spec.alignment : (port ? port->alignment : std::nullopt),
+                           spec.hover,
+                           spec.click,
+                           spec.append};
 }
 
 std::optional<AssistContext> AppController::Impl::assistContext(QString *reason) const
@@ -118,14 +99,24 @@ std::optional<AssistContext> AppController::Impl::assistContext(QString *reason)
     }
     else
     {
-        const auto binding = node->inputs.find(*target->imageSource);
-        if (binding == node->inputs.end() || !effectiveSource(binding->second))
-            return reject(QStringLiteral("请先连接上游图像"));
-        context.source     = presentation.sharedSnapshot(binding->second.source->node);
+        const auto image = *target->imageSource;
+        if (image.stage == PortStage::Outputs)
+        {
+            context.source     = presentation.displaySnapshot(*node);
+            context.sourcePort = image.id;
+        }
+        else
+        {
+            const auto &binding = node->stageBindings(image.stage).at(image.id);
+            if (!effectiveSource(binding))
+                return reject(QStringLiteral("请先连接上游图像"));
+            context.source     = presentation.sharedSnapshot(binding.source->node);
+            context.sourcePort = binding.source->port;
+        }
         context.imageIndex = presentation.imageIndex();
         if (!context.source)
             return reject(QStringLiteral("请先运行上游图像节点"));
-        const auto  it    = context.source->outputs.find(binding->second.source->port);
+        const auto  it    = context.source->outputs.find(context.sourcePort);
         const auto *batch = it == context.source->outputs.end() ? nullptr : std::get_if<DataRef<Image>>(&it->second);
         if (!batch || context.imageIndex < 0 || static_cast<size_t>(context.imageIndex) >= batch->get().size())
             return reject(QStringLiteral("当前图像尚未运行"));
@@ -155,23 +146,43 @@ std::optional<AssistRequest> AppController::Impl::assistRequest(bool learn, bool
     request.append  = append;
     EasyTouchRequest et;
     et.stage      = target->stage;
-    et.targetPort = target->port->id;
+    if ((!learn && !target->hover) || (learn && (!target->click || (append && !target->append))))
+    {
+        if (reason)
+            *reason = append ? QStringLiteral("当前工具不支持 Ctrl 追加") : QStringLiteral("当前工具不支持点击");
+        return {};
+    }
+    if (learn && !trainingMode && target->port && node.inputs.at(target->port->id).mode == BindingMode::Upstream)
+    {
+        if (reason)
+            *reason = QStringLiteral("点选目标由上游提供");
+        return {};
+    }
+    et.append     = append && target->append;
+    et.imageIndex = trainingMode ? training->selected() : context->imageIndex;
+    et.targetPort = target->port ? target->port->id : 0;
     et.cursor     = {point.x(), point.y()};
     if (trainingMode)
     {
-        et.datasetPort = *training->datasetParameter();
+        et.datasetPort = training->datasetParameter().value_or(0);
         et.image       = DataRef<Image>(Image{trainingAssistImage});
-        if (append)
-            et.seedRegions = training->regions(training->selected());
+        if (target->port)
+            if (const auto value = training->value(et.imageIndex, target->port->id))
+                if (const auto *groups = shapeRegions(*value); groups && !groups->empty())
+                    et.existingRegions = groups->front();
+        for (const auto &port : effectiveTool()->trainParams)
+            if (port.type.type != Type::TrainingSet)
+                et.parameters[port.id] = node.trainParams.at(port.id).mode == BindingMode::Upstream
+                                           ? presentation.resolvedValue(node, {PortStage::Train, port.id})
+                                           : training->parameter(port.id).value_or(Missing{});
     }
     else
     {
-        const auto &input = node.inputs.at(*target->imageSource);
-        const auto &batch = std::get<DataRef<Image>>(context->source->outputs.at(input.source->port));
+        const auto &batch = std::get<DataRef<Image>>(context->source->outputs.at(context->sourcePort));
         et.image          = DataRef<Image>(Image{batch.get().at(context->imageIndex)}, {batch.owner()});
-        if (target->port->alignment)
+        if (target->alignment)
         {
-            const auto raw   = resolvedInput(node, target->port->alignment->id);
+            const auto raw   = presentation.resolvedValue(node, *target->alignment);
             const auto slice = alignmentSlice(raw, context->imageIndex, batch.get().size());
             if (!slice)
             {
@@ -181,27 +192,30 @@ std::optional<AssistRequest> AppController::Impl::assistRequest(bool learn, bool
             }
             et.alignment = *slice;
         }
-        const auto binding = node.inputs.find(target->port->id);
-        if (learn && (binding == node.inputs.end() || binding->second.mode == BindingMode::Upstream))
+        for (const auto &port : effectiveTool()->inputs)
+            if (port.id != kUpstreamStatusPort && port.type.type != Type::Image && port.type.type != Type::TrainingSet)
+                et.parameters[port.id] = resolvedInput(node, port.id);
+        if (const auto snapshot = presentation.displaySnapshot(node);
+            snapshot && !snapshot->training && snapshot->executionRevision == node.executionRevision)
+            for (const auto &[id, value] : snapshot->outputs)
+                if (!std::holds_alternative<DataRef<Image>>(value))
+                    et.outputs.emplace(id, value);
+        if (target->port)
         {
-            if (reason)
-                *reason = QStringLiteral("点选目标由上游提供");
-            return {};
-        }
-        if (!append)
-        {
-            const auto  value = resolvedInput(node, target->port->id);
-            const auto *all   = shapeRegions(value);
-            if (all && !all->empty()
-                && (all->size() == 1 || static_cast<size_t>(context->imageIndex) < all->size()))
+            const auto &value = et.parameters.at(target->port->id);
+            if (const auto *groups = shapeRegions(value); groups && !groups->empty())
             {
-                const auto index = all->size() == 1 ? 0 : static_cast<size_t>(context->imageIndex);
-                for (const auto &region : all->at(index))
-                    if (nearCursor(region, et.alignment, point, 8.0))
-                        et.seedRegions.push_back(region);
+                if (groups->size() == 1)
+                    et.existingRegions = groups->front();
+                else if (size_t(et.imageIndex) < groups->size())
+                    et.existingRegions = groups->at(et.imageIndex);
             }
         }
     }
+    if (!et.append)
+        for (const auto &region : et.existingRegions)
+            if (nearCursor(region, et.alignment, point, 8.0))
+                et.seedRegions.push_back(region);
     request.easyTouch = std::move(et);
     return request;
 }
@@ -219,7 +233,7 @@ void AppController::Impl::applyAssistOutcome(const AssistOutcome &outcome)
         return;
     }
     clearAssistPreview();
-    if (!outcome.valid || outcome.proposal.empty() || outcome.proposal.front().empty())
+    if (!outcome.valid)
     {
         LogService::write(LogLevel::Warn, LogSource::Ui, QStringLiteral("未找到有效目标：") + outcome.quality);
         return;
@@ -228,88 +242,25 @@ void AppController::Impl::applyAssistOutcome(const AssistOutcome &outcome)
     if (!target)
         return;
     const auto &node  = *currentNode();
-    const auto *tool  = effectiveTool();
-    const auto  index = static_cast<size_t>(outcome.context.imageIndex);
-    const auto &old   = node.inputs.at(target->port->id).literal;
-    ROI         placed;
-    if (const auto *existing = shapeRegions(old))
-        placed = *existing;
-    if (placed.size() == 1 && index > 0)
+    std::vector<LiteralWrite> writes;
+    if (outcome.action != EasyTouchRegionAction::None)
     {
-        const auto &input = node.inputs.at(*target->imageSource);
-        const auto &batch = std::get<DataRef<Image>>(outcome.context.source->outputs.at(input.source->port));
-        placed.resize(batch.get().size(), placed.front());
+        const auto index = size_t(outcome.context.imageIndex);
+        ROI        placed;
+        if (const auto *regions = shapeRegions(node.inputs.at(target->port->id).literal))
+            placed = *regions;
+        const auto &batch = std::get<DataRef<Image>>(outcome.context.source->outputs.at(outcome.context.sourcePort));
+        if (placed.size() == 1 && batch.get().size() > 1)
+            placed.resize(batch.get().size(), placed.front());
+        if (index >= placed.size())
+            placed.resize(index + 1);
+        if (outcome.action == EasyTouchRegionAction::Append)
+            placed[index].insert(placed[index].end(), outcome.candidate.begin(), outcome.candidate.end());
+        else
+            placed[index] = outcome.candidate;
+        writes.push_back({PortStage::Inputs, target->port->id, shapeValue(target->port->type.type, std::move(placed))});
     }
-    const bool hasPrior = index < placed.size() && !placed[index].empty();
-    if (index >= placed.size())
-        placed.resize(index + 1);
-    if (!outcome.append)
-        placed[index].clear();
-    const auto &newRegions = outcome.proposal.front();
-    placed[index].insert(placed[index].end(), newRegions.begin(), newRegions.end());
-    std::vector<LiteralWrite> writes{
-        {PortStage::Inputs, target->port->id, shapeValue(target->port->type.type, std::move(placed))}
-    };
-    for (const auto &suggestion : outcome.suggestions)
-    {
-        const auto *ports = suggestion.stage == PortStage::Init    ? &tool->initParams
-                          : suggestion.stage == PortStage::Train   ? &tool->trainParams
-                          : suggestion.stage == PortStage::Inputs  ? &tool->inputs
-                                                                   : nullptr;
-        const auto *param = ports ? workbench::port(*ports, suggestion.port) : nullptr;
-        try
-        {
-            if (!param)
-                throw ContractError("定位建议引用了未知参数：" + portLabel(suggestion.port));
-            if (isMissing(suggestion.value))
-                throw ContractError("定位算法未提供参数：" + param->nameZh);
-            validateToolValue(*param, suggestion.value);
-            const auto &bindings = node.stageBindings(suggestion.stage);
-            const auto  binding  = bindings.find(suggestion.port);
-            if (binding == bindings.end() || binding->second.mode == BindingMode::Upstream)
-                throw ContractError("建议参数由上游提供：" + param->nameZh);
-        }
-        catch (const ContractError &error)
-        {
-            LogService::write(LogLevel::Warn, LogSource::Ui, QString::fromUtf8(error.what()));
-            return;
-        }
-        if (outcome.append && hasPrior)
-        {
-            const auto *current    = &node.stageBindings(suggestion.stage).at(suggestion.port).literal;
-            bool        compatible = equalValues(*current, suggestion.value);
-            if (suggestion.limit != SuggestionLimit::Exact)
-            {
-                const auto compare = [&](auto currentNumber, auto suggestedNumber)
-                {
-                    return suggestion.limit == SuggestionLimit::Minimum ? currentNumber >= suggestedNumber
-                                                                        : currentNumber <= suggestedNumber;
-                };
-                compatible = false;
-                if (const auto *number = std::get_if<std::int32_t>(current))
-                {
-                    if (const auto *suggested = std::get_if<std::int32_t>(&suggestion.value))
-                        compatible = compare(*number, *suggested);
-                }
-                else if (const auto *realNumber = std::get_if<double>(current))
-                {
-                    if (const auto *suggested = std::get_if<double>(&suggestion.value))
-                        compatible = compare(*realNumber, *suggested);
-                }
-            }
-            if (!compatible)
-            {
-                LogService::write(
-                    LogLevel::Warn, LogSource::Ui,
-                    QStringLiteral("候选与共享参数 %1 冲突：当前 %2，建议 %3")
-                        .arg(QString::fromStdString(param->nameZh), ValueJson::text(*current, param->type),
-                             ValueJson::text(suggestion.value, param->type)));
-                return;
-            }
-            continue;
-        }
-        writes.push_back({suggestion.stage, suggestion.port, suggestion.value});
-    }
+    for (const auto &s : outcome.suggestions) writes.push_back({s.stage, s.port, s.value});
     try
     {
         if (editor.setLiteralWrites(flow.toStdString(), node.id, writes))
@@ -324,9 +275,11 @@ void AppController::Impl::applyAssistOutcome(const AssistOutcome &outcome)
 void AppController::Impl::clearAssistPreview()
 {
     assistPreviewContext.reset();
-    if (assistPreviewRois.empty())
+    if (assistOverlays.empty() && assistMessage.isEmpty())
         return;
-    assistPreviewRois.clear();
+    assistOverlays.clear();
+    assistMessage.clear();
+    assistTone = EasyTouchTone::Preview;
     if (auto *viewport = presentation.viewport())
         viewport->setAssistPreview({});
     emit q->assistChanged();
@@ -339,7 +292,10 @@ bool AppController::Impl::assistRequestsAllowed() const
 
 void AppController::Impl::publishAssistState(bool enabled, const QString &reason)
 {
-    const bool changed   = assistEnabled != enabled || assistDisabledReason != reason;
+    const auto spec      = enabled ? easyTouchTarget() : std::nullopt;
+    const bool append    = spec && spec->append;
+    const bool changed   = assistEnabled != enabled || assistDisabledReason != reason || assistAppend != append;
+    assistAppend         = append;
     assistEnabled        = enabled;
     assistDisabledReason = reason;
     if (!enabled && assist)
@@ -347,14 +303,10 @@ void AppController::Impl::publishAssistState(bool enabled, const QString &reason
     if (assistPreviewContext && !assistContextCurrent(*assistPreviewContext))
         clearAssistPreview();
     if (auto *viewport = presentation.viewport())
-        viewport->setAssistActive(enabled);
+        viewport->setAssistCapabilities(enabled, spec && spec->hover, spec && spec->click);
     if (!changed)
         return;
-    if (enabled)
-        LogService::write(LogLevel::Info, LogSource::Ui,
-                          trainingMode ? QStringLiteral("智能点选：单击替换训练区域，Ctrl+单击追加")
-                                       : QStringLiteral("智能点选：移动鼠标预选，单击替换，Ctrl+单击追加，Esc 取消"));
-    else if (easyTouchEnabled && !reason.isEmpty())
+    if (!enabled && easyTouchEnabled && !reason.isEmpty())
         LogService::write(LogLevel::Info, LogSource::Ui, reason);
     emit q->assistChanged();
 }
@@ -424,8 +376,8 @@ QString AppController::assistDisabledReason() const
 QVariantList AppController::assistPreview() const
 {
     QVariantList rows;
-    for (const auto &group : impl_->assistPreviewRois)
-        for (const auto &record : group)
+    for (const auto &layer : impl_->assistOverlays)
+        for (const auto &record : layer.regions)
         {
             QVariantList values;
             for (const auto value : record) values.push_back(value);
@@ -434,12 +386,27 @@ QVariantList AppController::assistPreview() const
     return rows;
 }
 
-bool AppController::assistHover(double x, double y)
+QString AppController::assistHoverText() const
+{
+    return impl_->assistMessage;
+}
+
+int AppController::assistHoverTone() const
+{
+    return int(impl_->assistTone);
+}
+
+bool AppController::assistSupportsAppend() const
+{
+    return impl_->assistAppend;
+}
+
+bool AppController::assistHover(double x, double y, bool append)
 {
     if (!impl_->assistRequestsAllowed() || !impl_->assistEnabled)
         return false;
     QString reason;
-    auto    request = impl_->assistRequest(false, false, QPointF(x, y), &reason);
+    auto    request = impl_->assistRequest(false, append, QPointF(x, y), &reason);
     if (!request)
     {
         impl_->clearAssistPreview();

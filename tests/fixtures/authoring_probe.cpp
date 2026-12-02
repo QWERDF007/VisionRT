@@ -1,7 +1,4 @@
-// A pair of tools whose only purpose is to prove that the workbench binds a declared capability by
-// what the declaration says, not by a tool name or a fixed port number. The business tool uses
-// business numbers the production tools never use for the same roles, and the helper answers on
-// 30..35 instead of the legacy 2..5.
+#include "visionrt/contracts/FunctionTool.h"
 #include "visionrt/contracts/Module.h"
 
 #include <cstdint>
@@ -13,7 +10,45 @@ namespace {
 
 constexpr double kDefaultRadius = 18.0;
 
-class MeasureProbe final : public visionrt::IToolInstance
+using namespace visionrt;
+
+class MeasureAssistant final : public IEasyTouch
+{
+    static EncodedRegion circle(cv::Point2d pt)
+    {
+        return {double(RoiKind::Circle), pt.x, pt.y, kDefaultRadius};
+    }
+
+public:
+    EasyTouchCapabilities capabilities() const override
+    {
+        return {
+            EasyTouchProcessingSpec{{}, PortRef{PortStage::Inputs, 2}},
+            {}
+        };
+    }
+
+    EasyTouchPreview hover(const EasyTouchRequest &r) override
+    {
+        return {true, EasyTouchTone::Preview, "候选", {{EasyTouchTone::Preview, true, {circle(r.cursor)}}}};
+    }
+
+    EasyTouchCommit click(const EasyTouchRequest &r) override
+    {
+        return {
+            true,
+            EasyTouchTone::Good,
+            "已选",
+            EasyTouchRegionAction::Replace,
+            {circle(r.cursor)},
+            {{PortStage::Inputs, 3, 12.5},
+                       {PortStage::Inputs, 4, std::string("dark_to_light")},
+                       {PortStage::Init, 1, std::string("已选")}}
+        };
+    }
+};
+
+class MeasureProbe : public visionrt::IToolInstance
 {
 public:
     visionrt::ToolStatus initialize(const visionrt::ToolConfiguration &) override
@@ -29,43 +64,45 @@ public:
         return visionrt::toolResult(std::move(outputs), {0, "ok"});
     }
 
-    visionrt::EasyTouchResult easyTouch(const visionrt::EasyTouchRequest &request) override
-    {
-        visionrt::EasyTouchResult result;
-        const auto                center = request.cursor;
-        const visionrt::EncodedRegion region{static_cast<double>(visionrt::RoiKind::Circle), center.x, center.y,
-                                             kDefaultRadius};
-        result.valid     = true;
-        result.message   = "候选";
-        result.preview   = {region};
-        result.candidate = {region};
-        result.suggestions.push_back({visionrt::PortStage::Inputs, 3, center.x > 240 ? 5000.0 : 12.5});
-        result.suggestions.push_back({visionrt::PortStage::Inputs, 4, std::string("dark_to_light")});
-        result.suggestions.push_back({visionrt::PortStage::Init, 1, std::string("已选")});
-        return result;
-    }
-
     visionrt::ToolStatus release() override
     {
         return {};
     }
 };
 
-visionrt::IToolInstance *VT_CALL createMeasure(visionrt::ToolStatus *status) noexcept
+class AssistedProbe final : public MeasureProbe
 {
-    if (status)
-        *status = {};
-    return new MeasureProbe();
-}
+public:
+    using EasyTouch = MeasureAssistant;
+};
 
-void VT_CALL destroy(visionrt::IToolInstance *instance) noexcept
+template<bool Click>
+class ParameterAssistant final : public IEasyTouch
 {
-    delete instance;
-}
-
+public:
+    EasyTouchCapabilities capabilities() const override
+    {
+        return {EasyTouchProcessingSpec{.image = PortRef{PortStage::Inputs, 1}, .click = Click}, {}};
+    }
+    EasyTouchPreview hover(const EasyTouchRequest &) override { return {true, EasyTouchTone::Good, "参数提示"}; }
+    EasyTouchCommit click(const EasyTouchRequest &) override
+    {
+        return {true, EasyTouchTone::Good, {}, EasyTouchRegionAction::None, {}, {{PortStage::Inputs, 3, 16.0}}};
+    }
+};
+template<bool Click>
+class ParameterProbe final : public MeasureProbe
+{
+public:
+    using EasyTouch = ParameterAssistant<Click>;
+};
 visionrt::ToolStatus VT_CALL registerTools(visionrt::IToolRegistry &registry) noexcept
 {
-    return registry.add({"ProbeMeasure", createMeasure, destroy});
+    if (auto status = registerClass<MeasureProbe>(registry, "ProbePlain"); !status)
+        return status;
+    if (auto status = registerClass<ParameterProbe<true>>(registry, "ProbeParamOnly"); !status) return status;
+    if (auto status = registerClass<ParameterProbe<false>>(registry, "ProbeHoverOnly"); !status) return status;
+    return registerClass<AssistedProbe>(registry, "ProbeMeasure");
 }
 
 const visionrt::ModuleApi g_api{visionrt::MODULE_ABI_MAJOR, sizeof(visionrt::ModuleApi), registerTools};

@@ -114,35 +114,38 @@ void RoiOverlay::paint(QPainter *p)
         path.lineTo(b - roiui::rotate(head, -30));
         p->drawPath(path);
     };
-    for (const auto &overlay : v.geometry_)
-        std::visit([&](const auto &geometry)
+    const auto drawGeometry = [&](const auto &geometry, size_t imageIndex, const Affine2D &alignment, QColor color)
+    {
+        const auto point = [&](cv::Point2d value)
         {
-            const auto point = [&](cv::Point2d value)
+            const auto image = alignment.map(value);
+            return map({image.x, image.y});
+        };
+        for (std::size_t i = 0; i < geometry.count(imageIndex); ++i)
+        {
+            const auto value = geometry.at(imageIndex, i);
+            if constexpr (std::is_same_v<std::decay_t<decltype(geometry)>, Direction>)
+                arrow(point(value.start()), point(value.end()), color, s.ROIArrowStrokeWidth(), s.ROIArrowHeadSize());
+            else
             {
-                const auto image = overlay.alignment.map(value);
-                return map({image.x, image.y});
-            };
-            for (std::size_t i = 0; i < geometry.count(overlay.image); ++i)
-            {
-                const auto value = geometry.at(overlay.image, i);
-                if constexpr (std::is_same_v<std::decay_t<decltype(geometry)>, Direction>)
-                    arrow(point(value.start()), point(value.end()), overlay.input ? c.ROIInput() : c.ROIOutput(),
-                          s.ROIArrowStrokeWidth(), s.ROIArrowHeadSize());
-                else
-                {
-                    const auto origin = point(value.origin());
-                    const auto xEnd   = point(value.xEnd());
-                    const auto yEnd   = point(value.yEnd());
-                    arrow(origin, xEnd, c.CoordinateAxisX(), s.CoordinateAxisStrokeWidth(), s.CoordinateArrowHeadSize());
-                    arrow(origin, yEnd, c.CoordinateAxisY(), s.CoordinateAxisStrokeWidth(), s.CoordinateArrowHeadSize());
-                    p->setPen(QPen(c.CoordinateOrigin(), 1.5, Qt::SolidLine, Qt::FlatCap));
-                    p->setBrush(Qt::NoBrush);
-                    const auto half = s.CoordinateOriginSize() / 2.0;
-                    p->drawLine(origin - QPointF(half, 0), origin + QPointF(half, 0));
-                    p->drawLine(origin - QPointF(0, half), origin + QPointF(0, half));
-                }
+                const auto origin = point(value.origin());
+                const auto xEnd   = point(value.xEnd());
+                const auto yEnd   = point(value.yEnd());
+                arrow(origin, xEnd, c.CoordinateAxisX(), s.CoordinateAxisStrokeWidth(), s.CoordinateArrowHeadSize());
+                arrow(origin, yEnd, c.CoordinateAxisY(), s.CoordinateAxisStrokeWidth(), s.CoordinateArrowHeadSize());
+                p->setPen(QPen(c.CoordinateOrigin(), 1.5, Qt::SolidLine, Qt::FlatCap));
+                p->setBrush(Qt::NoBrush);
+                const auto half = s.CoordinateOriginSize() / 2.0;
+                p->drawLine(origin - QPointF(half, 0), origin + QPointF(half, 0));
+                p->drawLine(origin - QPointF(0, half), origin + QPointF(0, half));
             }
-        }, overlay.value);
+        }
+    };
+    for (const auto &overlay : v.geometry_)
+        std::visit(
+            [&](const auto &geometry)
+            { drawGeometry(geometry, overlay.image, overlay.alignment, overlay.input ? c.ROIInput() : c.ROIOutput()); },
+            overlay.value);
     const auto shape = [&](const EncodedRegion &encoded, QColor color, qreal stroke, qreal fill)
     {
         const auto region = roiui::view(encoded);
@@ -192,8 +195,19 @@ void RoiOverlay::paint(QPainter *p)
         const qreal amount = transition_.currentValue().toReal();
         shape(*previous_, c.ROIInput(), s.ROIInputStrokeWidth(), c.ROISelectionFillOpacity() * amount);
     }
-    for (const auto &group : v.assistPreview_)
-        for (const auto &region : group) shape(region, c.ROIPreview(), s.ROIInputStrokeWidth(), 0);
+    for (const auto &layer : v.assistPreview_)
+    {
+        const QColor color = layer.tone == EasyTouchTone::Good    ? c.EasyTouchGood()
+                           : layer.tone == EasyTouchTone::Warning ? c.EasyTouchWarning()
+                           : layer.tone == EasyTouchTone::Error   ? c.EasyTouchError()
+                                                                  : c.ROIPreview();
+        for (const auto &region : layer.regions)
+            shape(region, color, s.ROIInputStrokeWidth(), layer.filled ? 0.20 : 0.0);
+        if (layer.directions.images())
+            drawGeometry(layer.directions, 0, Affine2D::identity(), color);
+        if (layer.frames.images())
+            drawGeometry(layer.frames, 0, Affine2D::identity(), color);
+    }
     const auto *active = v.activeRegion();
     if (active)
     {

@@ -229,6 +229,13 @@ int main(int argc, char **argv)
         const auto location = viewport.imageToItem(source) * dpr;
         return image.pixelColor(qRound(location.x()), qRound(location.y()));
     };
+    viewport.setAssistPreview({{EasyTouchTone::Good, true, {makeCircle({85, 30}, 8)}},
+                               {EasyTouchTone::Error, true, {makeRectangle(145, 30, 16, 16)}},
+                               {EasyTouchTone::Preview, false, {}, Direction::fromNested({{{70, 75, 30, 0}}})}});
+    const auto overlay = renderedFrame(window);
+    const auto green = at(overlay, {85, 30}), red = at(overlay, {151, 36}), blue = at(overlay, {80, 75});
+    assert(green.green() > green.red() && red.red() > red.green() && blue.blue() > blue.red());
+    viewport.setAssistPreview({});
     const auto inactive = at(rendered, {20, 40});
     rendered.save(evidence + "/roi-render-control.png");
     std::cerr << "inactive boundary=" << inactive.name().toStdString() << '\n';
@@ -263,6 +270,8 @@ int main(int argc, char **argv)
     viewport.setHostFrame(DisplayConverter::convert(cv::Mat(700, 900, CV_8UC1, cv::Scalar(45))));
     window.resize(900, 700);
     viewport.setSize({900, 700});
+    QCursor::setPos(window.mapToGlobal(QPoint(-20, -20)));
+    renderedFrame(window);
     const std::array<cv::Point2d, 4> polygon{cv::Point2d(350, 270), cv::Point2d(550, 270),
                                            cv::Point2d(550, 430), cv::Point2d(350, 430)};
     for (const auto &region : {makeRectangle(300, 270, 300, 160), makeCircle({450, 350}, 100),

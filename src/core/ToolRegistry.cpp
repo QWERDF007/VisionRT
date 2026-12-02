@@ -59,10 +59,25 @@ ToolStatus ToolRegistry::add(const ToolFactoryDescriptor &descriptor) noexcept
         else if (!descriptor.create || !descriptor.destroy)
             registrationStatus_
                 = makeStatus(ErrorCode::InvalidArgument, "工具工厂函数不完整：" + std::string(descriptor.tool_id));
-        else if (!nativeFactories_.emplace(descriptor.tool_id, NativeFactory{descriptor.create, descriptor.destroy})
-                      .second)
-            registrationStatus_
-                = makeStatus(ErrorCode::InvalidArgument, "工具工厂 ID 重复：" + std::string(descriptor.tool_id));
+        else
+        {
+            EasyTouchCapabilities caps;
+            const auto            extension = descriptor.easy_touch;
+            if (extension.create)
+            {
+                ToolStatus                                               status;
+                std::unique_ptr<IEasyTouch, decltype(extension.destroy)> helper(extension.create(&status),
+                                                                                extension.destroy);
+                if (!helper)
+                    return registrationStatus_ = status;
+                caps = helper->capabilities();
+            }
+            if (!nativeFactories_
+                     .emplace(descriptor.tool_id, NativeFactory{descriptor.create, descriptor.destroy, extension, caps})
+                     .second)
+                registrationStatus_
+                    = makeStatus(ErrorCode::InvalidArgument, "工具工厂 ID 重复：" + std::string(descriptor.tool_id));
+        }
     }
     catch (const std::exception &error)
     {
@@ -136,7 +151,7 @@ void ToolRegistry::replaceDefinition(ToolDefinition definition)
     python_.erase(existing->first);
 }
 
-void ToolRegistry::registerCpp(ToolDefinition contract, ToolFactory factory)
+void ToolRegistry::registerCpp(ToolDefinition contract, ToolFactory factory, AssistFactory assist)
 {
     if (!factory || contract.kind != ToolKind::Cpp)
         throw ContractError("C++ 工厂注册无效：需要 cpp 工具种类和非空工厂");
@@ -147,7 +162,22 @@ void ToolRegistry::registerCpp(ToolDefinition contract, ToolFactory factory)
         throw ContractError("C++ 工厂 name_en 重复：" + id);
     if (const auto *definition = find(id))
         align(*definition, contract);
-    cpp_.emplace(id, CppImplementation{std::move(contract), std::move(factory)});
+    const auto caps = assist ? assist()->capabilities() : EasyTouchCapabilities{};
+    cpp_.emplace(id, CppImplementation{std::move(contract), std::move(factory), std::move(assist), caps});
+}
+
+EasyTouchCapabilities ToolRegistry::easyTouchCapabilities(std::string_view id) const
+{
+    if (auto it = cpp_.find(id); it != cpp_.end())
+        return it->second.capabilities;
+    return nativeProvider_ ? nativeProvider_->easyTouchCapabilities(id) : EasyTouchCapabilities{};
+}
+
+std::unique_ptr<IEasyTouch> ToolRegistry::createEasyTouch(std::string_view id) const
+{
+    if (auto it = cpp_.find(id); it != cpp_.end())
+        return it->second.assist();
+    return nativeProvider_->createEasyTouch(id);
 }
 
 void ToolRegistry::validateContract(const ToolDefinition &definition) const

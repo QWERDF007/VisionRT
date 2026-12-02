@@ -62,6 +62,23 @@ struct ReleaseGate
 
 ReleaseGate gate;
 
+class LatchedEasyTouch final : public IEasyTouch
+{
+    bool used_ = false;
+public:
+    EasyTouchCapabilities capabilities() const override { return {}; }
+    EasyTouchPreview hover(const EasyTouchRequest &) override { return {}; }
+    EasyTouchCommit click(const EasyTouchRequest &) override { used_ = true; return {}; }
+    ~LatchedEasyTouch() override
+    {
+        if (!used_) return;
+        std::unique_lock lock(gate.mutex);
+        gate.started = true;
+        gate.cv.notify_all();
+        gate.cv.wait(lock, [] { return gate.open; });
+    }
+};
+
 class ExecuteContractErrorTool final : public IToolInstance
 {
 public:
@@ -202,6 +219,26 @@ try
     require(QTest::qWaitFor([&] { return preview.finished(); }, 5000), "worker did not finish after release");
     preview.finalizeShutdown();
     heartbeat.stop();
+
+    {
+        auto def = helperDefinition();
+        def.nameEn = "test.assist.companion";
+        registry->registerCpp(def, [] { return std::make_unique<LatchedReleaseTool>(); }, [] { return std::make_unique<LatchedEasyTouch>(); });
+        registry->addDefinition(def);
+        AssistPreview companion;
+        companion.configure(registry, def);
+        AssistRequest req;
+        req.learn = true;
+        req.easyTouch.emplace();
+        require(companion.request(req), "companion click was rejected");
+        settle(companion);
+        gate.reset();
+        companion.releaseSession();
+        const bool releasing = gate.waitStarted() && companion.busy();
+        gate.allow();
+        require(releasing, "GUI did not wait for the companion destructor");
+        settle(companion);
+    }
 
     // T42-03: Verify Assist error classification contract:
     // 1. Execute phase ContractError -> ErrorCode::DataInvalid (-13)

@@ -243,6 +243,8 @@ void AssistPreview::deliver(std::uint64_t serial, std::uint64_t epoch, AssistOut
 
 void AssistPreview::releaseInstance()
 {
+    easyTouch_.reset();
+    instanceSession_.reset();
     if (!instance_)
         return;
     try
@@ -253,7 +255,6 @@ void AssistPreview::releaseInstance()
     {
     }
     instance_.reset();
-    instanceSession_.reset();
 }
 
 AssistOutcome AssistPreview::execute(const std::shared_ptr<const Session> &sessionPtr,
@@ -270,45 +271,47 @@ AssistOutcome AssistPreview::execute(const std::shared_ptr<const Session> &sessi
     {
         // A new session (tool change or catalog refresh) owns a new registry snapshot, so the old
         // instance must be released instead of serving requests from an unloaded module.
-        if (!instance_ || instanceSession_ != sessionPtr)
+        if (instanceSession_ != sessionPtr)
         {
             releaseInstance();
-            instance_ = session.registry->create(session.helper);
-            if (!instance_)
-                throw ContractError("辅助工具实例不可用：" + session.helper.nameEn);
-            const auto status = (request.training || request.easyTouch) ? ToolStatus{} : instance_->initialize({});
-            if (!status)
-            {
-                outcome.status  = status;
-                outcome.quality = helperMessage(status.message);
-                releaseInstance();
-                return outcome;
-            }
             instanceSession_ = sessionPtr;
         }
         if (request.easyTouch)
         {
+            if (!easyTouch_)
+                easyTouch_ = session.registry->createEasyTouch(session.helper.nameEn);
             phase = Phase::Execute;
-            auto result     = instance_->easyTouch(*request.easyTouch);
-            outcome.valid   = result.valid;
-            outcome.quality = helperMessage(result.message);
-            if (outcome.valid)
+            if (request.learn)
             {
-                if (result.preview.empty() || result.candidate.empty())
-                {
-                    outcome.valid = false;
-                }
-                else
-                {
-                    outcome.preview     = ROI{std::move(result.preview)};
-                    outcome.proposal    = ROI{std::move(result.candidate)};
-                    outcome.suggestions = std::move(result.suggestions);
-                }
+                auto result         = easyTouch_->click(*request.easyTouch);
+                outcome.valid       = result.valid;
+                outcome.tone        = result.tone;
+                outcome.quality     = helperMessage(result.message);
+                outcome.action      = result.regionAction;
+                outcome.candidate   = std::move(result.candidate);
+                outcome.suggestions = std::move(result.suggestions);
             }
-            outcome.status = ToolStatus{};
+            else
+            {
+                auto result      = easyTouch_->hover(*request.easyTouch);
+                outcome.valid    = result.valid;
+                outcome.tone     = result.tone;
+                outcome.quality  = helperMessage(result.message);
+                outcome.overlays = std::move(result.overlays);
+            }
         }
         else
         {
+            if (!instance_)
+            {
+                instance_ = session.registry->create(session.helper);
+                if (!request.training && !(outcome.status = instance_->initialize({})))
+                {
+                    outcome.quality = helperMessage(outcome.status.message);
+                    releaseInstance();
+                    return outcome;
+                }
+            }
             auto declarations = request.training ? session.helper.trainParams : session.helper.inputs;
             const auto inputs = normalizeInputs(declarations, request.inputs);
             validateToolValues(declarations, inputs);

@@ -33,6 +33,7 @@ ImageViewport::ImageViewport(QQuickItem *parent)
         observedWindow_ = window;
         if (window)
             window->installEventFilter(this);
+        ctrlHeld_ = false;
         altHeld_ = false;
         updatePixelProbe();
         QObject::disconnect(windowActiveConnection_);
@@ -187,7 +188,7 @@ void ImageViewport::setGeometryOverlays(std::vector<GeometryOverlay> values)
     overlaysUpdated();
 }
 
-void ImageViewport::setAssistPreview(ROI preview)
+void ImageViewport::setAssistPreview(std::vector<EasyTouchOverlay> preview)
 {
     if (assistPreview_ == preview)
         return;
@@ -195,11 +196,13 @@ void ImageViewport::setAssistPreview(ROI preview)
     overlaysUpdated();
 }
 
-void ImageViewport::setAssistActive(bool value)
+void ImageViewport::setAssistCapabilities(bool value, bool hover, bool click)
 {
-    if (assistActive_ == value)
+    if (assistActive_ == value && assistHoverEnabled_ == hover && assistClickEnabled_ == click)
         return;
     assistActive_ = value;
+    assistHoverEnabled_ = hover;
+    assistClickEnabled_ = click;
     if (!assistActive_)
         setAssistPreview({});
     if (gesture_ == Gesture::Assist)
@@ -357,14 +360,24 @@ bool ImageViewport::eventFilter(QObject *watched, QEvent *event)
     if (watched == observedWindow_)
     {
         bool held = altHeld_;
+        bool ctrl = ctrlHeld_;
         if (event->type() == QEvent::KeyPress || event->type() == QEvent::KeyRelease)
         {
             const auto *key = static_cast<QKeyEvent *>(event);
+            ctrl            = key->key() == Qt::Key_Control ? event->type() == QEvent::KeyPress
+                                                            : key->modifiers().testFlag(Qt::ControlModifier);
             held = key->key() == Qt::Key_Alt ? event->type() == QEvent::KeyPress
                                             : key->modifiers().testFlag(Qt::AltModifier);
         }
         else if (event->type() == QEvent::WindowDeactivate)
-            held = false;
+            held = ctrl = false;
+        if (ctrl != ctrlHeld_)
+        {
+            ctrlHeld_ = ctrl;
+            if (assistHoverEnabled_ && pointerInside_ && hasImage() && drawShape_ == DrawNone
+                && gesture_ == Gesture::None)
+                emit assistHover(itemToImage(pointerPosition_), ctrl);
+        }
         if (held != altHeld_)
         {
             altHeld_ = held;

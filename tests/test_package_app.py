@@ -493,6 +493,18 @@ class InstallationContract(unittest.TestCase):
                     package_app.clear_install_directory(root, clean=True, force=False)
                 self.assertEqual((root / "Victim.exe").read_text(encoding="utf-8"), "keep me")
 
+    def test_readonly_source_can_be_redeployed(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "ruler.png"
+            source.write_bytes(b"image")
+            source.chmod(0o444)
+            installed = root / "installed/examples/ruler.png"
+            package_app.owned_copy(source, installed)
+            package_app.owned_copy(source, installed)
+            self.assertTrue(installed.stat().st_mode & 0o200)
+            self.assertEqual(installed.read_bytes(), b"image")
+
     def test_ownership_refuses_to_overwrite_an_unowned_file(self) -> None:
         with tempfile.TemporaryDirectory(prefix="visionrt-ownership-") as temporary:
             root = Path(temporary)

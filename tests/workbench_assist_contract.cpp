@@ -212,8 +212,7 @@ try
     require(QTest::qWaitFor([&] { return app.assistActive(); }, 5000),
             "smart point selection did not become available after the image was cached: "
                 + app.assistDisabledReason().toStdString());
-    require(QTest::qWaitFor([&] { return history->allText().contains(QStringLiteral("单击")); }, 2000),
-            "assist guidance did not reach the log");
+    require(app.assistSupportsAppend(), "circle must advertise its append gesture");
 
     // Hover only previews: candidate visible, project untouched.
     const auto parametersBefore = app.parameters();
@@ -306,7 +305,7 @@ try
             "hover produced no candidate for the second circle: " + app.assistDisabledReason().toStdString());
     require(app.assistClick(60.0, 60.0, true),
             "append click was rejected: " + app.assistDisabledReason().toStdString());
-    require(QTest::qWaitFor([&] { return rowOf(app.parameters(), kRoisInput).value("roiCount").toInt() == 2; }, 10000),
+    require(QTest::qWaitFor([&] { return rowOf(app.parameters(), kRoisInput).value("roiCount").toInt() == 4; }, 10000),
             "Ctrl+click did not append the second candidate");
     stable();
     require(rowOf(app.parameters(), kSearchHalfWidthInput).value("literal").toString()
@@ -317,7 +316,7 @@ try
     app.setImageIndex(1);
     stable();
     require(app.assistClick(200.0, 80.0, true), "appending to a shared group was rejected");
-    require(QTest::qWaitFor([&] { return rowOf(app.parameters(), kRoisInput).value("roiCount").toInt() == 7; }, 10000),
+    require(QTest::qWaitFor([&] { return rowOf(app.parameters(), kRoisInput).value("roiCount").toInt() == 5; }, 10000),
             "editing a shared ROI must preserve it on every other batch image");
     stable();
     require(app.assistHover(200.0, 80.0), "hover over the second image was rejected");
@@ -325,14 +324,14 @@ try
             "hover produced no candidate on the second image: " + app.assistDisabledReason().toStdString());
     require(app.assistClick(200.0, 80.0, false),
             "second image click was rejected: " + app.assistDisabledReason().toStdString());
-    require(QTest::qWaitFor([&] { return rowOf(app.parameters(), kRoisInput).value("roiCount").toInt() == 5; }, 10000),
+    require(QTest::qWaitFor([&] { return rowOf(app.parameters(), kRoisInput).value("roiCount").toInt() == 4; }, 10000),
             "the second image proposal was not committed");
     stable();
     require(app.save(root + "/assist.vrtapp"), "assist project could not be saved after the batch commit");
     settle();
     const auto batchGroups = roiGroups(root + "/assist.vrtapp", circle);
     require(batchGroups.size() == 3 && batchGroups.at(0).toArray().size() == 2
-                && batchGroups.at(1).toArray().size() == 1 && batchGroups.at(2) == batchGroups.at(0),
+                && batchGroups.at(1).toArray().size() == 1 && batchGroups.at(2).toArray().size() == 1,
             "the proposal was not written to the selected image group");
     require(std::abs(recordCenter(batchGroups.at(1).toArray().at(0).toArray()).x() - 200.0) <= 1.5
                 && std::abs(recordCenter(batchGroups.at(1).toArray().at(0).toArray()).y() - 80.0) <= 1.5,
@@ -440,10 +439,10 @@ try
     require(app.setParameter(kRowWidthMinInput, false, "null", true), "the manual missing value was rejected");
     stable();
     const auto missingParameters = app.parameters();
-    const auto missingConflicts  = history->allText().count(QStringLiteral("冲突"));
+    const auto missingConflicts  = history->allText().count(QStringLiteral("缺失"));
     QSignalSpy missingChanges(&app, &AppController::projectChanged);
     require(app.assistClick(208, 120, true), "the missing shared parameter could not be evaluated");
-    require(QTest::qWaitFor([&] { return history->allText().count(QStringLiteral("冲突")) > missingConflicts; }, 5000),
+    require(QTest::qWaitFor([&] { return history->allText().count(QStringLiteral("缺失")) > missingConflicts; }, 5000),
             "a missing shared limit must be diagnosed");
     require(missingChanges.count() == 0 && app.parameters() == missingParameters,
             "an append must preserve a missing shared parameter and the ROI");

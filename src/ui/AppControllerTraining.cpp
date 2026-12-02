@@ -123,7 +123,7 @@ bool AppController::Impl::requestTraining(const ToolDefinition &tool)
         editor.setBusy(true);
         assistEnabled = false;
         if (auto *viewport = presentation.viewport())
-            viewport->setAssistActive(false);
+            viewport->setAssistCapabilities(false, false, false);
         emit q->runtimeChanged();
         emit q->assistChanged();
         return true;
@@ -326,84 +326,40 @@ void AppController::Impl::seatTrainingRegions()
 
 void AppController::Impl::applyTrainingAssist(const AssistOutcome &outcome)
 {
-    if (!trainingMode || outcome.context.trainingSerial != trainingSerial || !training->active())
+    clearAssistPreview();
+    if (!outcome.valid)
     {
-        clearAssistPreview();
-        LogService::write(LogLevel::Warn, LogSource::Ui, QStringLiteral("智能点选：训练数据已变化，请重新点选"));
+        LogService::write(LogLevel::Warn, LogSource::Ui, outcome.quality);
         return;
     }
-    // A preview started on one record must not land on another after the user selects a different
-    // picture; the serial still matches because the session did not change, the record did.
-    if (outcome.context.trainingRecord >= 0 && outcome.context.trainingRecord != training->selected())
+    const auto &node  = *currentNode();
+    auto        draft = *training;
+    if (outcome.action != EasyTouchRegionAction::None)
     {
-        clearAssistPreview();
-        LogService::write(LogLevel::Warn, LogSource::Ui, QStringLiteral("智能点选：训练记录已切换，请重新点选"));
-        return;
-    }
-    const int index = training->selected();
-    if (index < 0 || index >= static_cast<int>(training->records().size()))
-        return;
-    if (!outcome.valid || outcome.proposal.empty() || outcome.proposal.front().empty())
-    {
-        clearAssistPreview();
-        LogService::write(LogLevel::Warn, LogSource::Ui,
-                          QStringLiteral("智能点选失败：")
-                              + (outcome.quality.isEmpty() ? QStringLiteral("未找到有效目标") : outcome.quality));
-        return;
-    }
-    auto regions = training->regions(index);
-    if (outcome.append)
-    {
-        // A declaration may cap the canvas field, so a click that would exceed the budget is
-        // refused with the same rule the manual draw obeys; the user deletes one explicitly.
-        const int budget = training->regionBudget();
-        if (budget > 0 && static_cast<int>(regions.size() + outcome.proposal.front().size()) > budget)
+        const auto *field = easyTouchTarget()->port;
+        RegionGroup regions;
+        if (outcome.action == EasyTouchRegionAction::Append)
+            if (auto current = draft.value(draft.selected(), field->id))
+                if (const auto *groups = shapeRegions(*current); groups && !groups->empty())
+                    regions = groups->front();
+        regions.insert(regions.end(), outcome.candidate.begin(), outcome.candidate.end());
+        if (field->maxRegions && int(regions.size()) > field->maxRegions)
         {
-            clearAssistPreview();
-            LogService::write(LogLevel::Warn, LogSource::Ui,
-                              QStringLiteral("智能点选：训练记录最多 %1 个矩形，请先删除多余的矩形").arg(budget));
+            LogService::write(LogLevel::Warn, LogSource::Ui, QStringLiteral("训练区域已达到数量上限"));
             return;
         }
-        regions.insert(regions.end(), outcome.proposal.front().begin(), outcome.proposal.front().end());
+        draft.setField(draft.selected(), field->id, shapeValue(field->type.type, ROI{std::move(regions)}));
     }
-    else
-        regions = outcome.proposal.front();
-    auto draft = *training;
-    draft.setRegions(index, regions);
     std::vector<LiteralWrite> writes;
-    const auto               *tool = effectiveTool();
-    const auto               *node = currentNode();
-    for (const auto &suggestion : outcome.suggestions)
+    for (const auto &s : outcome.suggestions)
     {
-        const auto *ports = suggestion.stage == PortStage::Train  ? &tool->trainParams
-                          : suggestion.stage == PortStage::Init   ? &tool->initParams
-                          : suggestion.stage == PortStage::Inputs ? &tool->inputs
-                                                                  : nullptr;
-        const auto *target = ports ? workbench::port(*ports, suggestion.port) : nullptr;
-        try
-        {
-            if (!target)
-                throw ContractError("定位建议引用了未知参数：" + portLabel(suggestion.port));
-            if (isMissing(suggestion.value))
-                throw ContractError("定位算法未提供参数：" + target->nameZh);
-            validateToolValue(*target, suggestion.value);
-            const auto &bindings = node->stageBindings(suggestion.stage);
-            const auto  binding  = bindings.find(suggestion.port);
-            if (binding == bindings.end() || binding->second.mode == BindingMode::Upstream)
-                throw ContractError("建议参数由上游提供：" + target->nameZh);
-        }
-        catch (const ContractError &error)
-        {
-            LogService::write(LogLevel::Warn, LogSource::Ui, QString::fromUtf8(error.what()));
-            return;
-        }
-        if (suggestion.stage == PortStage::Train)
-            draft.setParameter(suggestion.port, suggestion.value);
-        writes.push_back({suggestion.stage, suggestion.port, suggestion.value});
+        if (s.stage == PortStage::Train)
+            draft.setParameter(s.port, s.value);
+        writes.push_back({s.stage, s.port, s.value});
     }
     try
     {
-        const bool edited = editor.setLiteralWrites(flow.toStdString(), node->id, writes);
+        const bool edited = editor.setLiteralWrites(flow.toStdString(), node.id, writes);
         *training         = std::move(draft);
         if (edited)
             changed();
@@ -482,7 +438,7 @@ void AppController::Impl::leaveTraining()
         assist->invalidate();
     assistEnabled = false;
     if (auto *viewport = presentation.viewport())
-        viewport->setAssistActive(false);
+        viewport->setAssistCapabilities(false, false, false);
     emit q->trainingChanged();
     updateDisplay();
     emit q->resultsChanged();
@@ -528,6 +484,15 @@ int AppController::selectedTrainingDataset() const
         if (port.type.type == Type::TrainingSet)
             return static_cast<int>(port.id);
     return -1;
+}
+
+void AppController::openTrainingParameters()
+{
+    if (impl_->ensureTrainingSession())
+    {
+        emit parametersChanged();
+        emit trainingChanged();
+    }
 }
 
 void AppController::setTrainingMode(bool value)

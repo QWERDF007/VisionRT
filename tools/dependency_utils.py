@@ -256,14 +256,6 @@ def expand_dependency_pattern(root: Path, pattern: str, config: str = "release")
     return []
 
 
-def copy_file(source: Path, destination: Path) -> None:
-    """Copy file and preserve metadata."""
-    source = source.resolve(strict=True)
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(source, destination)
-    print(f"copy {source} -> {destination}")
-
-
 def remove_existing_file(path: Path) -> None:
     """Remove file or link, refuse deleting real directory."""
     if path.exists() or path.is_symlink():

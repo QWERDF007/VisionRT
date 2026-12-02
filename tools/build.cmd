@@ -146,7 +146,7 @@ if "%DO_CLEAN%"=="1" (
 
 if not exist "%BUILD_DIR%\CMakeCache.txt" (
     echo [INFO] Configuring project with CMake for %CONFIG%...
-    cmake -B "%BUILD_DIR%" -G "Ninja" -DCMAKE_BUILD_TYPE=%CONFIG%
+    cmake --preset release -B "%BUILD_DIR%" -DCMAKE_BUILD_TYPE=%CONFIG%
     if errorlevel 1 (
         echo [ERROR] CMake configuration failed.
         popd
@@ -218,7 +218,7 @@ echo   --debug                     Build Debug configuration
 echo   --release                   Build Release configuration
 echo   --clean                     Clean build directory
 echo   --test                      Build every test group and run ctest
-echo   --group ^<name^>              Build and run one group: backend/bridge/ui/package/sdk/installed/gpu/perf
+echo   --group ^<name^>              Build and run one group: backend/bridge/ui/package/sdk/installed/perf
 echo   --package [dir]             Package application using tools\package_app.py
 echo   --build-dir ^<dir^>          Specify CMake build directory (default: build)
 echo   -h, --help                  Show this help message

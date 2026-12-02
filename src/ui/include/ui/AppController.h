@@ -92,6 +92,9 @@ class VISIONRT_UI_API AppController : public QObject
     Q_PROPERTY(QString aboutText READ aboutText NOTIFY aboutTextChanged)
     Q_PROPERTY(visionrt::ToolEditorController *toolEditor READ toolEditor CONSTANT)
     Q_PROPERTY(visionrt::BindingMode conditionMode READ conditionMode NOTIFY parametersChanged)
+    Q_PROPERTY(QString assistHoverText READ assistHoverText NOTIFY assistChanged)
+    Q_PROPERTY(int assistHoverTone READ assistHoverTone NOTIFY assistChanged)
+    Q_PROPERTY(bool assistSupportsAppend READ assistSupportsAppend NOTIFY assistChanged)
     Q_PROPERTY(bool easyTouchEnabled READ easyTouchEnabled WRITE setEasyTouchEnabled NOTIFY assistChanged)
     // The tool editor lists the declarations shipped with the installation only when this is on.
     Q_PROPERTY(bool editBuiltins READ editBuiltins WRITE setEditBuiltins NOTIFY editBuiltinsChanged)
@@ -149,6 +152,7 @@ public:
     bool                trainingAvailable() const;
     bool                trainingMode() const;
     void                setTrainingMode(bool value);
+    Q_INVOKABLE void    openTrainingParameters();
     QVariantList        trainingDatasets() const;
     int                 selectedTrainingDataset() const;
     QVariantList        trainingRecords() const;
@@ -302,6 +306,9 @@ public:
     NodeModel                nodeModel() const;
     BindingMode              conditionMode() const;
     bool                     easyTouchEnabled() const;
+    QString                  assistHoverText() const;
+    int                      assistHoverTone() const;
+    bool                     assistSupportsAppend() const;
     Q_INVOKABLE void         setEasyTouchEnabled(bool enabled);
     bool                     editBuiltins() const;
     Q_INVOKABLE void         setEditBuiltins(bool enabled);
@@ -332,7 +339,7 @@ public:
     Q_INVOKABLE QVariantMap  toolMetadata(const QString &toolId) const;
     // Smart point-selection. Hover previews a candidate, click learns and commits a proposal,
     // Ctrl+click appends it to the current group. Esc cancels through assistCancel().
-    Q_INVOKABLE bool         assistHover(double x, double y);
+    Q_INVOKABLE bool         assistHover(double x, double y, bool append = false);
     Q_INVOKABLE bool         assistClick(double x, double y, bool append);
     Q_INVOKABLE void         assistCancel();
 signals:

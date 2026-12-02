@@ -51,14 +51,18 @@ try
     QSignalSpy canceled(&viewport, &ImageViewport::assistCanceled);
 
     // Without assist the same gestures stay inert, so normal read-only browsing is unaffected.
-    QTest::mouseMove(&window, QPoint(160, 120));
-    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, QPoint(160, 120));
+    QTest::mouseMove(&window, QPoint(150, 110));
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier, QPoint(150, 110));
     require(hover.isEmpty() && clicked.isEmpty(), "read-only browsing emitted an assist interaction");
 
-    viewport.setAssistActive(true);
+    viewport.setAssistCapabilities(true, true, true);
     viewport.forceActiveFocus(Qt::MouseFocusReason);
     QTest::mouseMove(&window, QPoint(160, 120));
     require(QTest::qWaitFor([&] { return !hover.isEmpty(); }, 2000), "hover was not reported");
+    QTest::keyPress(&window, Qt::Key_Control);
+    require(hover.last().at(1).toBool(), "Ctrl updates the stationary hover");
+    QTest::keyRelease(&window, Qt::Key_Control);
+    require(!hover.last().at(1).toBool(), "releasing Ctrl restores the stationary hover");
     const auto point = hover.last().at(0).toPointF();
     require(std::abs(point.x() - 160.0) <= 1.0 && std::abs(point.y() - 120.0) <= 1.0,
             "hover was not reported in image coordinates");
@@ -82,7 +86,18 @@ try
     QTest::keyClick(&window, Qt::Key_Escape);
     require(QTest::qWaitFor([&] { return canceled.count() == 1; }, 2000), "Esc did not cancel the assist mode");
 
-    viewport.setAssistActive(false);
+    viewport.setAssistCapabilities(true, true, false);
+    hover.clear();
+    clicked.clear();
+    QTest::mouseMove(&window, QPoint(140, 110));
+    QTest::mouseClick(&window, Qt::LeftButton, {}, QPoint(140, 110));
+    require(!hover.isEmpty() && clicked.isEmpty(), "hover-only mode dispatched a click");
+    viewport.setAssistCapabilities(true, false, true);
+    hover.clear();
+    QTest::mouseMove(&window, QPoint(150, 110));
+    QTest::mouseClick(&window, Qt::LeftButton, {}, QPoint(150, 110));
+    require(hover.isEmpty() && !clicked.isEmpty(), "click-only mode dispatched a hover");
+    viewport.setAssistCapabilities(false, false, false);
     const int beforeIdleMove = hover.count();
     QTest::mouseMove(&window, QPoint(160, 120));
     QTest::qWait(300);

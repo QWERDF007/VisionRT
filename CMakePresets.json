@@ -9,28 +9,14 @@
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTING": "ON",
-        "VISIONRT_BUILD_INFER": "ON"
-      }
-    },
-    {
-      "name": "cpu-release",
-      "displayName": "Windows x64 MSVC CPU Release",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build",
-      "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "Release",
-        "BUILD_TESTING": "ON",
-        "VISIONRT_BUILD_INFER": "OFF"
+        "BUILD_TESTING": "ON"
       }
     }
   ],
   "buildPresets": [
-    { "name": "release", "configurePreset": "release" },
-    { "name": "cpu-release", "configurePreset": "cpu-release" }
+    { "name": "release", "configurePreset": "release" }
   ],
   "testPresets": [
-    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } },
-    { "name": "cpu-release", "configurePreset": "cpu-release", "output": { "outputOnFailure": true } }
+    { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } }
   ]
 }

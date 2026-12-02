@@ -20,7 +20,6 @@ if(VISIONRT_BUILD_APP)
 endif()
 
 set(VISIONRT_TEST_TOOLS_PACKAGE "${CMAKE_BINARY_DIR}/tools-package" CACHE PATH "Installed tools package used by integration contracts")
-set(VISIONRT_GPU_FIXTURES "${CMAKE_BINARY_DIR}/gpu-fixtures" CACHE PATH "YOLO fixtures (bus.jpg, yolov8n.wts) for the GPU contract")
 
 visionrt_contract(version_contract visionrt_common "${PROJECT_VERSION}" "${VISIONRT_CONTRACTS_VERSION}")
 visionrt_contract(value_contract visionrt_core)

@@ -44,6 +44,8 @@ public:
     void loadImplementations(std::span<const std::string_view> toolIds) override;
 
     std::filesystem::path resolveModulePath(std::string_view toolId) const;
+    EasyTouchCapabilities       easyTouchCapabilities(std::string_view toolId) const override;
+    std::unique_ptr<IEasyTouch> createEasyTouch(std::string_view toolId) override;
     Availability          availability(std::string_view toolId) const override;
 
     static std::filesystem::path          findPackageLibrary(const ToolsPackage &package);
@@ -81,7 +83,6 @@ public:
     ToolStatus      initialize(const ToolConfiguration &initParams) override;
     ToolResult      execute(const Values &inputs) override;
     ToolResult      train(const Values &) override;
-    EasyTouchResult easyTouch(const EasyTouchRequest &request) override;
     ToolStatus      release() override;
     DiagnosticOrigin lifecycleOrigin() const noexcept override { return origin_; }
 

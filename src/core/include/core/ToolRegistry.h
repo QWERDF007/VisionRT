@@ -62,6 +62,8 @@ public:
     {
         decltype(ToolFactoryDescriptor::create)  create;
         decltype(ToolFactoryDescriptor::destroy) destroy;
+        EasyTouchFactory                         easyTouch;
+        EasyTouchCapabilities                    capabilities;
     };
 
     ToolStatus add(const ToolFactoryDescriptor &descriptor) noexcept override;
@@ -81,7 +83,10 @@ public:
     void addDefinition(ToolDefinition definition);
     void replaceDefinition(ToolDefinition definition);
     void validateContract(const ToolDefinition &definition) const;
-    void registerCpp(ToolDefinition contract, ToolFactory factory);
+    using AssistFactory = std::function<std::unique_ptr<IEasyTouch>()>;
+    EasyTouchCapabilities       easyTouchCapabilities(std::string_view id) const;
+    std::unique_ptr<IEasyTouch> createEasyTouch(std::string_view id) const;
+    void                        registerCpp(ToolDefinition contract, ToolFactory factory, AssistFactory assist = {});
     void setPythonImplementation(std::string toolId, ToolFactory factory, ToolStatus status = {});
 
     using HostBindingFactory
@@ -116,6 +121,8 @@ private:
     {
         ToolDefinition contract;
         ToolFactory    factory;
+        AssistFactory         assist;
+        EasyTouchCapabilities capabilities;
     };
 
     struct PythonImplementation

@@ -75,7 +75,6 @@ try
     PortDefinition regions{1, "参考边", {Type::Rectangle}};
     regions.minRegions = 1;
     regions.maxRegions = 4;
-    regions.easyTouch = true;
     PortDefinition dataset{1, "样本", {Type::TrainingSet}};
     dataset.maxRecords = 1;
     dataset.fields = {regions};
@@ -99,7 +98,6 @@ try
     assert(restored.trainParams[1].fields.size() == 1);
     assert(restored.trainParams[1].fields[0].minRegions == 1);
     assert(restored.trainParams[1].fields[0].maxRegions == 4);
-    assert(restored.trainParams[1].fields[0].easyTouch);
     assert(restored.trainParams.back().options.back().label == "暗到亮");
 
     restored.nameZh = "编辑后的声明";

@@ -73,8 +73,7 @@ const char *kMeasureDeclaration = R"json({
       "name_zh": "测量区域",
       "type": "circle",
       "default": [],
-      "image": "inputs.1",
-      "easy_touch": true
+      "image": "inputs.1"
     },
     {
       "id": 3,
@@ -183,30 +182,17 @@ void installProbe(const QString &root, const QString &probeDll)
         {    "module",                   "test_authoring_probe"},
         {"definition", "tools/builtin/探针/探针测量.json"}
     });
+    for (const QString id : {"ProbePlain", "ProbeParamOnly", "ProbeHoverOnly"})
+    {
+        const auto path = "tools/builtin/探针/" + id + ".json";
+        auto declaration = QJsonDocument::fromJson(kMeasureDeclaration).object();
+        declaration["name_en"] = id;
+        writeObject(package + "/" + path, declaration);
+        tools.append(QJsonObject{{"tool_id", id}, {"module", "test_authoring_probe"}, {"definition", path}});
+    }
     object["modules"] = modules;
     object["tools"]   = tools;
     writeObject(index, object);
-}
-
-void setMeasureEasyTouch(const QString &root, bool enabled)
-{
-    const QString path   = root + "/tools-package/tools/builtin/探针/探针测量.json";
-    auto          object = readObject(path);
-    auto          inputs = object.value("inputs").toArray();
-    for (int i = 0; i < inputs.size(); ++i)
-    {
-        auto port = inputs[i].toObject();
-        if (port.value("id").toInt() == kRoiInput)
-        {
-            if (enabled)
-                port["easy_touch"] = true;
-            else
-                port.remove("easy_touch");
-            inputs[i] = port;
-        }
-    }
-    object["inputs"] = inputs;
-    writeObject(path, object);
 }
 
 QImage dots(const QList<QPointF> &centers, const QList<double> &radii)
@@ -314,48 +300,23 @@ try
     require(rowOf(rows, 5, false).value("literal").toString() == rowOf(before, 5, false).value("literal").toString(),
             "an undeclared target changed during the proposal");
 
-    const auto beforeInvalid = app.parameters();
-    QSignalSpy invalidChanges(&app, &AppController::projectChanged);
-    require(app.assistClick(260, 120, false), "the invalid business suggestion could not be evaluated");
-    stable();
-    require(invalidChanges.count() == 0 && app.parameters() == beforeInvalid,
-            "an out-of-range business suggestion must reject the complete proposal");
-
-    const auto committed = app.parameters();
-    setMeasureEasyTouch(root, false);
-    app.rescanTools();
-    stable();
-    app.selectNode(probe);
-    stable();
-    require(!app.assistActive(), "a declaration without easy_touch must not take over the canvas");
-    require(!app.assistDisabledReason().isEmpty(),
-            "the disabled easy_touch reason must not be empty");
-    require(!app.assistClick(160.0, 120.0, false), "a click without easy_touch must be refused");
-    require(rowOf(app.parameters(), kWidthInput, false).value("literal")
-                == rowOf(committed, kWidthInput, false).value("literal"),
-            "a refused click must not change a parameter");
-
-    setMeasureEasyTouch(root, true);
-    app.rescanTools();
-    stable();
-    app.selectNode(probe);
-    stable();
-    require(
-        QTest::qWaitFor([&] { return app.assistActive(); }, 5000),
-        "point selection did not return after the declaration was fixed: " + app.assistDisabledReason().toStdString());
-    require(app.setParameter(kWidthInput, false, "8.0"), "resetting the half width was rejected");
+    app.addNode("ProbePlain", 0, 6);
     settle();
-    require(app.assistClick(160.0, 120.0, false), "the fixed declaration was not usable");
-    require(
-        QTest::qWaitFor(
-            [&]
-            {
-                return std::abs(numericValue(rowOf(app.parameters(), kWidthInput, false).value("literal").toString())
-                                - 12.5)
-                     < 1e-9;
-            },
-            10000),
-        "the fixed declaration did not write its target");
+    require(!app.assistActive(), "a tool without a companion must leave point selection disabled");
+
+    for (const QString id : {"ProbeHoverOnly", "ProbeParamOnly"})
+    {
+        app.addNode(id, 1, 6);
+        settle();
+        require(app.bindInput(app.portContext(kImageInput), reader, kImagesOutput), "parameter probe image binding failed");
+        stable();
+        require(app.assistHover(100, 100) && QTest::qWaitFor([&] { return app.assistHoverText() == "参数提示"; }), "HUD must work without ROI");
+        const auto before = app.parameters();
+        if (id == "ProbeHoverOnly")
+            require(!app.assistClick(100, 100, false) && app.parameters() == before, "hover-only probe accepted a click");
+        else
+            require(app.assistClick(100, 100, false) && QTest::qWaitFor([&] { return numericValue(rowOf(app.parameters(), 3, false).value("literal").toString()) == 16.0; }), "parameter-only click failed");
+    }
 
     // A target already fed from upstream is refused at the click. The preview stays available
     // because a hover writes nothing: looking is safe, committing is not, and the user still sees

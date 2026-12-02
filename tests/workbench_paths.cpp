@@ -456,12 +456,8 @@ void readImageToolUiContract()
             "Escape did not cancel the path picker");
     require(value(kImagePathInput).isEmpty() && !app.dirty(), "cancelled picker changed parameter or marked project dirty");
 
-    // 3. Test File selection: bus.jpg
-    QString imageDir = QStringLiteral("D:/Project/InferRT/assets/pics");
-    if (!QDir(imageDir).exists())
-        imageDir = QStringLiteral("F:/Projects/InferRT/assets/pics");
-    const QString imageFile = imageDir + QStringLiteral("/bus.jpg");
-    require(QFile::exists(imageFile), "InferRT test asset bus.jpg is missing");
+    const QString imageDir = QStringLiteral(VISIONRT_SOURCE_DIR "/examples/images/弯曲引脚检测");
+    const QString imageFile = imageDir + QStringLiteral("/bent_leads_01.png");
     click(chooseBtn);
     require(QTest::qWaitFor([&] { return picker->property("visible").toBool(); }, 1500),
             "picker did not open for file selection");
@@ -474,20 +470,19 @@ void readImageToolUiContract()
 
     // Run pipeline once with the selected image file
     app.runOnce();
-    require(QTest::qWaitFor([&] { return !app.busy(); }, 10000), "pipeline execution with bus.jpg timed out");
+    require(QTest::qWaitFor([&] { return !app.busy(); }, 10000), "pipeline execution with the selected image timed out");
     require(app.runState() == RuntimeState::Idle, "pipeline execution failed to return to Idle");
     for (const auto &d : app.diagnostics()) {
         require(!d.contains(QStringLiteral("ReadImage")) && !d.contains(QStringLiteral("图像读取")),
-                "pipeline execution with bus.jpg produced node errors");
+                "pipeline execution with the selected image produced node errors");
     }
-    require(!app.imageOutputs().isEmpty(), "image read produced no image outputs for bus.jpg");
+    require(!app.imageOutputs().isEmpty(), "image read produced no image outputs for the selected image");
     // The viewport shows the port the user picked, so the image output is opened explicitly and the
     // batch it carries stays the one the later assertions count.
     app.setImageOutput(QStringLiteral("outputs:%1").arg(kImagesOutput));
     require(!app.selectedImageOutput().isEmpty(), "the read image output could not be selected");
 
     // 4. Test Directory selection
-    require(QDir(imageDir).exists(), "InferRT test asset dir pics is missing");
     click(chooseBtn);
     require(QTest::qWaitFor([&] { return picker->property("visible").toBool(); }, 1500),
             "picker did not open for directory selection");

@@ -439,12 +439,6 @@ std::vector<ParameterListModel::Row> AppController::Impl::buildParameterRows() c
     {
         if (this->q->trainingAvailable())
         {
-            auto *mutableSelf = const_cast<AppController::Impl *>(this);
-            if (editingAllowed())
-                mutableSelf->ensureTrainingSession();
-            else if (const auto view = mutableSelf->trainingViews.find(node->id);
-                     view != mutableSelf->trainingViews.end() && view->second.session.active())
-                mutableSelf->training = &view->second.session;
             for (const auto &port : tool->trainParams)
             {
                 if (port.type.type == Type::TrainingSet)

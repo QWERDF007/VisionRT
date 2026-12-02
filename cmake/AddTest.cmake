@@ -36,8 +36,6 @@ function(visionrt_apply_test_environment TEST_NAME)
         file(TO_NATIVE_PATH "${VISIONRT_OPENCV_BIN}" _p2)
         file(TO_NATIVE_PATH "${VISIONRT_PYTHON_BIN}" _p3)
         file(TO_NATIVE_PATH "${VISIONRT_PYTHON_BIN}/Library/bin" _p4)
-        file(TO_NATIVE_PATH "${INFERRT_BIN_DIR}" _p5)
-        file(TO_NATIVE_PATH "${CUDAToolkit_BIN_DIR}" _p6)
         file(TO_NATIVE_PATH "${VISIONRT_PYTHON_BIN}" _pyhome)
 
         # A property value is a CMake list, so every directory separator must be escaped: otherwise
@@ -45,7 +43,7 @@ function(visionrt_apply_test_environment TEST_NAME)
         # System32, no MSVC, no rc.exe. The inherited PATH needs the same treatment.
         string(REPLACE ";" "\\;" _inherited_path "$ENV{PATH}")
         set_tests_properties(${TEST_NAME} PROPERTIES
-            ENVIRONMENT "PATH=${_p0}\\;${_p1}\\;${_p2}\\;${_p3}\\;${_p4}\\;${_p5}\\;${_p6}\\;${_inherited_path};PYTHONHOME=${_pyhome};TMP=${_tmp};TEMP=${_tmp}"
+            ENVIRONMENT "PATH=${_p0}\\;${_p1}\\;${_p2}\\;${_p3}\\;${_p4}\\;${_inherited_path};PYTHONHOME=${_pyhome};TMP=${_tmp};TEMP=${_tmp}"
         )
     endif()
 endfunction()

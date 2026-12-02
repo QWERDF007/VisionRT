@@ -238,7 +238,7 @@ void ImageViewport::mousePressEvent(QMouseEvent *event)
     flushPendingKeyCommit();
     forceActiveFocus(Qt::MouseFocusReason);
     gestureInverse_ = imageTransform().inverted();
-    const bool ctrlAssist = assistActive_ && event->modifiers().testFlag(Qt::ControlModifier);
+    const bool ctrlAssist = assistClickEnabled_ && event->modifiers().testFlag(Qt::ControlModifier);
     if (event->button() == Qt::LeftButton && drawShape_ == DrawNone && gesture_ == Gesture::None && !ctrlAssist)
     {
         const auto point = itemToImage(event->position());
@@ -272,7 +272,7 @@ void ImageViewport::mousePressEvent(QMouseEvent *event)
     }
     // While regions are editable, a press on one of them keeps selecting, moving or resizing it;
     // empty space or Ctrl+Click belongs to EasyTouch.
-    if (event->button() == Qt::LeftButton && drawShape_ == DrawNone && assistActive_ && hasImage()
+    if (event->button() == Qt::LeftButton && drawShape_ == DrawNone && assistClickEnabled_ && hasImage()
         && gesture_ == Gesture::None && (ctrlAssist || !canEdit() || hitRoi(itemToImage(event->position())) < 0))
     {
         // A click is only a selection if the pointer does not travel; beyond the drag threshold the
@@ -752,8 +752,9 @@ void ImageViewport::hoverEnterEvent(QHoverEvent *event)
     if (circleChanged || centerChanged || gesture_ == Gesture::Vertices)
         overlaysUpdated();
     updateCursor();
-    if (assistActive_ && hasImage() && drawShape_ == DrawNone)
-        emit assistHover(itemToImage(event->position()));
+    ctrlHeld_ = event->modifiers().testFlag(Qt::ControlModifier);
+    if (assistHoverEnabled_ && hasImage() && drawShape_ == DrawNone)
+        emit assistHover(itemToImage(event->position()), ctrlHeld_);
     QQuickItem::hoverEnterEvent(event);
 }
 
@@ -769,8 +770,9 @@ void ImageViewport::hoverMoveEvent(QHoverEvent *event)
     if (circleChanged || centerChanged || gesture_ == Gesture::Vertices)
         overlaysUpdated();
     updateCursor();
-    if (assistActive_ && hasImage() && drawShape_ == DrawNone)
-        emit assistHover(itemToImage(event->position()));
+    ctrlHeld_ = event->modifiers().testFlag(Qt::ControlModifier);
+    if (assistHoverEnabled_ && hasImage() && drawShape_ == DrawNone)
+        emit assistHover(itemToImage(event->position()), ctrlHeld_);
     QQuickItem::hoverMoveEvent(event);
 }
 

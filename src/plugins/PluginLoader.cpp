@@ -561,13 +561,73 @@ ToolResult DomainToolAdapter::train(const Values &parameters)
     return result;
 }
 
-EasyTouchResult DomainToolAdapter::easyTouch(const EasyTouchRequest &request)
+namespace {
+class DomainEasyTouch final : public IEasyTouch
 {
-    if (!raw_) throw ContractError("工具实例已释放");
-    auto result = raw_->easyTouch(request);
-    const Owner dependency = std::const_pointer_cast<LoadedModule>(module_);
-    for (auto &suggestion : result.suggestions) suggestion.value = retainValue(suggestion.value, dependency);
-    return result;
+public:
+    DomainEasyTouch(std::shared_ptr<const LoadedModule> module, const EasyTouchFactory &factory)
+        : module_(std::move(module))
+        , helper_(nullptr, factory.destroy)
+    {
+        ToolStatus status;
+        helper_.reset(factory.create(&status));
+        if (!helper_)
+            throw RegistryError(ToolAvailability::ImplementationUnavailable, status);
+    }
+
+    EasyTouchCapabilities capabilities() const override
+    {
+        return helper_->capabilities();
+    }
+
+    EasyTouchPreview hover(const EasyTouchRequest &request) override
+    {
+        auto        result = helper_->hover(request);
+        const Owner owner  = std::const_pointer_cast<LoadedModule>(module_);
+        for (auto &layer : result.overlays)
+        {
+            layer.directions = layer.directions.retainedBy(owner);
+            layer.frames     = layer.frames.retainedBy(owner);
+        }
+        return result;
+    }
+
+    EasyTouchCommit click(const EasyTouchRequest &request) override
+    {
+        auto        result = helper_->click(request);
+        const Owner owner  = std::const_pointer_cast<LoadedModule>(module_);
+        for (auto &s : result.suggestions) s.value = retainValue(s.value, owner);
+        return result;
+    }
+
+private:
+    std::shared_ptr<const LoadedModule>                              module_;
+    std::unique_ptr<IEasyTouch, decltype(EasyTouchFactory::destroy)> helper_;
+};
+} // namespace
+
+EasyTouchCapabilities PluginLoader::easyTouchCapabilities(std::string_view id) const
+{
+    std::lock_guard lock(mutex_);
+    auto            entry = index_.find(id);
+    if (entry == index_.end())
+        return {};
+    auto loaded = loadedModules_.find(entry->second);
+    if (loaded == loadedModules_.end())
+        return {};
+    const auto &factories = loaded->second->registry.nativeFactories();
+    auto        factory   = factories.find(id);
+    return factory == factories.end() ? EasyTouchCapabilities{} : factory->second.capabilities;
+}
+
+std::unique_ptr<IEasyTouch> PluginLoader::createEasyTouch(std::string_view id)
+{
+    std::shared_ptr<const LoadedModule> module;
+    {
+        std::lock_guard lock(mutex_);
+        module = loadedModules_.at(index_.at(std::string(id)));
+    }
+    return std::make_unique<DomainEasyTouch>(module, module->registry.nativeFactories().at(std::string(id)).easyTouch);
 }
 
 ToolStatus DomainToolAdapter::release()

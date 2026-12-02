@@ -27,8 +27,8 @@ Rectangle {
         // Zoom, pan and ROI gestures are user input; a run owns the interaction.
         enabled: root.controller.workspaceEnabled
         Component.onCompleted: root.controller.attachViewport(viewport)
-        onAssistHover: function (point) {
-            root.controller.assistHover(point.x, point.y);
+        onAssistHover: function (point, append) {
+            root.controller.assistHover(point.x, point.y, append);
         }
         onAssistLeave: root.controller.assistCancel()
         onAssistClicked: function (point, append) {
@@ -36,15 +36,16 @@ Rectangle {
         }
         onAssistCanceled: root.controller.assistCancel()
     }
+    HoverHandler { id: assistPointer; enabled: viewport.assistActive }
     QuiText {
         id: probeAnchor
-        x: viewport.pointerPosition.x
-        y: viewport.pointerPosition.y
+        x: viewport.pixelText.length ? viewport.pointerPosition.x : assistPointer.point.position.x
+        y: viewport.pixelText.length ? viewport.pointerPosition.y : assistPointer.point.position.y
         width: 0
         height: 0
         QuiToolTip {
             objectName: "pixelTooltip"
-            text: viewport.pixelText
+            text: viewport.pixelText || root.controller.assistHoverText
             visible: text.length > 0
             delay: 0
             timeout: -1

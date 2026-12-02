@@ -66,7 +66,7 @@ Rectangle {
             // and pausing are explained in the tooltip, never by silently unchecking it.
             WorkbenchActionButton {
                 objectName: "easyTouchToggle"
-                text: root.controller.easyTouchEnabled ? (root.controller.assistAvailable ? "智能点选（EasyTouch）：已开启" : "智能点选（EasyTouch）：已开启，" + (root.controller.assistDisabledReason || "当前不可用")) : "智能点选（EasyTouch）：已关闭"
+                text: root.controller.easyTouchEnabled ? (root.controller.assistAvailable ? (root.controller.assistSupportsAppend ? "智能点选：已开启，Ctrl+单击追加" : "智能点选：已开启") : "智能点选（EasyTouch）：已开启，" + (root.controller.assistDisabledReason || "当前不可用")) : "智能点选（EasyTouch）：已关闭"
                 iconSource: QuiFontIcon.Search
                 Layout.alignment: Qt.AlignHCenter
                 checkable: false

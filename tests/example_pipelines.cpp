@@ -591,14 +591,8 @@ void testDiagnosticPipeline(const std::filesystem::path &toolsPkg, const std::fi
     assert((foundMissingDef));
 
     RuntimeEngine engine(2);
-    const bool    inferenceIncluded = registry.find("DetectObjectsYolo") != nullptr;
-    if (!inferenceIncluded)
-    {
-        assert(
-            std::any_of(loaded.diagnostics.begin(), loaded.diagnostics.end(), [](const auto &diagnostic)
-                        { return diagnostic.node == 3 && diagnostic.code == ProjectStorageCode::DefinitionMissing; }));
-        std::cout << "[NOT_RUN] Model-file negative execution: DetectObjectsYolo is not included in this package.\n";
-    }
+    assert(std::any_of(loaded.diagnostics.begin(), loaded.diagnostics.end(), [](const auto &diagnostic)
+                       { return diagnostic.node == 3 && diagnostic.code == ProjectStorageCode::DefinitionMissing; }));
     const auto startRes = engine.start(loaded.project, registry, RunMode::Once);
     if (startRes.code != 0)
     {
@@ -620,19 +614,10 @@ void testDiagnosticPipeline(const std::filesystem::path &toolsPkg, const std::fi
     // mistake the failure for a valid empty result.
     assert((std::holds_alternative<Missing>(s2->outputs.at(2))));
 
-    // Node 3: yolo fails because nonexistent model weights (or ToolMissing when inference is excluded)
     auto s3 = snapshot(update, 3);
     assert((s3));
-    if (inferenceIncluded)
-    {
-        assert((s3->status.code != 0));
-        assert((!s3->status.message.empty()));
-    }
-    else
-    {
-        assert((s3->disposition == NodeDisposition::Failed && s3->phase == NodePhase::Create));
-        assert((s3->status.code == hostCode(ErrorCode::ToolMissing)));
-    }
+    assert((s3->disposition == NodeDisposition::Failed && s3->phase == NodePhase::Create));
+    assert((s3->status.code == hostCode(ErrorCode::ToolMissing)));
 
     // Running the flow containing Node 4 (definition missing) fills back ErrorCode::ToolMissing without executing it
     loaded.project.flows[0].runSelected = false;
@@ -785,24 +770,6 @@ void testRealPluginModulePipeline(PythonRuntime &python)
 
 } // namespace
 
-namespace {
-
-void copyWithoutGpuRuntime(const std::filesystem::path &source, const std::filesystem::path &target)
-{
-    std::filesystem::create_directories(target);
-    for (const auto &entry : std::filesystem::directory_iterator(source))
-    {
-        const auto name = entry.path().filename().string();
-        const auto dest = target / entry.path().filename();
-        if (entry.is_directory())
-            copyWithoutGpuRuntime(entry.path(), dest);
-        else if (name.rfind("nvinfer", 0) != 0)
-            std::filesystem::copy_file(entry.path(), dest, std::filesystem::copy_options::overwrite_existing);
-    }
-}
-
-} // namespace
-
 int main(int argc, char **argv)
 {
     QCoreApplication      app(argc, argv);
@@ -853,10 +820,8 @@ int main(int argc, char **argv)
     assert((unicodeTemp.isValid()));
     const auto unicodePkg
         = std::filesystem::u8path(unicodeTemp.path().toUtf8().toStdString()) / "测试 工具 目录 with space";
-    // Only the unicode-path contract is under test, so the heavyweight GPU inference runtime is
-    // skipped: it is never loaded by these CPU/Python examples and would cost gigabytes per run.
     if (!installedExamplesOnly)
-        copyWithoutGpuRuntime(toolsPkg, unicodePkg);
+        std::filesystem::copy(toolsPkg, unicodePkg, std::filesystem::copy_options::recursive);
     const auto &exampleTools = installedExamplesOnly ? toolsPkg : unicodePkg;
 
     std::cout << "[TEST] Running real Tools package CPU + Python pipeline in unicode path (RT-S03)..." << std::endl;

@@ -3,7 +3,7 @@
 ## 验证与进度
 
 - [任务账本](../WORKLOG.md)：实际进度、运行证据与后续入口。
-- [工作台训练](../tests/workbench_training_contract.cpp)、[训练发布](../tests/workbench_training_publish_contract.cpp)、[点选交互](../tests/workbench_assist_contract.cpp)、[随包示例](../tests/example_pipelines.cpp)。
+- [训练会话入口](../src/ui/AppControllerTraining.cpp)、[训练参数页](../src/ui/qml/TrainingParameterPage.qml)、[工作台训练](../tests/workbench_training_contract.cpp)、[训练发布](../tests/workbench_training_publish_contract.cpp)、[点选交互](../tests/workbench_assist_contract.cpp)、[随包示例](../tests/example_pipelines.cpp)。
 - [动态节点与事务](../tests/logic_node_execution_test.cpp)、[表达式工作台](../tests/workbench_expression_contract.cpp)。
 - [工程保存与重开](../tests/project_storage_contract.cpp)、[工程容器](../tests/project_archive_contract.cpp)、[工程文件对话框](../tests/workbench_startup.cpp)、[示例另存](../tests/example_project_contract.cpp)、[随包示例检查](../tests/example_metadata_contract.cpp)、[发行示例检查](../tests/test_package_app.py)。
 
@@ -14,7 +14,7 @@
 | SDK 类型、状态与模块 ABI | [Contracts 文档](../3rdparty/VisionRTContracts/docs/README.md) |
 | 工具声明、JSON 读写及名称 | [声明接口](../3rdparty/VisionRTContracts/include/visionrt/contracts/Declaration.h)、[编解码](../3rdparty/VisionRTContracts/include/visionrt/contracts/DeclarationJson.h)、[语义名称](../3rdparty/VisionRTContracts/include/visionrt/contracts/DeclarationNames.def) |
 | 公共枚举与 QML/Python 导出 | [枚举源](../3rdparty/VisionRTContracts/include/visionrt/contracts/ProtocolEnums.def)、[原生生成器](../3rdparty/VisionRTContracts/tools/EnumExport.cpp)、[宿主枚举目录](../tools/export_ui_enums.cpp)、[Qt 注册](../src/ui/UiTypes.cpp) |
-| 工具发现及工作台适配 | [工具包](../src/core/ToolPackage.cpp)、[注册表](../src/core/ToolRegistry.cpp)、[智能点选](../src/ui/AppControllerAssist.cpp) |
+| 工具发现及工作台适配 | [工具包](../src/core/ToolPackage.cpp)、[注册表](../src/core/ToolRegistry.cpp)、[智能点选](../src/ui/AppControllerAssist.cpp)、[原生伴生接口](../3rdparty/VisionRTContracts/include/visionrt/contracts/EasyTouch.h)、[预览调度](../src/ui/AssistPreview.cpp) |
 | 工程配置与持久化 | [工程模型](../src/core/include/core/Project.h)、[编辑事务](../src/core/ProjectEditor.cpp)、[容器](../src/core/include/core/ProjectArchive.h)、[存储](../src/core/ProjectStorage.cpp)、[动态契约](../src/core/NodeContracts.cpp) |
 | 执行、快照与读回 | [运行时](../src/runtime/include/runtime/RuntimeEngine.h)、[快照](../src/runtime/include/runtime/Snapshot.h)、[结果展示](../src/ui/ResultPresentation.h) |
 | 原生与 Python 工具 | [插件加载](../src/plugins/PluginLoader.cpp)、[环境状态](../src/python/include/python/PythonEnvironment.h)、[探测](../src/python/PythonProbe.cpp)、[后端](../src/python/PythonBackend.cpp)、[值桥](../src/python_bridge/PythonInterop.cpp) |
@@ -43,7 +43,7 @@
 ## 构建与发行
 
 - [工具脚本索引](../tools/README.md)、[构建入口](../tools/build.cmd)、[默认构建预设](../CMakePresets.json)、[根 CMake](../CMakeLists.txt)、[依赖配置](../tools/dependencies.json)、[子模块来源](../.gitmodules)。
-- [模块构建](../cmake/AddModule.cmake)、[版本配置](../cmake/ConfigVersion.cmake)、[Git 工作区查询](../3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake)、[原生生成增量验证](../tests/build_incremental_contract.py)、[部署](../cmake/Deploy.cmake.in)。
+- [发行预设](../CMakePresets.json)、[模块构建](../cmake/AddModule.cmake)、[版本配置](../cmake/ConfigVersion.cmake)、[Git 工作区查询](../3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake)、[原生生成增量验证](../tests/build_incremental_contract.py)、[部署](../cmake/Deploy.cmake.in)。
 - [安装打包](../tools/package_app.py)、[依赖闭包](../tools/runtime_dependencies.py)、[工具校验器](../tools/visionrt_validate_tool.cpp)。
 - [测试注册与分组](../tests/CMakeLists.txt)、[分组机制](../cmake/AddTest.cmake)、[随包示例](../examples/README.md)。
 

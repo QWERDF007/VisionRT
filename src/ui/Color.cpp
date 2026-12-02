@@ -23,7 +23,10 @@ VisionRTColor::VisionRTColor(QObject *parent)
     ROIGuide(QColor("#6FB7F9"));
     ROICrosshair(QColor("#222222"));
     ROILabelText(QColor("#FFFFFF"));
-    ROIPreview(QColor("#F1C40F"));
+    ROIPreview(QColor("#00B4FF"));
+    EasyTouchGood(QColor("#45B045"));
+    EasyTouchWarning(QColor("#F59E0B"));
+    EasyTouchError(QColor("#ED1C24"));
     CoordinateAxisX(QColor("#FF0000"));
     CoordinateAxisY(QColor("#45B045"));
     CoordinateOrigin(QColor("#AA00FF"));

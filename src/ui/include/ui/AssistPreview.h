@@ -3,6 +3,7 @@
 #include "core/ToolDefinition.h"
 #include "runtime/Snapshot.h"
 #include "ui/Export.h"
+#include "visionrt/contracts/EasyTouch.h"
 
 #include <QObject>
 #include <QString>
@@ -34,6 +35,7 @@ struct AssistContext
     // Training proposals also bind the draft session and selected record.
     std::uint64_t trainingSerial = 0;
     int           trainingRecord = -1;
+    PortId               sourcePort                              = 0;
     bool operator==(const AssistContext &) const = default;
 };
 
@@ -56,8 +58,10 @@ struct AssistOutcome
     bool                             valid  = false;
     ToolStatus                       status;
     QString                          quality;
-    ROI                              preview;  // current image coordinates, preview only
-    ROI                              proposal; // reference coordinates, ready for a literal commit
+    EasyTouchTone                    tone = EasyTouchTone::Preview;
+    std::vector<EasyTouchOverlay>    overlays;
+    EasyTouchRegionAction            action = EasyTouchRegionAction::None;
+    RegionGroup                      candidate;
     Values                           outputs;  // training outputs
     std::vector<ParameterSuggestion> suggestions;
 };
@@ -132,6 +136,7 @@ private:
     std::condition_variable_any   changed_;
     std::optional<Job>            work_;
     std::unique_ptr<IToolInstance>  instance_;
+    std::unique_ptr<IEasyTouch>     easyTouch_;
     std::shared_ptr<const Session>  instanceSession_;
 
     std::shared_ptr<const Session> session_;

@@ -7,6 +7,7 @@
 #include "ui/UiTypes.h"
 
 #include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -14,6 +15,7 @@
 #include <QQuickItemGrabResult>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QSignalSpy>
 #include <QTest>
 #include <iostream>
 
@@ -68,8 +70,10 @@ try
     settle();
     app.selectNode("2");
     settle();
+    require(!app.parameters().empty() && app.trainingRecords().empty(), "browsing a node opened its training dataset");
     app.runOnce();
     settle();
+    require(app.trainingRecords().empty(), "running a node opened its training dataset");
     QStringList tabs;
     for (const auto &tab : app.parameterTabs()) tabs.append(tab.toMap().value("name").toString());
     require(tabs == QStringList{"基本输入", "训练", "预处理", "检测", "结果处理"}, "parameter tab order differs from the contract");
@@ -126,6 +130,7 @@ try
     QTest::mouseClick(window, Qt::LeftButton, {}, trainingTab->mapToScene(trainingTab->boundingRect().center()).toPoint());
     require(panel->property("currentTab").toInt() == static_cast<int>(ParameterTab::Training) && !app.trainingMode(),
             "choosing training parameters changed the image mode");
+    require(QTest::qWaitFor([&] { return !app.trainingRecords().empty(); }), "training parameter tab did not open the dataset");
     QTest::qWait(50);
     for (auto *item : panel->findChildren<QQuickItem *>())
     {
@@ -182,6 +187,11 @@ try
             "training search regions could not be edited");
     require(equalValues(app.project().flows.front().nodes[1].inputs.at(6).literal, before),
             "editing training regions changed the detection regions");
+    const auto editedRecords = app.trainingRecords();
+    app.selectNode("1");
+    app.selectNode("2");
+    require(app.trainingMode() && app.trainingDirty() && app.trainingRecords() == editedRecords,
+            "returning to the node lost its edited training record");
     // Restore the known reference regions, then fit with the real tool.
     require(app.setTrainingField(record, 1, ValueJson::text(before, {Type::Rectangle})), "reference regions could not be restored");
     require(app.setTrainingParameter(kModelPathPort, ""), "default model location could not be chosen");
@@ -228,6 +238,42 @@ try
     QTest::mouseClick(window, Qt::LeftButton, {}, trainingTab->mapToScene(trainingTab->boundingRect().center()).toPoint());
     QTest::qWait(100);
     window->grabWindow().save(QStringLiteral(VISIONRT_BINARY_DIR "/evidence/calibration-training-workbench.png"));
+    const auto pins = testing::copyExample(VISIONRT_SOURCE_DIR, installation.directory(),
+                                           std::filesystem::path(u8"examples/综合示例/弯曲引脚检测"),
+                                           std::filesystem::path(u8"弯曲引脚检测.vrtapp"));
+    app.requestOpen(pins);
+    app.resolveUnsaved(UnsavedDecision::Discard);
+    settle();
+    app.selectNode("2");
+    app.setTrainingMode(true);
+    app.setEasyTouchEnabled(true);
+    settle();
+    require(app.assistAvailable() && !app.assistSupportsAppend(), "matching must advertise replacement only");
+    QFile model(QString::fromStdString(
+        std::get<std::string>(app.project().flows.front().nodes[1].trainParams.at(kModelPathPort).literal)));
+    require(model.open(QIODevice::ReadOnly), "matching model is missing");
+    const auto modelBytes = model.readAll();
+    model.close();
+    require(app.setTrainingField(app.selectedTrainingDraftRecord(), 1, "[]"), "template draft could not be cleared");
+    QSignalSpy edits(&app, &AppController::projectChanged);
+    const auto originalDraft = app.trainingRecords();
+    require(
+        app.assistHover(70, 80) && QTest::qWaitFor([&] { return app.assistHoverTone() == int(EasyTouchTone::Error); }),
+        "flat background needs an error HUD");
+    require(app.assistClick(70, 80, false), "background click was not dispatched");
+    settle();
+    require(originalDraft == app.trainingRecords() && edits.isEmpty(), "flat area changed the training draft");
+    require(!app.assistClick(250, 550, true), "matching must reject append");
+    require(
+        app.assistHover(250, 550) && QTest::qWaitFor([&] { return app.assistHoverTone() == int(EasyTouchTone::Good); }),
+        "connector corner did not produce a template");
+    require(app.assistClick(250, 550, false) && QTest::qWaitFor([&] { return !edits.isEmpty(); }),
+            "matching click was not committed");
+    const auto &params = app.project().flows.front().nodes[1].trainParams;
+    require(edits.size() == 1 && originalDraft != app.trainingRecords()
+                && std::get<double>(params.at(3).literal) != 10.0 && std::get<double>(params.at(4).literal) != 5.0,
+            "template and contrast must change together");
+    require(model.open(QIODevice::ReadOnly) && model.readAll() == modelBytes, "selecting a template rewrote the model");
     require(warnings.isEmpty(), qPrintable(warnings.join('\n')));
     std::cout << "Real workbench tabs, grouping, independent training parameters, and measured-edge rendering agree\n";
     return 0;
