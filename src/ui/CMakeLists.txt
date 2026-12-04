@@ -1,5 +1,6 @@
 include(ConfigLibavoid)
 visionrt_add_module(ui SOURCES
+    DocumentationLauncher.cpp
     UiTypes.cpp
     Color.cpp
     DashedBorderItem.cpp
@@ -46,6 +47,9 @@ visionrt_add_module(ui SOURCES
     PUBLIC_LIBRARIES visionrt_runtime visionrt_python visionrt_plugins visionrt_tools visionrt_log
         Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 quickui::quickui
     PRIVATE_LIBRARIES visionrt_avoid)
+target_compile_definitions(visionrt_ui PRIVATE
+    VISIONRT_DOC_REL_PATH="${doc_dir_name}/${doc_entry_file}"
+    VISIONRT_TOOL_DOC_REL_PATTERN="${doc_dir_name}/${tool_doc_url_pattern}")
 set(_ui_enums "${CMAKE_CURRENT_BINARY_DIR}/include/UiEnums.h")
 add_custom_command(OUTPUT "${_ui_enums}"
     COMMAND visionrt_enum_export --qml "${_ui_enums}"

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 290" width="100%" height="auto" role="img" aria-label="VisionRT 便携安装目录结构与所有权边界">
+  <defs>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .grp-prod { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 10px; }
+      .grp-user { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 10px; }
+      .grp-meta { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 10px; }
+      .gt { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }
+      .sub { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .item { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; rx: 6px; }
+      .code { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #0F6CBD; }
+      .code-g { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #15803D; }
+      .code-o { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #B45309; }
+      .desc { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #334155; }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="918" height="288"/>
+  <text class="h1" x="20" y="30">VisionRT 便携安装目录结构与产品/用户数据所有权边界</text>
+
+  <!-- 产品所有权文件 -->
+  <rect class="grp-prod" x="20" y="46" width="440" height="224"/>
+  <text class="gt" x="36" y="70">产品文件（升级覆盖部署时由安装清单干净替换）</text>
+  <text class="sub" x="36" y="88">由 install-manifest.json 登记追踪，绝不携带 CPython 解释器</text>
+
+  <rect class="item" x="36" y="100" width="196" height="46"/>
+  <text class="code" x="46" y="119">VisionRT.exe + *.dll</text>
+  <text class="desc" x="46" y="137">宿主程序、Qt6 与 Python 桥接</text>
+
+  <rect class="item" x="248" y="100" width="196" height="46"/>
+  <text class="code" x="258" y="119">tools-package/</text>
+  <text class="desc" x="258" y="137">工具总库、声明、原生模块与脚本</text>
+
+  <rect class="item" x="36" y="156" width="196" height="46"/>
+  <text class="code" x="46" y="175">examples/</text>
+  <text class="desc" x="46" y="193">5 个随包综合示例及集中原图</text>
+
+  <rect class="item" x="248" y="156" width="196" height="46"/>
+  <text class="code" x="258" y="175">doc/</text>
+  <text class="desc" x="258" y="193">离线说明文档（index.html）</text>
+
+  <rect class="item" x="36" y="212" width="408" height="44"/>
+  <text class="code" x="46" y="231">qt.conf / platforms/ / qml/</text>
+  <text class="desc" x="46" y="248">Qt6 相对路径配置与运行插件（可整目录移动至任意含中文路径）</text>
+
+  <!-- 用户数据 -->
+  <rect class="grp-user" x="478" y="46" width="422" height="142"/>
+  <text class="gt" x="494" y="70">用户数据（升级重装永久保留，安装器禁止覆盖）</text>
+  <text class="sub" x="494" y="88">软件运行后在安装目录内创建，不进入产品所有权清单</text>
+
+  <rect class="item" x="494" y="100" width="190" height="72"/>
+  <text class="code-g" x="504" y="120">custom-tools/</text>
+  <text class="desc" x="504" y="140">用户自建的 Python 工具</text>
+  <text class="desc" x="504" y="158">声明 JSON 与脚本代码</text>
+
+  <rect class="item" x="696" y="100" width="190" height="72"/>
+  <text class="code-g" x="706" y="120">logs/ 与偏好文件</text>
+  <text class="desc" x="706" y="140">logs/ 每日滚动运行日志</text>
+  <text class="desc" x="706" y="158">ui-preferences.json 设置</text>
+
+  <!-- 打包元数据 -->
+  <rect class="grp-meta" x="478" y="200" width="422" height="70"/>
+  <text class="gt" x="494" y="224">安装元信息（授权后续增量升级与校验）</text>
+  <text class="code-o" x="494" y="248">.visionrt_package  |  install-manifest.json</text>
+</svg>

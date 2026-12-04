@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 185" width="100%" height="auto" role="img" aria-label="畸变标尺校正测量节点拓扑图">
+  <defs>
+    <marker id="drArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 14.5px; font-weight: 700; fill: #0F172A; }
+      .n1 { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .n2 { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .n3 { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .n4 { fill: #F5F3FF; stroke: #6D28D9; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 12.5px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 10.5px; fill: #475569; }
+      .lbl { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 600; fill: #0F6CBD; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#drArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="958" height="183"/>
+  <text class="h1" x="20" y="28">示例四：畸变标尺校正测量 —— 强畸变标定 + 图像去畸变 + 物理间距统计拓扑</text>
+
+  <rect class="n1" x="16" y="54" width="144" height="82"/>
+  <text class="t" x="28" y="80">1. 图像读取</text>
+  <text class="d" x="28" y="100">ReadImage</text>
+  <text class="d" x="28" y="118">强畸变标尺图像</text>
+
+  <path class="line" d="M 160 95 L 184 95"/>
+
+  <rect class="n2" x="186" y="54" width="166" height="82"/>
+  <text class="t" x="198" y="80">2. 平面标定</text>
+  <text class="d" x="198" y="100">CalibrateCamera</text>
+  <text class="d" x="198" y="118">强畸变标定模型包</text>
+
+  <path class="line" d="M 352 95 L 376 95"/>
+
+  <rect class="n3" x="378" y="54" width="176" height="82"/>
+  <text class="t" x="390" y="80">3. 图像校正</text>
+  <text class="d" x="390" y="100">RectifyImage</text>
+  <text class="d" x="390" y="118">去畸变图 + 适配标定数据</text>
+
+  <path class="line" d="M 554 95 L 578 95"/>
+
+  <rect class="n3" x="580" y="54" width="172" height="82"/>
+  <text class="t" x="592" y="80">4. 测量行间距</text>
+  <text class="d" x="592" y="100">MeasureRowSpacing</text>
+  <text class="d" x="592" y="118">测量 60 个刻线物理间距</text>
+
+  <path class="line" d="M 752 95 L 776 95"/>
+
+  <rect class="n4" x="778" y="54" width="166" height="82"/>
+  <text class="t" x="790" y="80">5. 中心距统计</text>
+  <text class="d" x="790" y="100">EvaluateExpression</text>
+  <text class="d" x="790" y="118">均值约 1.008 mm</text>
+
+  <path class="line" d="M 88 136 L 88 160 L 466 160 L 466 138"/>
+  <text class="lbl" x="210" y="154">畸变原图直接送入图像校正（配合平面标定数据重映射）</text>
+</svg>

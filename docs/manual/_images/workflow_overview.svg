@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" width="100%" height="auto" role="img" aria-label="VisionRT 端到端视觉检测工作流">
+  <defs>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F6CBD" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#0F6CBD" stop-opacity="0.03"/>
+    </linearGradient>
+    <marker id="wfArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .header { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .box { fill: url(#cardGrad); stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .num { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #0F6CBD; }
+      .title { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }
+      .desc { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 11.5px; fill: #475569; }
+      .arrow { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#wfArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="958" height="198"/>
+  <text class="header" x="20" y="30">VisionRT 工业视觉工程端到端构建流程</text>
+
+  <g transform="translate(18, 48)">
+    <rect class="box" width="136" height="132"/>
+    <text class="num" x="12" y="26">STEP 01</text>
+    <text class="title" x="12" y="50">打开或新建工程</text>
+    <text class="desc" x="12" y="76">打开随包 .vrtapp</text>
+    <text class="desc" x="12" y="96">或创建空白流程</text>
+    <text class="desc" x="12" y="116">规划单/多流程结构</text>
+  </g>
+  <path class="arrow" d="M 154 114 L 176 114"/>
+
+  <g transform="translate(176, 48)">
+    <rect class="box" width="136" height="132"/>
+    <text class="num" x="12" y="26">STEP 02</text>
+    <text class="title" x="12" y="50">拖入与连接工具</text>
+    <text class="desc" x="12" y="76">从工具库检索工具</text>
+    <text class="desc" x="12" y="96">拖放到流程画布</text>
+    <text class="desc" x="12" y="116">绑定上下游数据端口</text>
+  </g>
+  <path class="arrow" d="M 312 114 L 334 114"/>
+
+  <g transform="translate(334, 48)">
+    <rect class="box" width="136" height="132"/>
+    <text class="num" x="12" y="26">STEP 03</text>
+    <text class="title" x="12" y="50">配置参数与 ROI</text>
+    <text class="desc" x="12" y="76">设置输入与阈值参数</text>
+    <text class="desc" x="12" y="96">视口绘制/微调区域</text>
+    <text class="desc" x="12" y="116">按需配置 Python 环境</text>
+  </g>
+  <path class="arrow" d="M 470 114 L 492 114"/>
+
+  <g transform="translate(492, 48)">
+    <rect class="box" width="136" height="132"/>
+    <text class="num" x="12" y="26">STEP 04</text>
+    <text class="title" x="12" y="50">训练与智能点选</text>
+    <text class="desc" x="12" y="76">加入样本与标注字段</text>
+    <text class="desc" x="12" y="96">EasyTouch 辅助选区</text>
+    <text class="desc" x="12" y="116">显式训练发布模型包</text>
+  </g>
+  <path class="arrow" d="M 628 114 L 650 114"/>
+
+  <g transform="translate(650, 48)">
+    <rect class="box" width="136" height="132"/>
+    <text class="num" x="12" y="26">STEP 05</text>
+    <text class="title" x="12" y="50">运行与结果核验</text>
+    <text class="desc" x="12" y="76">F5 单次 / F6 循环</text>
+    <text class="desc" x="12" y="96">查看叠加图与输出值</text>
+    <text class="desc" x="12" y="116">核对状态码与耗时</text>
+  </g>
+  <path class="arrow" d="M 786 114 L 808 114"/>
+
+  <g transform="translate(808, 48)">
+    <rect class="box" width="134" height="132"/>
+    <text class="num" x="12" y="26">STEP 06</text>
+    <text class="title" x="12" y="50">保存与产线复用</text>
+    <text class="desc" x="12" y="76">Ctrl+S / 另存 .vrtapp</text>
+    <text class="desc" x="12" y="96">相对路径关联资产</text>
+    <text class="desc" x="12" y="116">支持命令行批测集成</text>
+  </g>
+</svg>

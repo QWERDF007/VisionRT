@@ -1,0 +1,163 @@
+:root {
+  --content-padding: 2rem;
+}
+
+/* 首页门户卡片网格 */
+.portal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin: 1.25rem 0 2rem;
+}
+
+.portal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--color-background-border);
+  border-top: 3px solid var(--color-brand-primary);
+  border-radius: 8px;
+  background: var(--color-background-secondary);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.portal-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-brand-primary);
+  box-shadow: 0 6px 18px rgba(15, 108, 189, 0.12);
+  text-decoration: none;
+}
+
+.portal-card-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--color-brand-primary);
+}
+
+.portal-card-desc {
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--color-foreground-secondary);
+}
+
+/* 工具元信息徽章条 */
+.tool-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 1.25rem;
+}
+
+.tool-badge {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-background-border);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.tool-badge-label {
+  padding: 0.2rem 0.55rem;
+  background: var(--color-background-secondary);
+  color: var(--color-foreground-secondary);
+  font-weight: 600;
+  border-right: 1px solid var(--color-background-border);
+}
+
+.tool-badge-value {
+  padding: 0.2rem 0.6rem;
+  background: var(--color-background-primary);
+  color: var(--color-foreground-primary);
+}
+
+.tool-badge-value code {
+  padding: 0;
+  background: transparent;
+  font-size: 0.82rem;
+}
+
+/* 实机截图与矢量示意图排版 */
+article img[src$=".png"] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem auto;
+  border: 1px solid var(--color-background-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+}
+
+article img[src$=".svg"] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 1rem auto;
+  border-radius: 8px;
+}
+
+article figure {
+  margin: 1.25rem 0;
+  text-align: center;
+}
+
+article figure figcaption {
+  margin-top: 0.45rem;
+  font-size: 0.86rem;
+  color: var(--color-foreground-secondary);
+}
+
+/* 端口契约与参数表格清晰排版 */
+article .table-wrapper {
+  margin: 0.85rem 0 1.25rem;
+}
+
+article table.docutils {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+article table.docutils th {
+  background: var(--color-background-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  padding: 0.5rem 0.65rem;
+}
+
+article table.docutils td {
+  padding: 0.48rem 0.65rem;
+  vertical-align: top;
+  line-height: 1.5;
+}
+
+article table.docutils tbody tr:nth-child(even) td {
+  background: var(--color-background-hover--transparent, rgba(127, 127, 127, 0.04));
+}
+
+/* 左侧边栏分组标题增强辨识度 */
+.sidebar-tree p.caption {
+  margin-top: 1.15rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: var(--color-foreground-muted);
+}
+
+/* 定义列表用于参数深度释义 */
+article dl.simple dt,
+article dl dt {
+  font-weight: 600;
+  margin-top: 0.75rem;
+  color: var(--color-foreground-primary);
+}
+
+article dl.simple dd,
+article dl dd {
+  margin-left: 1.25rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.65;
+}

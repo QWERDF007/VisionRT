@@ -51,6 +51,7 @@ set "DO_CLEAN=0"
 set "DO_TEST=0"
 set "DO_PACKAGE=0"
 set "PACKAGE_DIR="
+set "PACKAGE_ARGS="
 
 :PARSE_ARGS
 if "%~1"=="" goto :START_BUILD
@@ -100,6 +101,18 @@ if /i "%~1"=="--release" (
 if /i "%~1"=="--build-dir" (
     set "BUILD_DIR=%~2"
     shift
+    shift
+    goto :PARSE_ARGS
+)
+for %%o in (--tools-package --tools-docs --docs-python) do if /i "%~1"=="%%o" (
+    if "%~2"=="" exit /b 2
+    set PACKAGE_ARGS=!PACKAGE_ARGS! %%o "%~2"
+    shift
+    shift
+    goto :PARSE_ARGS
+)
+for %%o in (--skip-docs --allow-dirty) do if /i "%~1"=="%%o" (
+    set "PACKAGE_ARGS=!PACKAGE_ARGS! %%o"
     shift
     goto :PARSE_ARGS
 )
@@ -190,11 +203,8 @@ if "%DO_TEST%"=="1" (
 
 if "%DO_PACKAGE%"=="1" (
     echo [INFO] Packaging application...
-    if defined PACKAGE_DIR (
-        python tools\package_app.py --build-dir "%BUILD_DIR%" --config %CONFIG% --validator "%BUILD_DIR%\bin\visionrt_validate_tool.exe" --install-dir "%PACKAGE_DIR%"
-    ) else (
-        python tools\package_app.py --build-dir "%BUILD_DIR%" --config %CONFIG% --validator "%BUILD_DIR%\bin\visionrt_validate_tool.exe"
-    )
+    if defined PACKAGE_DIR set PACKAGE_ARGS=!PACKAGE_ARGS! --install-dir "%PACKAGE_DIR%"
+    python tools\package_app.py --build-dir "%BUILD_DIR%" --config %CONFIG% --validator "%BUILD_DIR%\bin\visionrt_validate_tool.exe" !PACKAGE_ARGS!
     if errorlevel 1 (
         echo [ERROR] Packaging failed.
         popd
@@ -220,6 +230,11 @@ echo   --clean                     Clean build directory
 echo   --test                      Build every test group and run ctest
 echo   --group ^<name^>              Build and run one group: backend/bridge/ui/package/sdk/installed/perf
 echo   --package [dir]             Package application using tools\package_app.py
+echo   --tools-package ^<zip^>      Deploy tools and their companion manual
+echo   --tools-docs ^<path^>        Select a documentation bundle or VisionTools source tree
+echo   --docs-python ^<exe^>        Interpreter for the documentation build
+echo   --skip-docs                Explicitly omit documentation
+echo   --allow-dirty              Allow a local release from a modified workspace
 echo   --build-dir ^<dir^>          Specify CMake build directory (default: build)
 echo   -h, --help                  Show this help message
 echo.

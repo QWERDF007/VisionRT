@@ -27,6 +27,18 @@ BUILD_CONFIG_DIRECTORIES = {
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
+def project_version(repo_root: Path = REPO_ROOT) -> str:
+    """Extract project VERSION from root CMakeLists.txt."""
+    cmake_lists = repo_root / "CMakeLists.txt"
+    text = cmake_lists.read_text(encoding="utf-8", errors="ignore")
+    match = re.search(r"project\s*\(\s*VisionRT\s+VERSION\s+(\d+\.\d+\.\d+)", text, re.IGNORECASE)
+    if not match:
+        match = re.search(r"VERSION\s+(\d+\.\d+\.\d+)", text)
+    if not match:
+        raise RuntimeError(f"cannot find project VERSION in {cmake_lists}")
+    return match.group(1)
+
+
 def warn(message: str) -> None:
     """Print warning message to stderr."""
     print(f"warning: {message}", file=sys.stderr)

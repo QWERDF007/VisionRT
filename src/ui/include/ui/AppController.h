@@ -266,6 +266,7 @@ public:
     Q_INVOKABLE void         requestOpen(const QString &path);
     // The examples the product installed next to the executable. The menu opens its dialog there and
     // names the same path in its refusal when the installation carries none; the url is empty then.
+    Q_INVOKABLE bool         openDocumentation();
     Q_INVOKABLE QString      examplesDirectory() const;
     Q_INVOKABLE QUrl         examplesDirectoryUrl() const;
     // Reuses requestOpen, so the recent list never bypasses the unsaved decision, drain or reset.
@@ -343,6 +344,7 @@ public:
     Q_INVOKABLE bool         assistClick(double x, double y, bool append);
     Q_INVOKABLE void         assistCancel();
 signals:
+    void documentationOpenFailed(const QString &message);
     void trainingChanged();
     void projectChanged();
     void recentProjectsChanged();

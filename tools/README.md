@@ -8,6 +8,7 @@
 | 开发环境运行库链接 | [link_dependencies.py](link_dependencies.py) |
 | 依赖路径与严格 JSON 读取 | [dependency_utils.py](dependency_utils.py) |
 | 宿主发布、工具 ZIP 部署与校验 | [package_app.py](package_app.py)、[PE依赖闭包](runtime_dependencies.py) |
+| 手册装配与离线完整性 | [build_docs.py](build_docs.py)、[静态资源校验](docs_integrity.py)、[实机截图采集](capture_doc_screenshots.py)、[装配契约测试](../tests/test_docs_build.py) |
 | 工具声明与包语义校验 | [Qt 校验器](visionrt_validate_tool.cpp)、[ToolPackage](../src/core/ToolPackage.cpp) |
 | 部署事务与资源反例 | [test_package_app.py](../tests/test_package_app.py) |
 | 跨 CMake/Python 依赖清单验证 | [dependency_manifest_contract.py](../tests/dependency_manifest_contract.py) |
@@ -17,6 +18,7 @@
 ```cmd
 tools\build.cmd cmake --build build --config Release
 python tools\link_dependencies.py --build-dir build
+python tools\package_app.py --tools-package <工具发行组.zip> --docs-python <文档环境的python.exe>
 python tools\package_app.py --help
 ```
 

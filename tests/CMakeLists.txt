@@ -9,6 +9,7 @@ visionrt_define_test_groups()
 find_package(Qt6 6.5 REQUIRED COMPONENTS Test)
 
 if(VISIONRT_BUILD_APP)
+    visionrt_contract(documentation_launcher_contract visionrt_ui LABELS ui)
     add_library(test_dll_consumer SHARED ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/dll_consumer.cpp)
     generate_export_header(test_dll_consumer EXPORT_MACRO_NAME VISIONRT_TEST_CONSUMER_API
         EXPORT_FILE_NAME "${CMAKE_CURRENT_BINARY_DIR}/include/test_consumer/Export.h")
@@ -49,6 +50,11 @@ add_test(NAME package_app_contract COMMAND "${CMAKE_COMMAND}" -E env
     "VISIONRT_BUILD_ENTRY=${CMAKE_SOURCE_DIR}/tools/build.cmd"
     "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -S "${CMAKE_SOURCE_DIR}/tests/test_package_app.py")
 visionrt_apply_test_environment(package_app_contract)
+add_test(NAME docs_build_contract COMMAND "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -B -S "${CMAKE_SOURCE_DIR}/tests/test_docs_build.py")
+visionrt_apply_test_environment(docs_build_contract)
+if(VISIONRT_DOCS_PYTHON)
+    set_property(TEST docs_build_contract APPEND PROPERTY ENVIRONMENT "VISIONRT_DOCS_PYTHON=${VISIONRT_DOCS_PYTHON}")
+endif()
 add_test(NAME dependency_manifest_contract COMMAND "${CMAKE_COMMAND}" -E env
     "CMAKE_COMMAND=${CMAKE_COMMAND}" "${VISIONRT_TEST_PYTHON_EXECUTABLE}" -S
     "${CMAKE_SOURCE_DIR}/tests/dependency_manifest_contract.py")
@@ -564,6 +570,7 @@ endif()
 visionrt_group_test(validator_cli_contract LABELS package
     REQUIRES visionrt_validate_tool test_registration_valid test_plugin_legacy)
 visionrt_group_test(package_app_contract LABELS package)
+visionrt_group_test(docs_build_contract LABELS package)
 visionrt_group_test(dependency_manifest_contract LABELS package)
 if(TEST build_incremental_contract)
     visionrt_group_test(build_incremental_contract LABELS package)

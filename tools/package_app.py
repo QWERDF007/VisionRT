@@ -16,6 +16,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Iterator
@@ -23,6 +25,7 @@ from typing import Iterator
 if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from build_docs import DOC_DIR_NAME, MANIFEST as DOC_MANIFEST, build_docs, compare_package, verify_documentation_integrity
 from dependency_utils import (
     MARKER_FILE,
     PROJECT_NAME,
@@ -38,6 +41,7 @@ from dependency_utils import (
     load_dependencies,
     load_json_file,
     platform_key,
+    project_version,
     read_cmake_cache_value,
     resolve_dependency_root,
     resolve_project_path,
@@ -73,24 +77,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--parallel", type=int, default=4, help="Build parallelism (default: 4).")
     parser.add_argument("--skip-verify", action="store_true", help="Skip post-package verification.")
     parser.add_argument("--tools-package", default=None, help="External VisionTools ZIP package to deploy into install_dir/tools-package.")
+    docs = parser.add_mutually_exclusive_group()
+    docs.add_argument("--tools-docs", help="VisionTools documentation bundle or source repository.")
+    docs.add_argument("--skip-docs", action="store_true", help="Skip manual deployment; a tools-only update keeps the installed manual.")
+    parser.add_argument("--docs-python", help="Python with the dependencies from docs/requirements.txt.")
     parser.add_argument("--tools-index", default=None, help="Optional external module_index.json to assert byte-by-byte consistency with package.")
     parser.add_argument("--validator", default=None, help="Explicit path to visionrt_validate_tool executable.")
     parser.add_argument("--deploy-tools-only", action="store_true", help="Deploy or replace tools package in existing installation without full repackaging.")
     parser.add_argument("--allow-dirty", action="store_true", help="Allow dirty or unknown build metadata in release package.")
     parser.add_argument("--evidence", default=None, help="Path of the package evidence JSON (default: <build-dir>/evidence/package-evidence.json).")
     return parser.parse_args()
-
-
-def project_version(repo_root: Path = REPO_ROOT) -> str:
-    """Extract project VERSION from root CMakeLists.txt."""
-    cmake_lists = repo_root / "CMakeLists.txt"
-    text = cmake_lists.read_text(encoding="utf-8", errors="ignore")
-    match = re.search(r"project\s*\(\s*VisionRT\s+VERSION\s+(\d+\.\d+\.\d+)", text, re.IGNORECASE)
-    if not match:
-        match = re.search(r"VERSION\s+(\d+\.\d+\.\d+)", text)
-    if not match:
-        raise RuntimeError(f"cannot find project VERSION in {cmake_lists}")
-    return match.group(1)
 
 
 def default_install_dir() -> Path:
@@ -1103,6 +1099,8 @@ def verify_package(
     require_qt: bool,
     validator: Path | None = None,
     allow_dirty: bool = False,
+    require_docs: bool = False,
+    owned_files: set[str] | None = None,
 ) -> None:
     """Verify package completeness strictly according to RS-06 and RT-04."""
     del allow_dirty  # Workspace cleanliness is enforced directly by verify_release_workspace.
@@ -1153,6 +1151,8 @@ def verify_package(
     if linked_paths:
         problems.append("package contains links: " + ", ".join(linked_paths))
     problems.extend(verify_examples(install_dir))
+    if require_docs:
+        problems.extend(installed_manual_errors(install_dir, owned_files))
 
     if problems:
         raise RuntimeError("package verification failed: " + "; ".join(problems))
@@ -1168,9 +1168,65 @@ def verify_package(
     print(f"package verification complete: {count} files")
 
 
+def installed_manual_errors(install_dir: Path, owned_files: set[str] | None) -> list[str]:
+    prefix = DOC_DIR_NAME + "/"
+    files = None if owned_files is None else {p[len(prefix):] for p in owned_files if p.startswith(prefix)}
+    tools = install_dir / "tools-package"
+    return verify_documentation_integrity(install_dir / DOC_DIR_NAME,
+                                         tools_package_dir=tools if tools.is_dir() else None, owned_files=files)
+
+
+def prepare_manual(args, work: Path, ownership: InstallOwnership) -> Path | None:
+    if args.skip_docs:
+        warn("--skip-docs: documentation was not updated; an existing manual may describe older tools")
+        return None
+    package = resolve_project_path(args.tools_package) if args.tools_package else None
+    source = resolve_project_path(args.tools_docs) if args.tools_docs else package.with_suffix(".docs.zip") if package else None
+    if source is None or not source.exists():
+        raise RuntimeError(f"matching tool documentation not found: {source}; supply --tools-docs or explicitly --skip-docs")
+    site = build_docs(REPO_ROOT / "docs/manual", source, work / "html", args.docs_python, project_version())
+    if package:
+        tools = load_json_file(site / DOC_MANIFEST)["tools"]
+        with zipfile.ZipFile(package) as archive:
+            errors = compare_package(tools, json.loads(archive.read("module_index.json")), archive.read)
+        if errors:
+            raise RuntimeError("; ".join(errors))
+    (site / ".documentation-output").unlink()
+    root = ownership.root / DOC_DIR_NAME
+    new_files = {ownership.relative(root / p.relative_to(site)) for p in site.rglob("*") if p.is_file()}
+    old_files = {name for name in ownership.replaceable if name.startswith(DOC_DIR_NAME + "/")}
+    for name in new_files | old_files:
+        dest = ownership.root / name
+        if not dest.resolve().is_relative_to(ownership.root.resolve()) or any(
+                is_reparse_point(p) or (p.exists() and not p.is_dir()) for p in dest.parents if p.is_relative_to(root)):
+            raise RuntimeError(f"invalid manual destination: {dest}")
+        ownership.check(dest)
+    return site
+
+
+def install_manual(site: Path, ownership: InstallOwnership) -> None:
+    destination = ownership.root / DOC_DIR_NAME
+    for source in site.rglob("*"):
+        if source.is_file():
+            owned_copy(source, destination / source.relative_to(site), ownership)
+    stale_dirs = set()
+    for relative in ownership.replaceable - ownership.owned:
+        if relative.startswith(DOC_DIR_NAME + "/"):
+            file = ownership.root / relative
+            file.unlink(missing_ok=True)
+            stale_dirs.update(p for p in file.parents if p != destination and p.is_relative_to(destination))
+    for directory in sorted(stale_dirs, key=lambda p: len(p.parts), reverse=True):
+        if directory.is_dir() and not any(directory.iterdir()):
+            directory.rmdir()
+
+
 def main() -> int:
-    """Main package entry point."""
     args = parse_args()
+    with tempfile.TemporaryDirectory(prefix="visionrt-manual-") as work:
+        return package_application(args, Path(work))
+
+
+def package_application(args, work: Path) -> int:
     build_dir = resolve_project_path(args.build_dir)
     raw_install_dir = resolve_project_path(args.install_dir) if args.install_dir else default_install_dir()
 
@@ -1199,6 +1255,7 @@ def main() -> int:
                 f"install dir has no {MANIFEST_FILE}: {install_dir}; deploy a full package first so the "
                 "ownership record has a baseline")
         ownership = InstallOwnership(install_dir, replaceable=set(previous))
+        manual = prepare_manual(args, work, ownership)
         ext_index = resolve_project_path(args.tools_index) if args.tools_index else None
         deploy_tools_package(
             install_dir,
@@ -1207,10 +1264,13 @@ def main() -> int:
             external_index=ext_index,
             ownership=ownership,
         )
-        # Only the tools subtree changed; everything else the previous package owned keeps its
-        # claim, and files this deployment did not write are never added.
-        new_files = {item for item in previous if not item.startswith("tools-package/")}
-        new_files.update(item for item in ownership.owned if item.startswith("tools-package/"))
+        if manual is not None:
+            install_manual(manual, ownership)
+            problems = installed_manual_errors(install_dir, ownership.owned)
+            if problems:
+                raise RuntimeError("; ".join(problems))
+        new_files = {item for item in previous if not item.startswith("tools-package/")
+                     and not (manual and item.startswith(DOC_DIR_NAME + "/"))} | ownership.owned
         write_install_manifest(install_dir, new_files)
         print(f"tools package successfully deployed into {install_dir / 'tools-package'}")
         return 0
@@ -1227,6 +1287,7 @@ def main() -> int:
     source_exe = find_executable(build_dir)
     validator_path = find_validator(build_dir, args.config, args.validator)
     version = project_version()
+    manual = prepare_manual(args, work, InstallOwnership(install_dir, read_install_manifest(install_dir)))
     previous = clear_install_directory(install_dir, not args.no_clean, args.force_clean)
     ownership = InstallOwnership(install_dir, replaceable=set(previous))
     write_package_marker(install_dir, build_dir, version, ("state=incomplete",))
@@ -1245,6 +1306,9 @@ def main() -> int:
             external_index=ext_index,
             ownership=ownership,
         )
+
+    if manual is not None:
+        install_manual(manual, ownership)
 
     if args.skip_dependencies:
         print("skip manifest dependencies")
@@ -1270,7 +1334,8 @@ def main() -> int:
         write_qt_conf(install_dir, ownership)
         write_windows_marker(install_dir, build_dir, arch, version, args.skip_dependencies)
         if not args.skip_verify:
-            verify_package(install_dir, not args.skip_windeployqt, validator=validator_path, allow_dirty=args.allow_dirty)
+            verify_package(install_dir, not args.skip_windeployqt, validator=validator_path,
+                           require_docs=manual is not None, owned_files=ownership.owned)
             evidence = resolve_project_path(args.evidence) if args.evidence else build_dir / "evidence" / "package-evidence.json"
             write_package_evidence(install_dir, evidence, arch)
         # Written only after verification: a failed run must not leave a record that claims files
@@ -1282,7 +1347,8 @@ def main() -> int:
         write_qt_conf(install_dir, ownership)
         write_package_marker(install_dir, build_dir, version)
         if not args.skip_verify:
-            verify_package(install_dir, not args.skip_windeployqt, validator=validator_path, allow_dirty=args.allow_dirty)
+            verify_package(install_dir, not args.skip_windeployqt, validator=validator_path,
+                           require_docs=manual is not None, owned_files=ownership.owned)
             evidence = resolve_project_path(args.evidence) if args.evidence else build_dir / "evidence" / "package-evidence.json"
             write_package_evidence(install_dir, evidence, target_architecture(build_dir))
         write_install_manifest(install_dir, ownership.manifest_entries())

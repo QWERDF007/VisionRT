@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 220" width="100%" height="auto" role="img" aria-label="外部 Python 环境隔离探测与动态加载边界">
+  <defs>
+    <marker id="pyArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .b1 { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .b2 { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .b3 { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#pyArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="918" height="218"/>
+  <text class="h1" x="20" y="30">外部 Python 运行环境探测与动态桥接边界（发行包不内置解释器）</text>
+
+  <rect class="b1" x="20" y="50" width="200" height="148"/>
+  <text class="t" x="34" y="76">1. 用户在设置中选择</text>
+  <text class="d" x="34" y="102">平台设置 -> 运行环境</text>
+  <text class="d" x="34" y="122">指定本机 python.exe</text>
+  <text class="d" x="34" y="142">未选择时原生工具仍可</text>
+  <text class="d" x="34" y="160">正常运行，不受影响</text>
+  <text class="d" x="34" y="182">配置写入 ui-preferences</text>
+
+  <path class="line" d="M 220 124 L 246 124"/>
+
+  <rect class="b2" x="248" y="50" width="212" height="148"/>
+  <text class="t" x="262" y="76">2. 隔离子进程探测</text>
+  <text class="d" x="262" y="102">以 python -I -B 异步校验</text>
+  <text class="d" x="262" y="122">核对主次版本（需匹配编译）</text>
+  <text class="d" x="262" y="142">要求 64 位非调试非自由线程</text>
+  <text class="d" x="262" y="162">检查 NumPy 可用性与 DLL</text>
+  <text class="d" x="262" y="182">绝不回退 PATH 其他解释器</text>
+
+  <path class="line" d="M 460 124 L 486 124"/>
+
+  <rect class="b3" x="488" y="50" width="200" height="148"/>
+  <text class="t" x="502" y="76">3. 精确加载桥接</text>
+  <text class="d" x="502" y="102">按探测路径预载 python DLL</text>
+  <text class="d" x="502" y="122">动态加载 python_bridge</text>
+  <text class="d" x="502" y="142">按隔离命名空间导入脚本</text>
+  <text class="d" x="502" y="162">每次直接编译不写 .pyc</text>
+  <text class="d" x="502" y="182">零拷贝 NumPy 图像视图</text>
+
+  <path class="line" d="M 688 124 L 714 124"/>
+
+  <rect class="b1" x="716" y="50" width="184" height="148"/>
+  <text class="t" x="730" y="76">4. 热刷新与停机</text>
+  <text class="d" x="730" y="102">工具 -> 刷新 Python 工具</text>
+  <text class="d" x="730" y="122">递增代际重载脚本源码</text>
+  <text class="d" x="730" y="142">无需重启软件即可调试</text>
+  <text class="d" x="730" y="162">退出时排空外部存储引用</text>
+  <text class="d" x="730" y="182">再安全关闭解释器</text>
+</svg>

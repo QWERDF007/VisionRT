@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 245" width="100%" height="auto" role="img" aria-label="VisionRT 运行时调度、多流程并发与快照读回机制">
+  <defs>
+    <marker id="exArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .b1 { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .b2 { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .b3 { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#exArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="938" height="243"/>
+  <text class="h1" x="20" y="30">运行期冻结配置、Taskflow 多流程调度与 GUI 读回屏障</text>
+
+  <rect class="b1" x="20" y="52" width="160" height="168"/>
+  <text class="t" x="32" y="78">1. 冻结工程配置</text>
+  <text class="d" x="32" y="104">校验勾选流程 DAG</text>
+  <text class="d" x="32" y="124">预检跨流程接收闭环</text>
+  <text class="d" x="32" y="144">生成不可变 FrozenRun</text>
+  <text class="d" x="32" y="168">运行期锁定配置修改</text>
+  <text class="d" x="32" y="188">画布保持只读可选</text>
+
+  <path class="line" d="M 180 136 L 204 136"/>
+
+  <rect class="b2" x="206" y="52" width="224" height="168"/>
+  <text class="t" x="218" y="78">2. Taskflow 并发执行</text>
+  <text class="d" x="218" y="104">按三阶段依赖拓扑排序调度</text>
+  <text class="d" x="218" y="124">同配置节点热路径复用实例</text>
+  <text class="d" x="218" y="144">跨流程接收经 WaitBudget 等待</text>
+  <text class="d" x="218" y="168">单次 (F5) / 循环 (F6) / 单节点</text>
+  <text class="d" x="218" y="188">节点记录真实 [开始, 结束] 窗口</text>
+
+  <path class="line" d="M 430 136 L 454 136"/>
+
+  <rect class="b1" x="456" y="52" width="214" height="168"/>
+  <text class="t" x="468" y="78">3. 不可变快照发布</text>
+  <text class="d" x="468" y="104">绑定代际 / 会话 / 轮次身份</text>
+  <text class="d" x="468" y="124">区分工具业务码与框架失败</text>
+  <text class="d" x="468" y="144">并集推导流程与全流程耗时</text>
+  <text class="d" x="468" y="168">循环模式下抑制图像渲染</text>
+  <text class="d" x="468" y="188">避免高帧率阻塞界面</text>
+
+  <path class="line" d="M 670 136 L 694 136"/>
+
+  <rect class="b3" x="696" y="52" width="224" height="168"/>
+  <text class="t" x="708" y="78">4. GUI 读回与完成确认</text>
+  <text class="d" x="708" y="104">后台异步转换主图与缩略图</text>
+  <text class="d" x="708" y="124">节点卡片 150ms 绿态防抖</text>
+  <text class="d" x="708" y="144">异常/缺失零延迟切出提示</text>
+  <text class="d" x="708" y="168">转换空闲后确认读回完成</text>
+  <text class="d" x="708" y="188">排空读者才释放底层资源</text>
+</svg>

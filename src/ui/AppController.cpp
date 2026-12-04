@@ -11,6 +11,7 @@
 #include "tools/ReceiveTool.h"
 #include "tools/SelectTool.h"
 #include "ui/AboutReport.h"
+#include "ui/DocumentationLauncher.h"
 #include "ui/Diagnostics.h"
 #include "ui/DurationText.h"
 #include "ui/ThumbnailImageProvider.h"
@@ -2222,6 +2223,13 @@ void AppController::requestOpen(const QString &path)
 {
     if (!path.isEmpty())
         impl_->request(ProjectOperations::Action::Open, path);
+}
+
+bool AppController::openDocumentation()
+{
+    const auto result = openDocumentationEntry(impl_->applicationDirectory);
+    if (!result.ok) emit documentationOpenFailed(result.userMessage);
+    return result.ok;
 }
 
 QString AppController::examplesDirectory() const

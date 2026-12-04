@@ -227,13 +227,44 @@ class ToolsDeploymentContract(unittest.TestCase):
         package_app.deploy_tools_package(self.install, self.archive(), self.validator)
         self.assertFalse((self.package / "old.txt").exists())
 
+    def test_manual_updates_only_owned_files(self) -> None:
+        doc = self.install / package_app.DOC_DIR_NAME
+        doc.mkdir()
+        old = doc / "retired.html"
+        old.write_text("old")
+        note = doc / "user.md"
+        note.write_text("notes")
+        stage = self.root / "html"
+        stage.mkdir()
+        (stage / "index.html").write_text("new")
+        ownership = package_app.InstallOwnership(self.install, {"doc/retired.html"})
+        package_app.install_manual(stage, ownership)
+        self.assertFalse(old.exists())
+        self.assertEqual(note.read_text(), "notes")
+        self.assertEqual(ownership.manifest_entries(), {"doc/index.html"})
+        (stage / "user.md").write_text("conflict")
+        with self.assertRaisesRegex(RuntimeError, "does not own"):
+            package_app.install_manual(stage, ownership)
+        self.assertEqual(note.read_text(), "notes")
+
     def test_cli_deploys_with_standard_library_only(self) -> None:
         self.write_source()
-        result = subprocess.run([
-            sys.executable, "-S", str(package_app.REPO_ROOT / "tools/package_app.py"),
-            "--deploy-tools-only", "--install-dir", str(self.install),
-            "--tools-package", str(self.archive()), "--validator", str(self.validator),
-        ], capture_output=True, text=True)
+        entry = self.install / "doc" / "index.html"
+        entry.parent.mkdir()
+        entry.write_text("previous manual", encoding="utf-8")
+        previous = package_app.read_install_manifest(self.install) | {"doc/index.html"}
+        package_app.write_install_manifest(self.install, previous)
+        command = [sys.executable, "-S", str(package_app.REPO_ROOT / "tools/package_app.py"),
+                   "--deploy-tools-only", "--install-dir", str(self.install),
+                   "--tools-package", str(self.archive()), "--validator", str(self.validator)]
+        blocked = subprocess.run(command, capture_output=True)
+        self.assertNotEqual(blocked.returncode, 0)
+        self.assertIn(b"--tools-docs", blocked.stderr)
+        self.assertTrue((self.package / "old.txt").is_file())
+        self.assertEqual(previous, package_app.read_install_manifest(self.install))
+        result = subprocess.run(command + ["--skip-docs"], capture_output=True, text=True)
+        self.assertEqual(entry.read_text(), "previous manual")
+        self.assertIn("doc/index.html", package_app.read_install_manifest(self.install))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue((self.package / "module_index.json").is_file())
 

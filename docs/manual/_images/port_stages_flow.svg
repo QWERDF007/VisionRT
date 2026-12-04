@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 310" width="100%" height="auto" role="img" aria-label="四阶段端口编号空间与三阶段统一绑定数据流">
+  <defs>
+    <marker id="psArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .card { fill: #FFFFFF; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .card-g { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .card-o { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .card-p { fill: #F5F3FF; stroke: #6D28D9; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .code { font-family: Consolas, monospace; font-size: 11px; fill: #0F6CBD; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#psArrow); }
+      .dash { stroke: #64748B; stroke-width: 1.4; stroke-dasharray: 5 4; fill: none; marker-end: url(#psArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="938" height="308"/>
+  <text class="h1" x="20" y="30">四阶段独立端口编号空间与三阶段统一 BindingMap 数据流</text>
+
+  <!-- 左侧：上游输出 -->
+  <rect class="card-g" x="20" y="88" width="180" height="148"/>
+  <text class="t" x="34" y="114">上游节点输出</text>
+  <text class="d" x="34" y="138">输出 0：状态码 (Int)</text>
+  <text class="d" x="34" y="158">输出 1：状态消息 (String)</text>
+  <text class="d" x="34" y="178">输出 2+：业务结果值</text>
+  <text class="d" x="34" y="202">运行失败或未产出时</text>
+  <text class="d" x="34" y="220">保留 Missing（非 0/空）</text>
+
+  <!-- 中间：三阶段绑定输入 -->
+  <rect class="card-p" x="252" y="48" width="276" height="72"/>
+  <text class="t" x="266" y="72">1. 初始化阶段 (init_params)</text>
+  <text class="d" x="266" y="92">编号 1 起 | 变更后触发实例重建与重初始化</text>
+  <text class="code" x="266" y="110">Literal 手动值 / Upstream 上游绑定</text>
+
+  <rect class="card-o" x="252" y="132" width="276" height="76"/>
+  <text class="t" x="266" y="156">2. 训练阶段 (train_params)</text>
+  <text class="d" x="266" y="176">0 为模型路径 | 1+ 为训练集与训练超参</text>
+  <text class="code" x="266" y="196">禁止 Image 类型 | 模型路径变更触发重载</text>
+
+  <rect class="card" x="252" y="220" width="276" height="74"/>
+  <text class="t" x="266" y="244">3. 普通输入阶段 (inputs)</text>
+  <text class="d" x="266" y="264">0 为上层工具状态（默认 0）| 1+ 为业务输入</text>
+  <text class="code" x="266" y="284">Image 端口仅允许 Upstream 上游连接</text>
+
+  <!-- 连线：上游 -> 三阶段 -->
+  <path class="line" d="M 200 132 L 226 132 L 226 84 L 250 84"/>
+  <path class="line" d="M 200 162 L 250 162"/>
+  <path class="line" d="M 200 192 L 226 192 L 226 256 L 250 256"/>
+
+  <!-- 右侧：执行与不可变快照输出 -->
+  <rect class="card" x="580" y="92" width="150" height="140"/>
+  <text class="t" x="596" y="122">节点实例执行</text>
+  <text class="d" x="596" y="148">按声明类型校验</text>
+  <text class="d" x="596" y="168">上游 Missing 不补</text>
+  <text class="d" x="596" y="188">手动默认值</text>
+  <text class="d" x="596" y="212">记录 [开始, 结束]</text>
+
+  <path class="line" d="M 528 84 L 554 84 L 554 134 L 578 134"/>
+  <path class="line" d="M 528 170 L 578 170"/>
+  <path class="line" d="M 528 256 L 554 256 L 554 198 L 578 198"/>
+
+  <rect class="card-g" x="764" y="92" width="156" height="140"/>
+  <text class="t" x="778" y="122">4. 输出快照</text>
+  <text class="d" x="778" y="148">0：业务状态码</text>
+  <text class="d" x="778" y="168">1：UTF-8 消息</text>
+  <text class="d" x="778" y="188">2+：业务输出值</text>
+  <text class="d" x="778" y="212">供下游节点与 GUI</text>
+  <path class="line" d="M 730 162 L 762 162"/>
+</svg>

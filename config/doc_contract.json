@@ -1,0 +1,5 @@
+{
+  "doc_dir_name": "doc",
+  "doc_entry_file": "index.html",
+  "tool_doc_url_pattern": "tool_reference/tools/{tool_id}.html"
+}

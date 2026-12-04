@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 275" width="100%" height="auto" role="img" aria-label="训练草稿与 EasyTouch 智能点选交互流程">
+  <defs>
+    <marker id="trArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .card { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .card-g { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#trArrow); }
+      .tone { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="938" height="273"/>
+  <text class="h1" x="20" y="30">训练草稿会话、EasyTouch 智能点选与模型发布流程</text>
+
+  <rect class="card" x="20" y="48" width="205" height="126"/>
+  <text class="t" x="32" y="72">1. 进入训练草稿</text>
+  <text class="d" x="32" y="96">浏览普通参数不加载训练集</text>
+  <text class="d" x="32" y="116">打开「训练」页或切训练视图</text>
+  <text class="d" x="32" y="136">从模型 .zip 回填原图建立草稿</text>
+  <text class="d" x="32" y="156">切换节点保留未发布的草稿</text>
+
+  <path class="line" d="M 225 111 L 249 111"/>
+
+  <rect class="card" x="251" y="48" width="218" height="126"/>
+  <text class="t" x="263" y="72">2. 添加样本与交互标注</text>
+  <text class="d" x="263" y="96">在结果缩略图右键「加入训练」</text>
+  <text class="d" x="263" y="116">多数据集可由顶部下拉框切换</text>
+  <text class="d" x="263" y="136">手动绘制 ROI 或使用 EasyTouch</text>
+  <text class="d" x="263" y="156">点选仅更新草稿，不自动训练</text>
+
+  <path class="line" d="M 469 111 L 493 111"/>
+
+  <rect class="card-g" x="495" y="48" width="205" height="126"/>
+  <text class="t" x="507" y="72">3. 显式应用训练</text>
+  <text class="d" x="507" y="96">核对「模型路径」目标位置</text>
+  <text class="d" x="507" y="116">点击训练按钮触发后台训练</text>
+  <text class="d" x="507" y="136">成功后写入 .zip 训练资源包</text>
+  <text class="d" x="507" y="156">失败保留草稿与旧模型不变</text>
+
+  <path class="line" d="M 700 111 L 724 111"/>
+
+  <rect class="card-g" x="726" y="48" width="194" height="126"/>
+  <text class="t" x="738" y="72">4. 工程引用与复用</text>
+  <text class="d" x="738" y="96">.vrtapp 仅存元数据与路径</text>
+  <text class="d" x="738" y="116">原图与模型统一在 .zip 内</text>
+  <text class="d" x="738" y="136">另存工程沿用原模型引用</text>
+  <text class="d" x="738" y="156">改路径可避免覆盖旧模型</text>
+
+  <!-- 底部 EasyTouch 四色语义条 -->
+  <rect x="20" y="192" width="900" height="66" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text class="t" x="34" y="216">EasyTouch 智能点选视觉反馈语义（悬停 40ms 合并预览 | 左键提交 | Ctrl+左键追加 | Esc 取消）</text>
+
+  <rect x="34" y="226" width="190" height="22" rx="4" fill="#0F6CBD"/>
+  <text class="tone" x="129" y="241">预览（蓝）：候选轮廓提示</text>
+
+  <rect x="242" y="226" width="205" height="22" rx="4" fill="#16A34A"/>
+  <text class="tone" x="344" y="241">良好（绿）：高质量可提交</text>
+
+  <rect x="465" y="226" width="215" height="22" rx="4" fill="#D97706"/>
+  <text class="tone" x="572" y="241">警告（橙）：边缘偏弱或需复核</text>
+
+  <rect x="698" y="226" width="206" height="22" rx="4" fill="#DC2626"/>
+  <text class="tone" x="801" y="241">错误（红）：无效区域或冲突</text>
+</svg>

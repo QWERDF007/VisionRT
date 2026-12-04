@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 460" width="100%" height="auto" role="img" aria-label="VisionRT 工作台七大功能区解剖图">
+  <defs>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .panel { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .panel-alt { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .panel-warn { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .badge { fill: #0F6CBD; }
+      .badge-g { fill: #15803D; }
+      .badge-o { fill: #B45309; }
+      .btxt { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13.5px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
+      .pill { fill: #FFFFFF; stroke: #93C5FD; stroke-width: 1; rx: 4px; }
+      .ptxt { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #1E3A8A; }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="918" height="458"/>
+  <text class="h1" x="20" y="30">VisionRT 主界面七大功能区域</text>
+
+  <!-- 1. 顶部工具栏 -->
+  <rect class="panel" x="20" y="46" width="880" height="48"/>
+  <circle class="badge" cx="42" cy="70" r="12"/><text class="btxt" x="42" y="70">1</text>
+  <text class="t" x="64" y="66">顶部工具栏与菜单栏</text>
+  <text class="d" x="64" y="84">文件 / 设置 / 工具 / 帮助菜单 | 保存 (Ctrl+S) / 单次执行 (F5) / 循环停止 (F6) | 右侧：运行时复位</text>
+
+  <!-- 2. 工具库 -->
+  <rect class="panel" x="20" y="106" width="290" height="122"/>
+  <circle class="badge" cx="42" cy="128" r="12"/><text class="btxt" x="42" y="128">2</text>
+  <text class="t" x="64" y="132">工具库（可折叠）</text>
+  <text class="d" x="34" y="158">按分类树组织内建与自定义工具</text>
+  <text class="d" x="34" y="178">支持关键词搜索与 Python 热刷新</text>
+  <text class="d" x="34" y="198">拖拽或双击添加工具到流程画布</text>
+  <rect class="pill" x="34" y="206" width="80" height="16"/><text class="ptxt" x="42" y="218">采集 / 预处理</text>
+  <rect class="pill" x="122" y="206" width="76" height="16"/><text class="ptxt" x="130" y="218">测量 / 处理</text>
+  <rect class="pill" x="206" y="206" width="86" height="16"/><text class="ptxt" x="214" y="218">流程 / Python</text>
+
+  <!-- 3. 流程画布 -->
+  <rect class="panel-alt" x="20" y="240" width="290" height="156"/>
+  <circle class="badge-g" cx="42" cy="262" r="12"/><text class="btxt" x="42" y="262">3</text>
+  <text class="t" x="64" y="266">流程页签与流程图绘制区</text>
+  <text class="d" x="34" y="292">管理多流程页签与运行勾选</text>
+  <text class="d" x="34" y="312">节点卡片显示状态、耗时与版本</text>
+  <text class="d" x="34" y="332">正交避障连线清晰呈现数据依赖</text>
+  <text class="d" x="34" y="352">支持 Ctrl+F 节点搜索与画布适应</text>
+  <text class="d" x="34" y="376">右侧折叠按钮可一键收起整个左侧区</text>
+
+  <!-- 4. 模式页签与缩略图栏 -->
+  <rect class="panel-warn" x="324" y="106" width="146" height="162"/>
+  <circle class="badge-o" cx="346" cy="128" r="12"/><text class="btxt" x="346" y="128">4</text>
+  <text class="t" x="364" y="132">模式与缩略图</text>
+  <text class="d" x="336" y="160">切换图像输出端口</text>
+  <text class="d" x="336" y="180">浏览多帧批次缩略图</text>
+  <text class="d" x="336" y="200">右键「加入训练」</text>
+  <text class="d" x="336" y="224">支持训练工具显示</text>
+  <text class="d" x="336" y="244">竖排「处理/训练」栏</text>
+
+  <!-- 5. 图像视口与工具栏 -->
+  <rect class="panel-alt" x="482" y="106" width="418" height="162"/>
+  <circle class="badge-g" cx="504" cy="128" r="12"/><text class="btxt" x="504" y="128">5</text>
+  <text class="t" x="526" y="132">结果图像视口与交互工具栏</text>
+  <text class="d" x="498" y="160">适应窗口 / 放大 / 缩小 / 1:1 视图 / EasyTouch 智能点选开关</text>
+  <text class="d" x="498" y="182">叠加显示点、线、矩形、圆、多边形 ROI 及方向箭头、二维坐标系</text>
+  <text class="d" x="498" y="204">按住 Alt 悬停图像实时读取像素坐标与通道灰度/BGR 数值</text>
+  <text class="d" x="498" y="226">训练模式下切换为训练原图与模板/标定标注画布</text>
+  <rect class="pill" x="498" y="240" width="90" height="18"/><text class="ptxt" x="508" y="253">ROI 角/旋转柄</text>
+  <rect class="pill" x="598" y="240" width="110" height="18"/><text class="ptxt" x="608" y="253">EasyTouch 悬浮预览</text>
+  <rect class="pill" x="718" y="240" width="92" height="18"/><text class="ptxt" x="728" y="253">Alt 像素探测</text>
+
+  <!-- 6. 参数与输出面板 -->
+  <rect class="panel" x="324" y="280" width="576" height="116"/>
+  <circle class="badge" cx="346" cy="302" r="12"/><text class="btxt" x="346" y="302">6</text>
+  <text class="t" x="368" y="306">参数配置面板（左）与输出参数面板（右）</text>
+  <text class="d" x="340" y="332">左侧：初始化 / 训练 / 基本输入 / 预处理 / 检测 / 结果处理多页签，支持手动值与上游绑定切换及单节点「执行」</text>
+  <text class="d" x="340" y="354">右侧：「数据」视图查看状态码、状态消息及全部业务输出并复制；「关系」视图查看与定向断开下游连接</text>
+  <text class="d" x="340" y="376">中间分隔条可自由拖动比例，亦可点击顶栏「复位」恢复默认窗口布局</text>
+
+  <!-- 7. 底部状态栏 -->
+  <rect class="panel-warn" x="20" y="406" width="880" height="40"/>
+  <circle class="badge-o" cx="42" cy="426" r="12"/><text class="btxt" x="42" y="426">7</text>
+  <text class="t" x="64" y="430">底部状态栏</text>
+  <text class="d" x="160" y="430">左侧：流程耗时 | 全流程耗时 | 会话已运行时间</text>
+  <text class="d" x="615" y="430">右侧：【说明文档】（离线 HTML）|【日志】窗口</text>
+</svg>

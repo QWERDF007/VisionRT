@@ -12,6 +12,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QClipboard>
+#include <QDesktopServices>
 #include <QFile>
 #include <QDir>
 #include <QGuiApplication>
@@ -26,6 +27,15 @@
 #include <iostream>
 #include <stdexcept>
 
+
+class DocumentationBrowser final : public QObject
+{
+    Q_OBJECT
+public:
+    QUrl received;
+public slots:
+    void open(const QUrl &url) { received = url; }
+};
 
 void startupProjectContract()
 {
@@ -126,6 +136,30 @@ void startupProjectContract()
             }
             return nullptr;
         };
+        auto *docs = findItem(findItem, window->contentItem(), QStringLiteral("documentationButton"));
+        auto *logs = findItem(findItem, window->contentItem(), QStringLiteral("logButton"));
+        require(docs && logs && docs->mapToScene({}).x() < logs->mapToScene({}).x(), "manual must precede logs");
+        auto *help = window->property("header").value<QObject *>()->property("helpMenuObject").value<QObject *>();
+        require(help && help->property("count").toInt() == 1, "help menu must contain only About");
+        QDir root(installation.directory());
+        require(root.mkpath("doc"), "cannot make fixture manual");
+        QFile manualFile(root.filePath("doc/index.html"));
+        require(manualFile.open(QIODevice::WriteOnly), "cannot write fixture manual");
+        manualFile.write("<html></html>");
+        manualFile.close();
+        DocumentationBrowser browser;
+        QDesktopServices::setUrlHandler("file", &browser, "open");
+        const auto point = docs->mapToScene(docs->boundingRect().center()).toPoint();
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
+        QDesktopServices::unsetUrlHandler("file");
+        require(browser.received == QUrl::fromLocalFile(QFileInfo(manualFile).canonicalFilePath()), "manual click sent wrong URL");
+        require(manualFile.remove(), "cannot remove fixture manual");
+        QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, point);
+        auto *error = window->findChild<QObject *>(QStringLiteral("documentationErrorDialog"));
+        require(error && QTest::qWaitFor([&] { return error->property("visible").toBool(); })
+                && error->property("message").toString() == QStringLiteral("说明文档不可用，请重新安装完整程序。"),
+                "missing manual must explain recovery");
+        QMetaObject::invokeMethod(error, "close");
         auto *canvas = findItem(findItem, window->contentItem(), QStringLiteral("flowCanvas"));
         require(canvas != nullptr, "startup flow canvas is missing");
         auto *surface = findItem(findItem, canvas, QStringLiteral("flowSurface"));
@@ -465,3 +499,5 @@ void startupProjectContract()
         }
     }
 }
+
+#include "workbench_startup.moc"

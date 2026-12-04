@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 185" width="100%" height="auto" role="img" aria-label="变距尺子标定测量节点拓扑图">
+  <defs>
+    <marker id="rcArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 14.5px; font-weight: 700; fill: #0F172A; }
+      .n1 { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .n2 { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .n3 { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .n4 { fill: #F5F3FF; stroke: #6D28D9; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #475569; }
+      .lbl { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 600; fill: #0F6CBD; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#rcArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="918" height="183"/>
+  <text class="h1" x="20" y="28">示例三：变距尺子标定测量 —— 平面标定 + 物理行间距统计拓扑</text>
+
+  <rect class="n1" x="18" y="54" width="176" height="82"/>
+  <text class="t" x="30" y="80">1. 图像读取</text>
+  <text class="d" x="30" y="100">ReadImage</text>
+  <text class="d" x="30" y="120">读取钢尺高分辨率图</text>
+
+  <path class="line" d="M 194 95 L 228 95"/>
+
+  <rect class="n2" x="230" y="54" width="214" height="82"/>
+  <text class="t" x="242" y="80">2. 平面标定</text>
+  <text class="d" x="242" y="100">CalibrateCamera</text>
+  <text class="d" x="242" y="120">参考线 55 mm + 标定模型包</text>
+
+  <path class="line" d="M 444 95 L 478 95"/>
+
+  <rect class="n3" x="480" y="54" width="196" height="82"/>
+  <text class="t" x="492" y="80">3. 测量行间距</text>
+  <text class="d" x="492" y="100">MeasureRowSpacing</text>
+  <text class="d" x="492" y="120">输出世界单位刻线中心距</text>
+
+  <path class="line" d="M 676 95 L 710 95"/>
+
+  <rect class="n4" x="712" y="54" width="190" height="82"/>
+  <text class="t" x="724" y="80">4. 中心距统计</text>
+  <text class="d" x="724" y="100">EvaluateExpression (Python)</text>
+  <text class="d" x="724" y="120">计算均值 (mm) 与标准差 (um)</text>
+
+  <path class="line" d="M 106 136 L 106 160 L 578 160 L 578 138"/>
+  <text class="lbl" x="295" y="154">钢尺原图同时输入平面标定与测量行间距</text>
+</svg>

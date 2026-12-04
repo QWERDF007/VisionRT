@@ -1,5 +1,7 @@
 # VisionRT 工程文档索引
 
+[用户手册](manual/index.md) ｜ [离线路径契约](../config/doc_contract.json) ｜ [文档构建依赖](requirements.txt) ｜ [构建与发布入口](../tools/README.md)
+
 ## 验证与进度
 
 - [任务账本](../WORKLOG.md)：实际进度、运行证据与后续入口。

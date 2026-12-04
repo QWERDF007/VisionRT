@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 185" width="100%" height="auto" role="img" aria-label="弯曲引脚检测节点拓扑图">
+  <defs>
+    <marker id="bpArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+    </marker>
+    <style>
+      .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
+      .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 14.5px; font-weight: 700; fill: #0F172A; }
+      .n1 { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .n2 { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
+      .n3 { fill: #F5F3FF; stroke: #6D28D9; stroke-width: 1.5; rx: 8px; }
+      .n4 { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
+      .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #0F172A; }
+      .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #475569; }
+      .lbl { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 600; fill: #0F6CBD; }
+      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#bpArrow); }
+    </style>
+  </defs>
+  <rect class="bg" x="1" y="1" width="918" height="183"/>
+  <text class="h1" x="20" y="28">示例五：弯曲引脚检测 —— 模板匹配对齐 + 25 位点双数据集存在性检查拓扑</text>
+
+  <rect class="n1" x="18" y="54" width="166" height="82"/>
+  <text class="t" x="30" y="80">1. 图像读取</text>
+  <text class="d" x="30" y="100">ReadImage</text>
+  <text class="d" x="30" y="120">遍历 9 张连接器图像</text>
+
+  <path class="line" d="M 184 95 L 214 95"/>
+
+  <rect class="n2" x="216" y="54" width="218" height="82"/>
+  <text class="t" x="228" y="80">2. 通过匹配确定对齐</text>
+  <text class="d" x="228" y="100">DetermineAlignmentWithMatching</text>
+  <text class="d" x="228" y="120">模型：assets/alignment-model.zip</text>
+
+  <path class="line" d="M 434 95 L 464 95"/>
+
+  <rect class="n3" x="466" y="54" width="176" height="82"/>
+  <text class="t" x="478" y="80">3. 最大允许距离</text>
+  <text class="d" x="478" y="100">EvaluateExpression</text>
+  <text class="d" x="478" y="120">动态计算引脚偏移上限</text>
+
+  <path class="line" d="M 642 95 L 672 95"/>
+
+  <rect class="n4" x="674" y="54" width="228" height="82"/>
+  <text class="t" x="686" y="80">4. 通过匹配检查存在状态</text>
+  <text class="d" x="686" y="100">CheckPresenceWithMatching</text>
+  <text class="d" x="686" y="120">25 引脚位点逐点良/不良判定</text>
+
+  <path class="line" d="M 101 136 L 101 162 L 788 162 L 788 138"/>
+  <text class="lbl" x="310" y="156">连接器原图与对齐矩阵共同传入存在性检测（assets/presence-model.zip）</text>
+</svg>

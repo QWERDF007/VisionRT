@@ -492,33 +492,47 @@ ApplicationWindow {
             Item {
                 Layout.fillWidth: true
             }
-            Rectangle {
+            component FooterAction: Rectangle {
+                id: action
+                required property string label
+                required property int glyph
+                signal triggered()
                 Layout.preferredHeight: 24
-                Layout.preferredWidth: logRow.width + 12
+                Layout.preferredWidth: row.implicitWidth + 12
                 radius: 3
-                color: logMouse.containsMouse ? QuiColor.ItemHover : "transparent"
+                color: mouse.containsMouse ? QuiColor.ItemHover : "transparent"
+                Accessible.role: Accessible.Button
+                Accessible.name: label
+                Accessible.onPressAction: triggered()
+                activeFocusOnTab: true
+                Keys.onSpacePressed: triggered()
+                Keys.onReturnPressed: triggered()
                 RowLayout {
-                    id: logRow
+                    id: row
                     anchors.centerIn: parent
                     spacing: 5
-                    width: implicitWidth
-                    QuiTextIcon {
-                        iconSource: QuiFontIcon.Document
-                        iconSize: VisionRTSize.IconSize
-                        iconColor: QuiColor.FontCaption
-                    }
-                    QuiText {
-                        text: "日志"
-                        font: QuiFont.Body
-                    }
+                    QuiTextIcon { iconSource: action.glyph; iconSize: VisionRTSize.IconSize; iconColor: QuiColor.FontCaption }
+                    QuiText { text: action.label; font: QuiFont.Body }
                 }
                 MouseArea {
-                    id: logMouse
+                    id: mouse
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: logDialog.showAndRaise()
+                    onClicked: action.triggered()
                 }
+            }
+            FooterAction {
+                objectName: "documentationButton"
+                label: "说明文档"
+                glyph: QuiFontIcon.ReadingMode
+                onTriggered: app.openDocumentation()
+            }
+            FooterAction {
+                objectName: "logButton"
+                label: "日志"
+                glyph: QuiFontIcon.Document
+                onTriggered: logDialog.showAndRaise()
             }
         }
     }
@@ -533,6 +547,13 @@ ApplicationWindow {
         title: "打开示例"
         nameFilters: window.projectNameFilters
         onAccepted: app.requestOpen(window.localPath(selectedFile))
+    }
+    WorkbenchDialog {
+        id: documentationErrorDialog
+        objectName: "documentationErrorDialog"
+        title: "无法打开说明文档"
+        useNegativeButton: false
+        positiveText: "关闭"
     }
     WorkbenchDialog {
         id: examplesMissing
@@ -636,6 +657,10 @@ ApplicationWindow {
     }
     Connections {
         target: app
+        function onDocumentationOpenFailed(message) {
+            documentationErrorDialog.message = message;
+            documentationErrorDialog.open();
+        }
         function onUnsavedDecisionRequired() {
             unsaved.open();
         }
