@@ -202,6 +202,20 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
     const std::vector<std::string> expectedFirst{"red", "purple", "blue", "yellow", "purple"};
     assert((firstColors[0] == expectedFirst));
 
+    const std::vector<std::string> reference{"purple", "red", "blue", "yellow", "purple"};
+    const std::vector<std::vector<std::string>> cableColors{
+        expectedFirst,
+        reference,
+        expectedFirst,
+        reference,
+        reference,
+        {    "red", "purple", "blue", "yellow", "unknown"},
+        reference,
+        {"unknown",    "red", "blue", "yellow",  "purple"},
+        {"unknown", "purple", "blue", "yellow",     "red"},
+        reference,
+        reference
+    };
     auto cableLoaded = storage.load(root / u8"综合示例" / u8"识别线缆颜色" / u8"识别线缆颜色.vrtapp");
     assert((cableLoaded.diagnostics.empty()));
     for (int i = 1; i <= 11; ++i)
@@ -220,6 +234,10 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
                           << " msg=" << (result ? result->status.message : std::string{"missing"}) << std::endl;
             assert((result && result->status.code == 0));
         }
+        const auto colorResult = snapshot(frameUpdate, 3);
+        const auto colors
+            = nestedOf<std::vector<std::vector<std::string>>>(std::get<Array>(colorResult->outputs.at(3)));
+        assert((colors.size() == 1 && colors[0] == cableColors[i - 1]));
         if (i == 11)
         {
             const auto pose
@@ -233,15 +251,10 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
             assert((foundEdges.size() == 1 && foundEdges[0].size() == 2));
             for (const auto &edge : foundEdges[0]) assert((RegionView(edge).kind() == RoiKind::Segment));
 
-            const auto colorResult = snapshot(frameUpdate, 3);
-            const auto colors   = nestedOf<std::vector<std::vector<std::string>>>(std::get<Array>(colorResult->outputs.at(3)));
             const auto scores   = nestedOf<std::vector<std::vector<double>>>(std::get<Array>(colorResult->outputs.at(4)));
             const auto ratios   = nestedOf<std::vector<std::vector<double>>>(std::get<Array>(colorResult->outputs.at(5)));
             const auto centerXs = nestedOf<std::vector<std::vector<double>>>(std::get<Array>(colorResult->outputs.at(6)));
             const auto centerYs = nestedOf<std::vector<std::vector<double>>>(std::get<Array>(colorResult->outputs.at(7)));
-            assert((colors.size() == 1 && colors[0].size() == 5));
-            const std::vector<std::string> expected{"purple", "red", "blue", "yellow", "purple"};
-            assert((colors[0] == expected));
             const std::vector<std::pair<double, double>> tips{
                 {950.0,  652.0},
                 {950.0,  819.0},
@@ -249,7 +262,7 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
                 {950.0, 1185.0},
                 {950.0, 1395.0}
             };
-            for (std::size_t index = 0; index < expected.size(); ++index)
+            for (std::size_t index = 0; index < tips.size(); ++index)
             {
                 assert((scores[0][index] > 0.3 && ratios[0][index] > 0.8));
                 assert((std::abs(centerXs[0][index] - tips[index].first) < 2.0));

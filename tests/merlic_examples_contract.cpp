@@ -96,7 +96,7 @@ void verifyDistortedRulerExample(ToolRegistry &registry,
     std::cout << "Distorted ruler: pitches=" << pitches.size() << " mean=" << mean << " mm; std=" << stdUm
               << " um; pixelSize=" << pixelSizes[0] << " mm/px\n";
     require(mean >= 0.99 && mean <= 1.01, "distorted ruler mean within 1% of 1 mm");
-    require(stdUm < 20.0, "distorted ruler sample std < 20 um");
+    require(stdUm < 5.0, "distorted ruler sample std < 5 um");
 
     // 3. Save-as and reload round-trip.
     const auto savedPath = tempRoot / "distorted_roundtrip.vrtapp";

@@ -377,7 +377,7 @@ try
             ("hover for the staleness check was rejected: " + app.assistDisabledReason()).toStdString());
     require(QTest::qWaitFor([&] { return !app.assistPreview().isEmpty(); }, 5000),
             "hover produced no candidate for the staleness check");
-    require(app.setParameter(kSearchHalfWidthInput, false, "6"), "parameter edit was rejected");
+    require(app.setParameter(kSearchHalfWidthInput, false, QString::number(halfWidth + 1.0)), "parameter edit was rejected");
     settle();
     require(app.assistPreview().isEmpty(), "a preview learned from an older configuration must be discarded");
 
