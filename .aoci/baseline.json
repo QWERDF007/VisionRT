@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-20T13:34:27Z",
-  "updated_at": "2026-12-01T15:45:50Z",
+  "updated_at": "2026-12-04T00:39:08Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -59,15 +59,15 @@
     },
     "WORKLOG.md": {
       "role": "index",
-      "sha256": "25bae289f925ba823afd848545909dba0ffc28c42b78bab666ea0c42f5886581",
-      "size": 590897,
-      "normalized_sha256": "25bae289f925ba823afd848545909dba0ffc28c42b78bab666ea0c42f5886581"
+      "sha256": "03b48edc56f635cb31e3e1ea98063de42b1734a4b3b8357f8be3d029114613c3",
+      "size": 591947,
+      "normalized_sha256": "03b48edc56f635cb31e3e1ea98063de42b1734a4b3b8357f8be3d029114613c3"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "1af1abd811fc1312878888a327ad66191310f41226b129f97e1fc38adb849700",
-      "size": 92404,
-      "normalized_sha256": "1af1abd811fc1312878888a327ad66191310f41226b129f97e1fc38adb849700"
+      "sha256": "11110c27128ad02bb5d2ecfc523f26baef5af5b131fa4c901d0d705a8812bed5",
+      "size": 92416,
+      "normalized_sha256": "11110c27128ad02bb5d2ecfc523f26baef5af5b131fa4c901d0d705a8812bed5"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -221,9 +221,9 @@
     },
     "docs/README.md": {
       "role": "index",
-      "sha256": "1aa2a369ca5b99d616175a9be36d8ca24abdfa3feef633eb134f7a1dc02123e5",
-      "size": 9505,
-      "normalized_sha256": "1aa2a369ca5b99d616175a9be36d8ca24abdfa3feef633eb134f7a1dc02123e5"
+      "sha256": "b5e323cc6e4ac2df011c4ad3d920bb8f279c87cbb3717c7ab69614e7b00543a4",
+      "size": 9526,
+      "normalized_sha256": "b5e323cc6e4ac2df011c4ad3d920bb8f279c87cbb3717c7ab69614e7b00543a4"
     },
     "docs/implementation_plan.md": {
       "role": "index",
@@ -2021,9 +2021,9 @@
     },
     "tests/example_pipelines.cpp": {
       "role": "observe",
-      "sha256": "89569129b4d33c1c3190413b9b36511fa6c8fd5ef1d7517ad33b25e11f70609f",
-      "size": 39588,
-      "normalized_sha256": "89569129b4d33c1c3190413b9b36511fa6c8fd5ef1d7517ad33b25e11f70609f"
+      "sha256": "1d0b65e40ea4fcefc98136d20949771b5a452248f10d19e933ce3e57cdc63fcd",
+      "size": 39947,
+      "normalized_sha256": "1d0b65e40ea4fcefc98136d20949771b5a452248f10d19e933ce3e57cdc63fcd"
     },
     "tests/example_project_contract.cpp": {
       "role": "observe",
@@ -2099,9 +2099,9 @@
     },
     "tests/merlic_examples_contract.cpp": {
       "role": "observe",
-      "sha256": "ce2bf7f4a1fe97291a34d0d153c77ac87f8b5e98ece9a9428d64b34eb7481a3f",
-      "size": 12559,
-      "normalized_sha256": "ce2bf7f4a1fe97291a34d0d153c77ac87f8b5e98ece9a9428d64b34eb7481a3f"
+      "sha256": "28c54c64d1b3da4ee2491fcfc32ea6144b27aaf1a5d854d903f1e1ade9b07d35",
+      "size": 12557,
+      "normalized_sha256": "28c54c64d1b3da4ee2491fcfc32ea6144b27aaf1a5d854d903f1e1ade9b07d35"
     },
     "tests/module_registration_contract.cpp": {
       "role": "observe",
@@ -2483,9 +2483,9 @@
     },
     "tests/workbench_assist_contract.cpp": {
       "role": "observe",
-      "sha256": "c469a5952c075be7043a89d5d93924d88e27a2cc10a2f720993f7b6e6ed6f668",
-      "size": 28778,
-      "normalized_sha256": "c469a5952c075be7043a89d5d93924d88e27a2cc10a2f720993f7b6e6ed6f668"
+      "sha256": "630124c5e06bcc8d7e797c2318c2a67e033f6144315eb0f7ee65b949926d199a",
+      "size": 28807,
+      "normalized_sha256": "630124c5e06bcc8d7e797c2318c2a67e033f6144315eb0f7ee65b949926d199a"
     },
     "tests/workbench_assist_release_contract.cpp": {
       "role": "observe",

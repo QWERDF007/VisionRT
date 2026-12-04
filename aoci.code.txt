@@ -10,7 +10,7 @@ CMakeLists.txt[FV9S]: F:编排模块、桌面入口、原生枚举生成器、�
 CMakePresets.json[FV5T]: F:定义宿主的 Ninja Release 配置及同名构建与测试入口 | R:code:CMakeLists.txt | A:release | S:-
 LICENSE[SG3M]: F:提供项目Apache 2.0许可正文 | R:- | A:- | S:-
 README.md[SG4T]: F:介绍工业视觉低代码平台并指向工程文档与常用构建入口 | R:code:docs/README.md,code:tools/build.cmd | A:- | S:-
-WORKLOG.md[SG6L]: F:维护项目任务账本、验证证据与后续恢复入口 | R:code:AGENTS.md | A:- | S:真实日志从固定示例后最新在前排列；只有需要用户决策的阻塞进入待裁决区
+WORKLOG.md[SG6L]: F:维护项目唯一的任务账本、实测结果及后续恢复入口 | R:code:AGENTS.md | A:- | S:真实日志从固定示例后最新在前排列；只有需要用户决策的阻塞进入待裁决区
 
 ===/<repository>/cmake/===
 AddModule.cmake[FV8T]: F:统一创建模块DLL、导出头、日志接入与安装规则 | R:code:cmake/ModuleLogging.cpp.in | A:visionrt_add_module,visionrt_module_logging | S:include目录输入仅作头文件，定义表不得交给DLL链接器；模块默认隐藏符号
@@ -38,7 +38,7 @@ VersionUtils.h.in[FV4T]: F:生成宿主Git提交与分支内部宏 | R:code:cmak
 check_git_workspace.py[XV6T]: F:为Python打包代码适配共享CMake的Git工作区查询 | R:code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake,code:tools/package_app.py | A:check_git_workspace | S:Git状态策略只在共享CMake实现；失败保留unknown，不把查询失败判成干净
 
 ===/<repository>/docs/===
-README.md[SG7T]: F:索引宿主、共享契约、工作台交互、构建发布与测试的权威入口 | R:code:src/ui/AppControllerTraining.cpp,code:src/ui/AppControllerAssist.cpp,code:CMakePresets.json | A:- | S:验证证据归根目录任务账本
+README.md[SG7T]: F:索引宿主、共享契约、工作台交互、安装示例验证及构建发布入口 | R:code:src/ui/AppControllerTraining.cpp,code:src/ui/AppControllerAssist.cpp,code:CMakePresets.json | A:- | S:验证证据归根目录任务账本
 implementation_plan.md[SU6L]: F:描述智能点选在共享契约、原生工具与工作台之间的设计、算法及实施顺序 | R:code:src/ui/AppControllerAssist.cpp,code:src/plugins/PluginLoader.cpp | A:- | S:训练点选与正式训练、运行分离，宿主和工具使用同一ABI
 
 ===/<repository>/examples/===
