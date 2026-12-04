@@ -6,11 +6,11 @@
 .gitignore[FV5T]: F:排除构建、缓存、本机宿主配置、临时压缩包和本地方案 | R:code:.aoci/.gitignore | A:- | S:AOCI认知资产与examples/**/assets/*.zip训练资源包保持可追踪，只有宿主配置按机器忽略
 .gitmodules[FV7T]: F:声明六个依赖子模块的来源与跟踪分支 | R:code:CMakeLists.txt | A:- | S:adaptagrams使用用户派生仓库的visionrt分支；实际检出版本由父仓gitlink固定
 AGENTS.md[SG8S]: F:定义项目工程纪律、任务账本规则及AOCI认知使用边界 | R:code:WORKLOG.md,code:aoci.meta.txt | A:- | S:索引语义须依据真实证据由模型创作，专项流程以实时Guide和机器契约为准
-CMakeLists.txt[FV9S]: F:编排模块、桌面入口、原生枚举生成器、校验器、部署和测试的根构建 | R:code:cmake/AddModule.cmake,code:tools/export_ui_enums.cpp,code:tests/CMakeLists.txt,code:cmake/Deploy.cmake.in | A:VisionRT,visionrt_enum_export,visionrt_validate_tool,visionrt_examples,deploy | S:启用C与CXX以支持Contracts内置miniz；版本只由project声明；桥接仅作构建依赖不进启动链接；CTest先于Contracts启用；示例清空后复制
+CMakeLists.txt[FV9S]: F:编排宿主模块、校验器、桌面、示例、离线手册和分组测试的根构建 | R:code:cmake/AddModule.cmake,code:tools/export_ui_enums.cpp,code:config/doc_contract.json,code:src/ui/CMakeLists.txt,code:tools/build_docs.py,code:tests/CMakeLists.txt | A:VisionRT,visionrt_enum_export,visionrt_validate_tool,visionrt_examples,visionrt_docs,deploy | S:版本只由project声明；桥接仅作构建依赖不进启动链接；CTest先于Contracts启用；文档路径契约变更触发重新配置；构建手册默认关闭，启用时必须指定工具文档来源
 CMakePresets.json[FV5T]: F:定义宿主的 Ninja Release 配置及同名构建与测试入口 | R:code:CMakeLists.txt | A:release | S:-
 LICENSE[SG3M]: F:提供项目Apache 2.0许可正文 | R:- | A:- | S:-
 README.md[SG4T]: F:介绍工业视觉低代码平台并指向工程文档与常用构建入口 | R:code:docs/README.md,code:tools/build.cmd | A:- | S:-
-WORKLOG.md[SG6L]: F:维护项目唯一的任务账本、实测结果及后续恢复入口 | R:code:AGENTS.md | A:- | S:真实日志从固定示例后最新在前排列；只有需要用户决策的阻塞进入待裁决区
+WORKLOG.md[SG6L]: F:记录项目唯一的任务进展、实测证据与恢复入口 | R:code:AGENTS.md | A:- | S:真实日志从固定示例后最新在前排列；只有需要用户决策的阻塞进入待裁决区
 
 ===/<repository>/cmake/===
 AddModule.cmake[FV8T]: F:统一创建模块DLL、导出头、日志接入与安装规则 | R:code:cmake/ModuleLogging.cpp.in | A:visionrt_add_module,visionrt_module_logging | S:include目录输入仅作头文件，定义表不得交给DLL链接器；模块默认隐藏符号
@@ -38,8 +38,9 @@ VersionUtils.h.in[FV4T]: F:生成宿主Git提交与分支内部宏 | R:code:cmak
 check_git_workspace.py[XV6T]: F:为Python打包代码适配共享CMake的Git工作区查询 | R:code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake,code:tools/package_app.py | A:check_git_workspace | S:Git状态策略只在共享CMake实现；失败保留unknown，不把查询失败判成干净
 
 ===/<repository>/docs/===
-README.md[SG7T]: F:索引宿主、共享契约、工作台交互、安装示例验证及构建发布入口 | R:code:src/ui/AppControllerTraining.cpp,code:src/ui/AppControllerAssist.cpp,code:CMakePresets.json | A:- | S:验证证据归根目录任务账本
+README.md[SG7T]: F:索引用户手册、宿主与共享契约、工作台交互、验证及构建发布入口 | R:code:docs/manual/index.md,code:config/doc_contract.json,code:tools/README.md,code:WORKLOG.md | A:- | S:实际验证证据归根目录任务账本
 implementation_plan.md[SU6L]: F:描述智能点选在共享契约、原生工具与工作台之间的设计、算法及实施顺序 | R:code:src/ui/AppControllerAssist.cpp,code:src/plugins/PluginLoader.cpp | A:- | S:训练点选与正式训练、运行分离，宿主和工具使用同一ABI
+requirements.txt[FV5T]: F:锁定离线手册构建所用Sphinx、MyST解析器、Furo主题及结巴分词器版本 | R:code:docs/manual/conf.py,code:tools/docs_runtime.py | A:- | S:用于文档解释器，不是工具运行时依赖
 
 ===/<repository>/examples/===
 README.md[SA5T]: F:索引无编号五个综合示例的.vrtapp工程、集中图片、训练资源包和验证入口 | R:code:src/core/include/core/ProjectArchive.h,code:tools/package_app.py | A:- | S:修改安装示例须另存；原图存examples/images，训练资源包与描述文件存assets，相对路径均基于安装目录
@@ -176,7 +177,7 @@ SelectTool.h[LW4T]: F:声明合流宿主绑定的注册入口 | R:code:src/tools
 
 ===/<repository>/src/ui/===
 AboutReport.cpp[IU5T]: F:生成宿主、工具包与Contracts版本及构建时间的关于文本 | R:code:src/ui/include/ui/AboutReport.h | A:aboutReportText | S:组件构建时间缺失显示未知，不能借用其他组件时间；本地时间附UTC偏移
-AppController.cpp[AU9L]: F:装配工作台并协调工程编辑、节点选择、运行读回与点选结果展示 | R:code:src/ui/AppController_p.h,code:src/ui/AppControllerTraining.cpp,code:src/ui/ResultPresentation.cpp,code:src/runtime/RuntimeEngine.cpp | A:AppController,selectNode,save,applySettings,registerImageProviders,setParameterMode | S:选择节点先切到它已有的草稿，不加载训练集；可编辑时恢复原训练视图。运行只使用已经建立的训练草稿；析构先排空后台与运行时再释放Python
+AppController.cpp[AU9L]: F:装配工作台，协调工程编辑、运行读回、训练交互及本地手册打开请求 | R:code:src/ui/AppController_p.h,code:src/ui/AppControllerTraining.cpp,code:src/ui/ResultPresentation.cpp,code:src/runtime/RuntimeEngine.cpp,code:src/ui/DocumentationLauncher.cpp | A:AppController,selectNode,save,applySettings,registerImageProviders,openDocumentation | S:选中节点只切换已有草稿，不加载训练集；运行使用已建立的草稿，析构先排空后台及运行时再释放Python；手册按控制器的安装目录定位，错误通过信号交给窗口
 AppControllerAssist.cpp[AU7L]: F:按工具能力构造当前图像的点选上下文，派发悬停和点击，并事务写入处理态区域与参数 | R:code:src/ui/AssistPreview.cpp,code:src/core/ProjectEditor.cpp,code:src/ui/AppControllerTraining.cpp | A:assistHover,assistClick,assistCancel,setEasyTouchEnabled,applyAssistOutcome | S:无形状目标仍可投影HUD或只写参数；单组广播在逐图编辑前展开，追加规则由工具决定；点击不自动运行
 AppControllerBindings.cpp[IU6M]: F:以捕获的端口上下文跨三阶段生成连接候选并提交绑定与定向断开 | R:code:src/core/ProjectEditor.cpp,code:src/ui/AppController.cpp,code:src/ui/OutputModel.cpp | A:portDeclarationContext,portResultContext,cascadeOutputCandidates,bindInput,bindOutputTo,unbindOutputFrom | S:声明上下文绑工程、节点、结构与交互身份，结果另绑publication且图像与Missing不可复制；操作覆盖Init/Train/Inputs；菜单只列空闲输入，定向断开须匹配当前源
 AppControllerDiagnostics.cpp[IO6S]: F:统一发布应用诊断、工具更新提示和日志窗口操作 | R:code:src/ui/Diagnostics.cpp,code:src/log/LogService.cpp | A:diagnosticsJson,copyAllLogs,publishToolUpdates | S:诊断同时写日志且内存历史限制100条；RegistryError保留其原始状态
@@ -190,12 +191,13 @@ AppControllerRouting.cpp[IU5T]: F:校验QML节点几何与当前流程一致后�
 AppControllerTraining.cpp[AU8L]: F:按训练交互打开草稿，协调记录编辑、点选、异步训练及模型发布 | R:code:src/ui/TrainingSession.cpp,code:src/ui/AssistPreview.cpp,code:src/core/ProjectEditor.cpp | A:openTrainingParameters,setTrainingMode,applyTraining,applyTrainingAssist,setTrainingParameter,addTrainingImage | S:训练页与图像模式独立；复用同结构草稿且同步模型路径。点选只提交建议；显式训练才发布到所设模型路径
 AppController_p.h[AU7L]: F:组织工作台服务、模型、契约缓存、训练会话与智能点选的目标、提示和预览状态 | R:code:src/ui/ResultPresentation.h,code:src/ui/AppControllerAssist.cpp,code:src/ui/TrainingSession.cpp | A:AppController::Impl,EasyTouchTarget | S:展示与ROI各有唯一所有者；运行状态变化刷新点选，训练发布待处理时禁止修改配置
 AssistPreview.cpp[RU7L]: F:在工作线程调度独立点选伴生对象的悬停和点击以及普通工具的训练与执行 | R:code:src/ui/include/ui/AssistPreview.h,code:src/core/ToolRegistry.cpp | A:request,configure,releaseSession,beginShutdown,finalizeShutdown | S:悬停40毫秒合并；伴生对象按会话复用，释放与普通执行实例共用后台排空屏障，完成通知回到GUI后解除忙态
-CMakeLists.txt[FV6T]: F:构建工作台、增量模型、虚线边框、缩略图提供者、视口与训练模块并嵌入QML | R:code:tools/export_ui_enums.cpp,code:src/ui/UiTypes.cpp,code:cmake/ConfigLibavoid.cmake | A:visionrt_ui | S:QML以NO_PLUGIN嵌入同一DLL；生成头依赖原生生成器目标，不在配置阶段执行Python
+CMakeLists.txt[FV6T]: F:构建工作台与离线文档启动器、嵌入QML并注入文档入口和工具页路径模板 | R:code:CMakeLists.txt,code:src/ui/DocumentationLauncher.cpp,code:tools/export_ui_enums.cpp,code:src/ui/UiTypes.cpp | A:visionrt_ui | S:QML以NO_PLUGIN嵌入同一DLL；生成头依赖原生生成器，不在配置阶段执行Python；文档路径宏仅供本库使用
 Color.cpp[CU4T]: F:初始化工作台、ROI、坐标轴和点选预览、成功、警告、错误的颜色 | R:code:src/ui/include/ui/Color.h | A:VisionRTColor::getInstance,VisionRTColor::create | S:单例由C++持有
 DashedBorderItem.cpp[IU6M]: F:用单一QSGGeometryNode网格与Software回退节点按视口缩放绘制圆角虚线边框 | R:code:src/ui/include/ui/DashedBorderItem.h,code:src/ui/UiTypes.cpp | A:DashedBorderItem::updatePaintNode,DashedBorderItem::setBorderColor,DashedBorderItem::setViewScale | S:RHI后端与Software后端共用同一周长采样几何，避免虚线步进浮点归零死循环；线宽与虚线步长按viewScale反向补偿保持屏幕等宽
 Diagnostics.cpp[IO6M]: F:将工具、节点、运行与存储诊断转换为完整中文消息及结构化JSON | R:code:src/ui/include/ui/Diagnostics.h | A:statusDisplay,diagnosticMessage,diagnosticObject,diagnosticJson | S:message与detail分别保留，不从消息文本反推错误分类；大身份数字用字符串编码
 DisplayConverter.cpp[IU7L]: F:后台转换主图与结果缩略图批次为QImage并保留原OpenCV类型，按身份丢弃过期结果 | R:code:src/ui/include/ui/DisplayConverter.h,code:src/ui/include/ui/ThumbnailStore.h | A:DisplayConverter::requestBatch,DisplayConverter::convert,DisplayConverter::convertThumbnail,DisplayConverter::waitForReads | S:仅一个运行请求和一个最新待办；8位保真且归一化保留原类型；缩略图优先INTER_AREA预降采样并复用同源主图转换结果；源变更前排空读者
 DisplayTypes.cpp[CU4T]: F:按声明类型生成四标量、数组及具体形状的中文显示名称 | R:code:src/ui/include/ui/DisplayTypes.h | A:displayTypeName,displayDtypeName | S:形状和复合类型取Contracts中文标签,不依据运行值猜测或混合类型
+DocumentationLauncher.cpp[IU6T]: F:按安装目录打开手册首页或工具页，记录日志并区分文件不可用与系统拒绝打开 | R:code:src/ui/include/ui/DocumentationLauncher.h,code:src/ui/CMakeLists.txt,code:src/log/LogService.cpp | A:openDocumentationEntry,openToolDocumentationEntry | S:可读普通文件才转换为本地URL；工具标识限制为由单点分段的字母数字、下划线或短横线，禁止作为路径传入
 DurationText.cpp[IO6T]: F:格式化节点总耗时及API与固定零值预处理后处理阶段文本 | R:code:src/runtime/include/runtime/Snapshot.h,code:src/ui/include/ui/DurationText.h | A:nodeTimingText,timingPhasesOf,durationText,formatElapsed | S:进入prepareMeasured即显示;t.totalMs只归入API,预处理与后处理固定呈现0.000 ms;重跑保留上轮快照直至完成
 ImageViewport.cpp[IU8L]: F:管理图像帧与纹理、视图变换、像素探测、叠加图层和窗口修饰键状态 | R:code:src/ui/include/ui/ImageViewport.h,code:src/ui/RoiOverlay.cpp | A:setDisplayFrame,setHostFrame,setAssistCapabilities,setAssistPreview,pixelTextAt,imageTransform | S:静止指针在图像内且没有绘制或活动手势时，窗口Ctrl状态变化重发悬停；未启用Alt不发无关像素通知；宿主帧不占结果身份
 ImageViewportRoi.cpp[IU7L]: F:实现ROI绘制、选择和手柄编辑，按悬停与点击能力分发智能点选和拖动手势 | R:code:src/ui/include/ui/ImageViewport.h,code:src/ui/RoiGeometry.h,code:src/ui/RoiOverlay.cpp | A:beginRoiEdit,changeDraft,commitDraft,cancelDraft,deleteSelectedRoi,keyPressEvent | S:点击与悬停独立启用；可编辑ROI保留普通选择，Ctrl点击表达追加意图，拖动超过阈值平移而不提交
@@ -226,7 +228,7 @@ WireRouter.cpp[KU6S]: F:按节点几何与逻辑边生成缓存的正交避障�
 
 ===/<repository>/src/ui/include/ui/===
 AboutReport.h[LU4T]: F:定义关于面板的三组件构建信息输入与纯文本渲染接口 | R:code:src/ui/AboutReport.cpp | A:AboutReport,aboutReportText | S:-
-AppController.h[LU8M]: F:向QML公开工作台工程、运行、训练和智能点选接口 | R:code:src/ui/AppController.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/AppControllerAssist.cpp | A:AppController,openTrainingParameters,setTrainingMode,assistHover,assistClick,assistSupportsAppend | S:训练参数页与训练图像模式分开进入；点选偏好与当前可用能力分别暴露
+AppController.h[LU8M]: F:向QML公开工作台工程、运行、训练、智能点选及手册打开接口 | R:code:src/ui/AppController.cpp,code:src/ui/AppControllerTraining.cpp,code:src/ui/AppControllerAssist.cpp | A:AppController,openTrainingParameters,setTrainingMode,assistClick,openDocumentation,documentationOpenFailed | S:训练页与图像模式独立；点选偏好与当前能力分开暴露；手册失败通知供界面显示用户消息
 AssistPreview.h[LU6S]: F:定义点选和训练请求、结果与异步工作线程的排空及关闭接口 | R:code:src/ui/AssistPreview.cpp | A:AssistPreview,AssistContext,AssistRequest,AssistOutcome | S:上下文带工程、节点、结果与训练记录身份；悬停回传语义图层，点击回传区域动作及参数建议，普通训练回传工具输出
 Color.h[CU4T]: F:提供工作台节点、ROI、坐标轴和智能点选语义颜色的QML单例属性 | R:code:src/ui/Color.cpp | A:VisionRTColor | S:-
 DashedBorderItem.h[LU6T]: F:公开支持缩放等宽补偿的纯矢量圆角虚线边框QQuickItem属性与场景图接口 | R:code:src/ui/DashedBorderItem.cpp | A:DashedBorderItem | S:不可声明为final以便qmlRegisterType派生QQmlElement；支持RHI网格与Software矩形回退
@@ -234,6 +236,7 @@ Def.h[CU5T]: F:提供样式属性的Qt读写、变更信号与去重赋值宏 | 
 Diagnostics.h[LO6T]: F:声明应用诊断联合类型及摘要、结构化序列化接口 | R:code:src/ui/Diagnostics.cpp | A:ApplicationDiagnostic,StatusDisplay,diagnosticObject,diagnosticMessage | S:-
 DisplayConverter.h[LU6T]: F:定义保留源像素类型的显示帧及主图与缩略图批次后台转换、身份失效和排空接口 | R:code:src/ui/DisplayConverter.cpp | A:DisplayConverter,DisplayFrame | S:sourceType为原OpenCV类型，未知为-1；可选thumbnailBatch与主图同批次在后台转换并通过thumbnailsConverted发布
 DisplayTypes.h[LU4T]: F:公开根据声明类型生成中文类型和数组元素名称的接口 | R:code:src/ui/DisplayTypes.cpp | A:displayDtypeName,displayTypeName | S:-
+DocumentationLauncher.h[LU5T]: F:公开手册首页与指定工具页的打开函数、结构化错误及可注入的URL处理器 | R:code:src/ui/DocumentationLauncher.cpp | A:DocumentationOpenError,DocumentationOpenResult,DocumentationUrlOpener,openDocumentationEntry,openToolDocumentationEntry | S:调用方提供安装目录；省略处理器时使用系统默认关联
 DurationText.h[LO5T]: F:定义节点计时文本投影和耗时格式化接口 | R:code:src/ui/DurationText.cpp | A:NodeTimingText,NodeTimingPhase,nodeTimingText | S:未测量阶段用空文本，与有效零值不同；仅依赖已完成快照不随运行中清空
 ImageViewport.h[LU7M]: F:公开图像视口、ROI交互、几何预览、像素探测与智能点选信号 | R:code:src/ui/ImageViewport.cpp,code:src/ui/ImageViewportRoi.cpp | A:ImageViewport,GeometryOverlay,RoiEditTarget,setAssistCapabilities,setAssistPreview | S:悬停与点击都传图像坐标和Ctrl意图，启用状态与两种手势能力可分别设置；宿主图像不推进结果请求编号
 LogHighlighter.h[LU4T]: F:声明日志文本等级着色器 | R:code:src/ui/LogHighlighter.cpp | A:LogHighlighter | S:-
@@ -272,7 +275,7 @@ InitializationParameterPage.qml[IU4T]: F:将公共参数页特化为初始化参
 InputParameterPage.qml[IU4T]: F:复用公共参数页呈现普通输入的各业务页签 | R:code:src/ui/qml/ParameterPage.qml | A:InputParameterPage | S:具体页签由父参数面板传入
 IntegerParameterEditor.qml[IU5S]: F:基于QuiStepperField实现int32双层校验、精确字符串边界检查、C++步进与拒绝回滚 | R:code:src/ui/AppControllerParameters.cpp | A:sync,rejected | S:键入正则限制10位数字,提交与步进前按字符串精确比较int32上下界不经JS Number,拒绝立即回滚valueText
 LogDialog.qml[IU5S]: F:展示可选择复制的日志文本与清空操作 | R:code:src/log/LogModel.cpp,code:src/ui/LogHighlighter.cpp,code:src/ui/qml/BoundedScrollView.qml | A:- | S:文本为PlainText，日志可见性驱动服务的窗口批量投递
-Main.qml[AU7L]: F:装配主窗口、菜单、工作台区域及工程和设置对话入口 | R:code:src/ui/qml/MainToolbar.qml,code:src/ui/qml/FlowCanvas.qml,code:src/ui/qml/ParameterPanel.qml,code:src/ui/qml/ResultsPanel.qml | A:saveProject | S:工程对话框统一筛选.vrtapp并默认补vrtapp后缀；工程和执行行为委托app控制器，不在QML维护第二份业务状态
+Main.qml[AU7L]: F:装配工作台、工程和设置对话框以及状态栏手册与日志入口 | R:code:src/ui/qml/MainToolbar.qml,code:src/ui/qml/FlowCanvas.qml,code:src/ui/qml/ParameterPanel.qml,code:src/ui/AppController.cpp | A:saveProject | S:工程对话框筛选并补全.vrtapp；说明文档位于日志左侧，帮助菜单只留关于；打开动作委托控制器，失败时弹出其消息
 MainToolbar.qml[IU4S]: F:显示文件、设置、工具、帮助菜单、运行控制及复位入口 | R:code:src/ui/qml/Main.qml | A:openFileMenu,openToolsMenu,resetRequested | S:-
 NodeDelegate.qml[IU5S]: F:渲染节点卡片防抖状态、缺失工具暗色样式与选中态单层虚线边框，传递指针交互及局部悬停位置 | R:code:src/ui/NodeListModel.cpp,code:src/ui/DashedBorderItem.cpp,code:src/ui/qml/FlowCanvas.qml | A:executeRequested,pointerPressed,pointerMoved,pointerReleased,hoverEntered,hoverExited | S:视觉状态读nodeDisplayStatus防抖角色；缺失节点保持正常卡片文案与图标结构仅以NodeMissing着色且允许双击执行；仅选中态经Loader挂载单层DashedBorder
 OutputPanel.qml[IU6L]: F:呈现输出数据与下游关系双视图表格，复用PortBindingMenu提供下游连接菜单、延迟复制菜单与按阶段端口的逐项断开 | R:code:src/ui/OutputModel.cpp,code:src/ui/AppControllerBindings.cpp,code:src/ui/qml/PortBindingMenu.qml,code:src/ui/qml/WorkbenchScrollBar.qml | A:showNameMenu,showDataMenu,invalidateMenu,validateMenu | S:运行期禁用或无候选不弹连接菜单，无值仍弹禁用复制菜单；复制在onClosed复核上下文后执行；连断均带stage；关系态dataChanged调forceLayout
@@ -317,14 +320,18 @@ WorkbenchTextField.qml[CU3T]: F:统一工作台文本字段高度、留白和边
 WorkbenchWindow.qml[CU5T]: F:封装带正文页脚的模态子窗口、居中唤起及关闭控制 | R:- | A:showAndRaise,body,footer | S:应用整体关闭可越过普通closeEnabled限制，避免子窗口阻挡退出
 
 ===/<repository>/tools/===
-README.md[SV5T]: F:索引构建、依赖闭包、打包部署与校验工具 | R:code:tools/build.cmd,code:tools/package_app.py,code:tools/runtime_dependencies.py,code:tools/visionrt_validate_tool.cpp | A:- | S:工具包格式与验证入口以校验器与包模型实现为准
+README.md[SV5T]: F:索引构建、运行依赖、便携发布、手册装配、实机截图采集与完整性检查工具 | R:code:tools/build.cmd,code:tools/package_app.py,code:tools/build_docs.py,code:tools/capture_doc_screenshots.py | A:- | S:工具包格式以校验器和包模型实现为准
 archive_evidence.py[XQ4T]: F:把构建证据目录中的普通文件复制归档到文档证据目录 | R:- | A:main | S:测试默认写build/evidence，本工具显式归档而非测试污染源码
-build.cmd[XV7M]: F:初始化MSVC x64环境，代理命令或调用构建预设、分组测试与打包 | R:code:CMakePresets.json,code:tools/package_app.py | A:--config,--group,--test,--package,--build-dir | S:命令代理返回实际退出码；分组测试先构建对应目标
+build.cmd[XV7M]: F:初始化MSVC环境、代理命令、编译测试并把工具包与手册参数转交安装脚本 | R:code:CMakePresets.json,code:tools/package_app.py | A:--config,--group,--test,--package,--tools-docs,--docs-python | S:默认包走匹配手册流程，显式跳过标志透传；分组测试先构建对应目标，代理返回被调命令退出码
+build_docs.py[OV7M]: F:装配平台与工具手册、展开工具参考隐藏toctree、编译静态站点并核对页面与发行声明摘要 | R:code:tools/docs_runtime.py,code:tools/docs_integrity.py,code:config/doc_contract.json,code:tools/dependency_utils.py | A:build_docs,extract_tools_docs_bundle,compare_package,verify_documentation_integrity | S:源码仓走工具导出器后与ZIP共用同一清单校验；只接受列明页及允许图片，AUTO_TOOL_REFERENCE_TOCTREE展开为隐藏toctree，SHA比对发行声明字节
+capture_doc_screenshots.py[XV4S]: F:驱动安装态VisionRT.exe按CLI参数批量采集双仓离线文档用实机界面与示例运行PNG截图 | R:code:src/main.cpp,code:src/ui/UiPreferences.cpp | A:main | S:采集含表达式示例前按schema_version=1临时写入python.executable并在finally恢复原ui-preferences.json
 dependencies.json[FV6T]: F:集中声明Qt、OpenCV和开发Python的本机默认路径及部署模式 | R:code:cmake/ConfigDependencyDefaults.cmake,code:tools/dependency_utils.py | A:dependencies | S:Python默认值是构建依赖，不代表发行应用运行环境
-dependency_utils.py[XV6M]: F:共享严格JSON、依赖路径解析、开发文件链接与DLL筛选原语 | R:code:tools/dependencies.json | A:load_dependencies,resolve_dependency_root,link_file,link_dir,dll_matches_config | S:成对识别Debug与Release库，避免将名称尾部d误判为调试依赖
+dependency_utils.py[XV6M]: F:共享项目版本读取、严格JSON、依赖路径解析、开发链接与DLL筛选 | R:code:tools/dependencies.json,code:CMakeLists.txt | A:project_version,load_dependencies,resolve_dependency_root,link_file,link_dir,dll_matches_config | S:手册和安装包从同一CMake版本读取；成对识别Debug与Release库而非按名称尾部d判断
+docs_integrity.py[XQ6M]: F:检查离线HTML锚点、HTML与CSS本地资源、响应式图像、必需文件及源码泄漏 | R:code:tools/build_docs.py,code:tools/package_app.py | A:verify_site_files,extract_css_references,parse_srcset_urls | S:无需第三方模块；区分用户可点击的外部链接与自动加载资源。安装校验可限定产品拥有的文件，避免将用户笔记当作发行源码
+docs_runtime.py[XV6T]: F:选择并探测文档解释器，通过严格Sphinx构建在独立暂存区发布新站点 | R:code:docs/requirements.txt,code:tools/build_docs.py | A:sanitized_python_env,resolve_docs_python,compile_html,publish_html | S:显式解释器或已设环境变量无效即失败；子进程移除Python宿主环境变量；拒绝覆盖无标记非空目录，失败保留上次站点
 export_ui_enums.cpp[XV6T]: F:组合协议、界面、运行、Python环境和日志定义表并调用共享原生导出器 | R:code:src/ui/CMakeLists.txt,code:3rdparty/VisionRTContracts/tools/EnumExport.cpp | A:main,wmain | S:只编译定义表，不链接Qt或业务DLL，避免生成器与被生成模块形成构建循环；Windows入口接收宽字符路径
 link_dependencies.py[OV5M]: F:把开发依赖、Qt运行资源和工具包链接到构建bin目录 | R:code:tools/dependency_utils.py,code:tools/dependencies.json | A:link_external_dependencies,link_qt_runtime,link_tools | S:仅用于开发运行树，不等同可分发安装包
-package_app.py[OV8L]: F:生成并验证便携安装，部署工具包、Qt、运行依赖和综合示例，记录产品所有权 | R:code:tools/runtime_dependencies.py,code:tools/visionrt_validate_tool.cpp | A:InstallOwnership,owned_copy,deploy_tools_package,verify_package,verify_examples,main | S:按所有权清单替换产品文件并保留用户数据；复制文件内容不继承源文件只读属性，使同一安装可重复部署；不捆绑Python解释器
+package_app.py[OV8L]: F:部署并验证宿主、Qt、运行库、示例、工具包和匹配的离线手册并登记产品文件所有权 | R:code:tools/build_docs.py,code:tools/runtime_dependencies.py,code:tools/visionrt_validate_tool.cpp,code:tools/dependency_utils.py | A:InstallOwnership,owned_copy,prepare_manual,install_manual,deploy_tools_package,verify_package | S:替换前按工具标识及实际声明SHA校对手册；仅更新工具时缺少配套手册中止，显式跳过保留旧文档与清单；不认领用户文件，复制不继承只读属性，安装不捆绑解释器
 runtime_dependencies.py[XV7S]: F:读取PE导入表，计算随包依赖闭包与CPython启动链违规 | R:code:tools/package_app.py | A:runtime_closure,read_pe_imports,python_runtime_imports,shipped_pe_files | S:同时读取普通和延迟导入；仅从宿主可达链判断启动CPython，动态加载桥接不算违规
 verify_ui_notifications.cjs[TU6T]: F:从CTest环境启动CDB取证静默通知、像素负对照、视口销毁和模型保存调用 | R:code:tests/ui_notifications_contract.cpp,code:tests/viewport_lifetime_contract.cpp,code:tests/workbench_training_publish_contract.cpp | A:capture | S:要求Windows及匹配PDB，禁用调试堆；除退出码外校验通知静默、像素负对照和实际模型保存调用次数
 visionrt_validate_tool.cpp[EE7S]: F:提供工具声明、模块索引、整包与总库ABI及原生工厂注册校验命令行 | R:code:src/core/ToolPackage.cpp,code:src/plugins/PluginLoader.cpp | A:--package,--index,--emit-normalized-json,--load | S:package存在visiontools总库时先校PackageApi与版本信息；load仅用于package且不建实例；参错退1，校败退2
@@ -349,4 +356,50 @@ README.md[SA4T]: F:索引畸变标尺校正测量.vrtapp工程、强畸变集中
 
 ===/<repository>/examples/综合示例/畸变标尺校正测量/assets/===
 calplate_80mm.cpd[FA5L]: F:提供Version3六角网格标定板尺寸、极性、定位标记和物理圆心坐标 | R:code:examples/综合示例/畸变标尺校正测量/README.md | A:- | S:坐标单位为米，27行31列亮标记，首个定位标记索引15,13
+
+===/<repository>/config/===
+doc_contract.json[FV7T]: F:定义离线手册安装目录、入口文件与按工具标识生成页面的相对路径模板 | R:code:CMakeLists.txt,code:tools/build_docs.py,code:src/ui/DocumentationLauncher.cpp | A:doc_dir_name,doc_entry_file,tool_doc_url_pattern | S:桌面路径通过构建期定义注入，安装器和站点清单直接复用，工具模板相对于文档目录
+
+===/<repository>/docs/manual/_static/===
+chinese_search.js[IL6T]: F:按离线搜索索引的正文和标题词表拆分混合中文查询 | R:code:docs/manual/conf.py | A:window.splitQuery | S:保留完整已知词；孤立未收录的汉字可跳过，但连续未知字符或未知西文字段须保持原词，防止误命中
+custom.css[IU4S]: F:定义离线手册门户卡片、工具元信息徽章、截图边框、SVG居中、表格及定义列表样式 | R:code:docs/manual/index.md,code:docs/manual/conf.py | A:.portal-grid,.tool-meta-bar | S:纯本地样式不得包含远程导入或外部URL
+
+===/<repository>/docs/manual/concepts/===
+execution_and_status.md[SW4T]: F:解释冻结配置、Taskflow并发调度、三种执行模式、跨流程接收等待、业务状态码与耗时口径 | R:code:src/runtime/RuntimeEngine.cpp,code:src/runtime/Receiver.cpp | A:- | S:工具非零业务码属成功完成而非框架异常；流程耗时按执行区间并集统计
+ports_and_dataflow.md[SD5T]: F:说明.vrtapp容器边界、四阶段独立端口编号、三阶段统一绑定、强类型体系与Missing语义 | R:code:src/core/include/core/Project.h,code:src/core/NodeContracts.cpp | A:- | S:图像端口仅允许上游绑定，Missing与空数组不同且不回退默认值
+python_environment.md[SE4T]: F:说明外部Python零捆绑原则、版本架构与NumPy要求、隔离子进程探测及切换生效时机 | R:code:src/python/PythonProbe.cpp,code:src/ui/qml/SettingsWindow.qml | A:- | S:发行包不自带解释器，仅接受匹配宿主主次版本的64位非调试非自由线程CPython
+training_and_easytouch.md[SU5T]: F:说明训练草稿隔离、.zip资源包与多数据集管理及EasyTouch四色预览与点选约定 | R:code:src/ui/AppControllerAssist.cpp,code:src/ui/AppControllerTraining.cpp | A:- | S:点选和草稿编辑不自动运行或更新模型，保留原模型须先修改目标模型路径
+
+===/<repository>/docs/manual/===
+conf.py[FV6T]: F:配置离线中文MyST手册的Furo亮暗品牌主题、扩展、搜索语言及本地样式与分词脚本 | R:code:docs/manual/_static/chinese_search.js,code:docs/manual/_static/custom.css,code:tools/build_docs.py | A:html_search_language,html_js_files,html_theme_options | S:关闭源码副本与源码链接，禁用搜索摘要以适配本地file协议浏览
+index.md[SU6T]: F:提供离线手册2x2门户卡片、推荐阅读路径及六大隐藏toctree分组入口 | R:code:tools/build_docs.py,code:docs/manual/_static/custom.css,code:docs/manual/conf.py | A:- | S:工具参考由构建期展开AUTO_TOOL_REFERENCE_TOCTREE标记注入，首页目录隐藏避免正文重复
+
+===/<repository>/docs/manual/examples/===
+bent_pin_inspection.md[SB4T]: F:拆解弯曲引脚检测示例的9帧匹配对齐、表达式公差与双数据集存在性检测链路和调参练习 | R:code:examples/综合示例/弯曲引脚检测/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境，工具交叉引用绑定工具源包标签
+cable_color_recognition.md[SB4T]: F:拆解识别线缆颜色示例的直边对齐补偿、五芯颜色识别链路与安全重训演练 | R:code:examples/综合示例/识别线缆颜色/README.md,code:docs/manual/examples/index.md | A:- | S:-
+distorted_ruler_rectification.md[SB4T]: F:拆解畸变标尺校正测量示例的强畸变标定、图像去畸变校正与60组行距统计链路 | R:code:examples/综合示例/畸变标尺校正测量/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境
+index.md[SB4T]: F:以能力矩阵导览五个随包综合示例并说明示例只读保护、相对路径与重训约定 | R:code:examples/README.md | A:- | S:五个示例子页由本页toctree组织
+multi_branch_inspection.md[SB4T]: F:拆解多分支视觉检测示例的投影裁剪二值化与圆拟合并行支路和调参练习 | R:code:examples/综合示例/多分支视觉检测/README.md,code:docs/manual/examples/index.md | A:- | S:-
+ruler_calibration_measurement.md[SB4T]: F:拆解变距尺子标定测量示例的平面标定直接毫米测量与表达式统计链路 | R:code:examples/综合示例/变距尺子标定测量/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境
+
+===/<repository>/docs/manual/getting_started/===
+first_project_walkthrough.md[SU5S]: F:依托多分支视觉检测示例分步演示工作台分区、拖拽工具、连接端口、查看结果与调参另存 | R:code:docs/manual/getting_started/quickstart.md,code:docs/manual/workbench/overview.md | A:- | S:-
+installation.md[SV4T]: F:说明运行环境要求、便携目录与产品用户数据所有权边界及CLI启动参数 | R:code:tools/package_app.py,code:src/main.cpp | A:- | S:升级依据install-manifest.json保留custom-tools、assets、logs与ui-preferences.json
+quickstart.md[SU4T]: F:介绍VisionRT端到端六步视觉构建流程及两分钟跑通首个内置示例指引 | R:code:docs/manual/getting_started/first_project_walkthrough.md | A:- | S:-
+
+===/<repository>/docs/manual/reference/===
+glossary.md[SG3T]: F:面向操作者以定义列表集中解释VisionRT与工业视觉核心术语 | R:code:docs/manual/concepts/ports_and_dataflow.md | A:- | S:-
+troubleshooting.md[SR4T]: F:提供三步通用诊断法与九类高频现场故障的现象、根因和分步处置 | R:code:src/ui/DocumentationLauncher.cpp,code:docs/manual/concepts/python_environment.md | A:- | S:手册入口缺失与系统HTML关联失败分开处置
+
+===/<repository>/docs/manual/tool_development/===
+python_tools.md[SE5T]: F:详述Python函数与类工具生命周期、model_path注入、精确类型与NumPy零拷贝视图、返回字典契约及热刷新 | R:code:src/python_bridge/PythonRuntime.cpp,code:src/python_bridge/PythonInterop.cpp | A:- | S:outputs键须为整型端口号；None表示Missing，严格拒绝bool隐式转数值；引用HelloFunction与HelloClass示例
+tool_editor.md[SE4T]: F:指导使用自定义工具编辑器管理目录草稿、基本信息、四阶段端口、改型影响预览及多草稿事务保存 | R:code:src/ui/ToolEditorController.cpp,code:src/ui/ToolPortListModel.cpp | A:- | S:宿主保留端口不可编删，函数工具禁Init且Train禁Image，取消或关闭丢弃不写盘
+
+===/<repository>/docs/manual/workbench/===
+library_and_canvas.md[SU4T]: F:说明工具库搜索与刷新、多流程页签与运行选择、节点卡片防抖与缺失态、正交连线及运行期只读导航 | R:code:src/ui/qml/ToolLibrary.qml,code:src/ui/qml/FlowCanvas.qml | A:- | S:运行期允许选择与缩放平移，拓扑修改与节点拖动需先停止
+overview.md[SU4T]: F:按七大功能区解剖工作台布局、顶部四大菜单与执行复位按钮及工作区伸缩和自动复位行为 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/MainToolbar.qml | A:- | S:-
+parameters_and_outputs.md[SU4T]: F:说明四阶段参数页签、Request-Echo校验回滚、级联上游绑定菜单及输出面板数据与关系双视图操作 | R:code:src/ui/qml/ParameterPanel.qml,code:src/ui/qml/OutputPanel.qml | A:- | S:上游绑定锁字面量，输出复制经关闭复核且图像与Missing不可复制
+settings_and_logs.md[SU4T]: F:说明平台设置三项配置、底部三种计时口径及右下角说明文档与运行日志窗口用法 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/SettingsWindow.qml | A:- | S:损坏或未知schema的ui-preferences.json不以默认覆盖；流程耗时按执行区间并集统计
+shortcuts.md[SU4T]: F:按工程文件、执行控制、流程画布、图像视口与EasyTouch五类汇总全部快捷键与鼠标手势 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/FlowCanvas.qml,code:src/ui/ImageViewportRoi.cpp | A:- | S:Ctrl点击追加依赖工具点选能力，静止指针切换Ctrl会重发悬停预览
+viewport_and_roi.md[SU4T]: F:说明处理与训练竖排模式页签、批次缩略图、Alt实时像素探测及五种ROI手柄交互与只读保护 | R:code:src/ui/ImageViewport.cpp,code:src/ui/ImageViewportRoi.cpp | A:- | S:上游ROI仅只读叠加需复制解绑才可编辑；循环停止后若受图像抑制可单次执行恢复
 
