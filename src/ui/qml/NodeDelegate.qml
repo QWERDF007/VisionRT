@@ -9,7 +9,6 @@ Rectangle {
     required property string nodeId
     required property string nodeToolName
     required property string nodeTitle
-    required property string nodeCategory
     required property string nodeVersion
     required property int nodeStatus
     required property int nodeDisplayStatus
@@ -49,21 +48,6 @@ Rectangle {
     border.color: root.isMissing ? VisionRTColor.NodeMissing : (root.runningNow ? VisionRTColor.NodeGreen : (root.isError ? VisionRTColor.NodeRed : QuiColor.Border))
     border.width: root.dashedBorder ? 0 : (root.runningNow ? 2 : 1)
 
-    function getIcon(title, category) {
-        let t = (title + " " + category).toLowerCase();
-        if (t.indexOf("裁") >= 0 || t.indexOf("crop") >= 0 || t.indexOf("roi") >= 0)
-            return QuiFontIcon.Crop;
-        if (t.indexOf("读") >= 0 || t.indexOf("图") >= 0 || t.indexOf("image") >= 0)
-            return QuiFontIcon.Camera;
-        if (t.indexOf("检") >= 0 || t.indexOf("detect") >= 0 || t.indexOf("yolo") >= 0)
-            return QuiFontIcon.Search;
-        if (t.indexOf("示") >= 0 || t.indexOf("result") >= 0 || t.indexOf("view") >= 0)
-            return QuiFontIcon.AllApps;
-        if (t.indexOf("转") >= 0 || t.indexOf("convert") >= 0)
-            return QuiFontIcon.Refresh;
-        return QuiFontIcon.Settings;
-    }
-
     // Tool identity stays independent of the editable node title.
     Rectangle {
         id: nodeHeader
@@ -71,7 +55,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.margins: 1
-        height: 18
+        height: 20
         radius: 1
         color: root.headerBg
         Rectangle {
@@ -104,44 +88,41 @@ Rectangle {
         }
     }
 
-    // Body content: Icon directly placed on left, Title on top, Timing/status below
-    RowLayout {
+    // Body content: Title centered between header and bottom timing
+    QuiText {
+        id: nodeTitle
+        objectName: "nodeTitle_" + root.nodeId
         anchors.top: nodeHeader.bottom
+        anchors.bottom: nodeTiming.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
         anchors.leftMargin: 8
         anchors.rightMargin: 8
-        anchors.topMargin: 2
-        anchors.bottomMargin: 4
-        spacing: 8
-        QuiTextIcon {
-            Layout.preferredWidth: 16
-            Layout.preferredHeight: 16
-            Layout.alignment: Qt.AlignVCenter
-            iconSource: root.getIcon(root.nodeToolName, root.nodeCategory || "")
-            iconSize: VisionRTSize.IconSize
-            iconColor: root.isMissing ? VisionRTColor.NodeMissing : (root.isError ? VisionRTColor.NodeRed : (root.runningNow ? VisionRTColor.NodeGreen : QuiColor.FontCaption))
-            renderType: Text.QtRendering
-        }
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 1
-            QuiText {
-                text: root.nodeTitle
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                renderType: Text.QtRendering
-                font: QuiFont.Body
-                color: root.isMissing ? QuiColor.FontDark : QuiColor.FontPrimary
-            }
-            QuiText {
-                text: root.nodeTimingText
-                renderType: Text.QtRendering
-                font: QuiFont.Caption
-                color: QuiColor.FontCaption
-            }
-        }
+        text: root.nodeTitle
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        renderType: Text.QtRendering
+        font: QuiFont.Body
+        color: root.isMissing ? QuiColor.FontDark : QuiColor.FontPrimary
+    }
+
+    QuiText {
+        id: nodeTiming
+        objectName: "nodeTiming_" + root.nodeId
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 8
+        anchors.rightMargin: 8
+        height: 20
+        text: root.nodeTimingText
+        horizontalAlignment: Text.AlignRight
+        verticalAlignment: Text.AlignVCenter
+        elide: Text.ElideRight
+        renderType: Text.QtRendering
+        font: QuiFont.Caption
+        color: QuiColor.FontCaption
     }
 
     Loader {

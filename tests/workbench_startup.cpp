@@ -114,12 +114,21 @@ void startupProjectContract()
         require(recentItem != nullptr, "fileMenu did not generate delegate item for recentMenu");
         require(recentItem->property("subMenu").value<QObject *>() == recentMenu,
                 "recentItem subMenu does not point to recentMenu");
+        const auto expectedHighlight = quickui::QuiColor::getInstance()->Highlight();
+        const auto expectedBackground = quickui::QuiColor::getInstance()->Background();
+        require(fileMenu->property("itemHoverColor").value<QColor>() == expectedHighlight
+                    && recentMenu->property("itemHoverColor").value<QColor>() == expectedHighlight
+                    && recentItem->property("hoverColor").value<QColor>() == expectedHighlight
+                    && recentItem->property("normalColor").value<QColor>() == expectedBackground,
+                "fileMenu/recentMenu did not apply Highlight hover color");
         if (!app.recentProjects().isEmpty())
         {
             QQuickItem *subItem = nullptr;
             QMetaObject::invokeMethod(recentMenu, "itemAt", Qt::DirectConnection,
                                       Q_RETURN_ARG(QQuickItem *, subItem), Q_ARG(int, 0));
             require(subItem != nullptr, "recentMenu did not generate item for recent project");
+            require(subItem->property("hoverColor").value<QColor>() == expectedHighlight,
+                    "recentMenu item did not inherit Highlight hover color");
             const QString itemText = subItem->property("text").toString();
             require(!itemText.isEmpty() && (itemText.contains('/') || itemText.contains('\\')),
                     "recent project item text is not a full path");

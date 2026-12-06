@@ -33,10 +33,10 @@ NodeListModel::Row makeRow(QString id, NodeState state, bool missing = false)
     NodeListModel::Row row;
     row.id       = std::move(id);
     row.title    = QStringLiteral("节点-") + row.id;
-    row.toolName = QStringLiteral("工具");
-    row.version  = QStringLiteral("1.0");
-    row.category = QStringLiteral("检测");
-    row.state    = state;
+    row.toolName   = QStringLiteral("工具");
+    row.version    = QStringLiteral("1.0");
+    row.timingText = row.id == QStringLiteral("1") ? QStringLiteral("12.345 ms") : QString();
+    row.state      = state;
     row.missing  = missing;
     return row;
 }
@@ -176,9 +176,37 @@ try
 
     auto *node1   = findItem(root, "flowNode_1");
     auto *node2   = findItem(root, "flowNode_2");
+    auto *title1  = findItem(root, "nodeTitle_1");
+    auto *timing1 = findItem(root, "nodeTiming_1");
     auto *loader1 = findItem(root, "nodeDashedBorderLoader_1");
     auto *loader2 = findItem(root, "nodeDashedBorderLoader_2");
-    require(node1 && node2 && loader1 && loader2, "node delegates or border loaders missing");
+    require(node1 && node2 && title1 && timing1 && loader1 && loader2, "node delegates or layout items missing");
+
+    // Node card layout: 64px total height, no keyword-guessed icon, centered title, bottom-right timing
+    require(qFuzzyCompare(node1->height(), 64.0) && qFuzzyCompare(node2->height(), 64.0),
+            "node card height is not 64px");
+    const auto hasIconItem = [](auto &&self, QQuickItem *parent) -> bool
+    {
+        for (auto *child : parent->childItems())
+        {
+            if (child->property("iconSource").isValid() || self(self, child))
+                return true;
+        }
+        return false;
+    };
+    require(!hasIconItem(hasIconItem, node1) && !hasIconItem(hasIconItem, node2),
+            "node card still instantiates an icon item");
+    require(title1->property("horizontalAlignment").toInt() == Qt::AlignHCenter
+                && title1->property("verticalAlignment").toInt() == Qt::AlignVCenter,
+            "node title is not centered");
+    require(timing1->property("horizontalAlignment").toInt() == Qt::AlignRight
+                && timing1->property("verticalAlignment").toInt() == Qt::AlignVCenter,
+            "node timing is not right-aligned");
+    require(qFuzzyCompare(timing1->height(), 20.0)
+                && qFuzzyCompare(timing1->y() + timing1->height(), node1->height()),
+            "node timing is not anchored at bottom 20px");
+    require(title1->y() >= 20.0 && title1->y() + title1->height() <= timing1->y(),
+            "node title overlaps header or bottom timing");
 
     // Normal unselected node has NO dashed border item and uses its own solid border
     require(!loader1->property("active").toBool(), "unselected normal node instantiated a dashed border");

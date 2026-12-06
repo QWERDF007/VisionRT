@@ -29,7 +29,6 @@ NodeListModel::Row row(QString id, QString title, double x, NodeState state = No
     value.x        = x;
     value.state    = state;
     value.version  = QStringLiteral("1.0");
-    value.category = QStringLiteral("测试");
     return value;
 }
 } // namespace

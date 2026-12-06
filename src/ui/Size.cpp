@@ -29,7 +29,7 @@ VisionRTSize::VisionRTSize(QObject *parent)
     ContentSize(32);
     SmallContentSize(20);
     NodeWidth(160);
-    NodeHeight(60);
+    NodeHeight(64);
     NodeTooltipWidth(240);
     ThumbnailWidth(140);
     ThumbnailHeight(60);

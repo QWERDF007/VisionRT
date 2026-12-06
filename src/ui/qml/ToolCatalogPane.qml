@@ -228,7 +228,7 @@ Item {
             }
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: contextMenu
 
         QuiMenuItem {

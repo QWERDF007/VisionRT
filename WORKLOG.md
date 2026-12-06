@@ -30,6 +30,139 @@
 - ...
 -->
 
+### 2026-12-06 — 暴露 QuiMenu / QuiMenuItem 背景与悬浮属性并将 VisionRT 菜单悬浮改为 Highlight
+
+**目标**
+- 在 `3rdparty/QuickUI` 的 [QuiMenu.qml](file:///D:/Project/VisionRT/3rdparty/QuickUI/src/controls/QuiMenu.qml) 与 [QuiMenuItem.qml](file:///D:/Project/VisionRT/3rdparty/QuickUI/src/controls/QuiMenuItem.qml) 暴露背景色与悬浮高亮色属性（保持 QuickUI 默认颜色不变），并在 VisionRT 中将菜单悬浮高亮改为 `QuiColor.Highlight`（文字与子菜单箭头颜色保持不变）。
+
+**当前状态**
+- 已完成：
+  - `3rdparty/QuickUI`：[QuiMenu.qml](file:///D:/Project/VisionRT/3rdparty/QuickUI/src/controls/QuiMenu.qml) 暴露 `backgroundColor`（默认 `QuiColor.Background`）、`itemNormalColor`（默认 `backgroundColor`）、`itemHoverColor`（默认 `QuiColor.Hovered`），并将菜单属性透传至 `delegate`；[QuiMenuItem.qml](file:///D:/Project/VisionRT/3rdparty/QuickUI/src/controls/QuiMenuItem.qml) 暴露 `normalColor` 与 `hoverColor`（优先继承所属 `menu` 的对应属性，无所属菜单时保持默认 `QuiColor.Background` / `QuiColor.Hovered`），文字与箭头颜色未作改动；[QuiPopupMenuControlsTest.qml](file:///D:/Project/VisionRT/3rdparty/QuickUI/tests/qml/QuiPopupMenuControlsTest.qml) 新增 `test_menuAndItemColorOverrides`。
+  - VisionRT：新增 [WorkbenchMenu.qml](file:///D:/Project/VisionRT/src/ui/qml/WorkbenchMenu.qml)（继承 `QuiMenu`，设置 `itemHoverColor: QuiColor.Highlight`），并将 [Main.qml](file:///D:/Project/VisionRT/src/ui/qml/Main.qml)、[PortBindingMenu.qml](file:///D:/Project/VisionRT/src/ui/qml/PortBindingMenu.qml)、[FlowCanvas.qml](file:///D:/Project/VisionRT/src/ui/qml/FlowCanvas.qml)、[OutputPanel.qml](file:///D:/Project/VisionRT/src/ui/qml/OutputPanel.qml)、[ResultsPanel.qml](file:///D:/Project/VisionRT/src/ui/qml/ResultsPanel.qml)、[ToolCatalogPane.qml](file:///D:/Project/VisionRT/src/ui/qml/ToolCatalogPane.qml)、[AboutVisionRTDialog.qml](file:///D:/Project/VisionRT/src/ui/qml/AboutVisionRTDialog.qml) 的菜单统一切换至 `WorkbenchMenu`。
+  - 契约测试：更新 [workbench_startup.cpp](file:///D:/Project/VisionRT/tests/workbench_startup.cpp) 与 [workbench_parameters.cpp](file:///D:/Project/VisionRT/tests/workbench_parameters.cpp) 校验菜单及子菜单项的 `itemHoverColor` / `hoverColor` 为 `QuiColor.Highlight`。
+- 已完成打包部署到 `E:\Softwares\VisionRT`。
+
+**验证证据**
+- QuickUI 测试：`cmake -S 3rdparty\QuickUI -B build\quickui-tests ... -DQUICKUI_BUILD_TESTS=ON` 并执行 `ctest --test-dir build\quickui-tests` → `QuiPopupMenuControlsTest` 全部 8 个函数通过（含 `test_menuAndItemColorOverrides`；其余控件历史用例存在既有失败）。
+- VisionRT 构建与测试：`tools\build.cmd cmake --build D:\Project\VisionRT\build --config Release --target VisionRT workbench_contract -j 8` 编译通过；`workbench_parameters_contract` 通过；`workbench_startup_contract` 第 1 阶段（含 `fileMenu`/`recentMenu` 断言）与第 2 阶段通过，在既有的第 3 阶段 `project warning load did not complete` 失败；`workbench_clipboard_contract` 因既有夹具 `clipboard example has no wire to copy` 失败。
+- 实机截图：`build/bin/VisionRT.exe --demo-file-menu --screenshot D:\Project\VisionRT\build\evidence\menu-highlight-check.png` 退出码 `0`，目检 [menu-highlight-check.png](file:///D:/Project/VisionRT/build/evidence/menu-highlight-check.png) 菜单常态背景与外框阴影保持原样。
+- 打包部署：`tools\build.cmd cmake --build D:\Project\VisionRT\build --config Release --target VisionRT visionrt_validate_tool visionrt_examples -j 8` 与 `tools\build.cmd python D:\Project\VisionRT\tools\package_app.py --build-dir D:\Project\VisionRT\build --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --validator D:\Project\VisionRT\build\bin\visionrt_validate_tool.exe --allow-dirty --force-clean` → `tools package verification passed successfully`、`package verification complete: 1694 files`、`package complete: E:\Softwares\VisionRT`（证据写入 [package-evidence.json](file:///D:/Project/VisionRT/build/evidence/package-evidence.json)）；运行 `E:\Softwares\VisionRT\VisionRT.exe --demo-file-menu --screenshot D:\Project\VisionRT\build\evidence\deployed-menu-check.png` 退出码 `0`（[deployed-menu-check.png](file:///D:/Project/VisionRT/build/evidence/deployed-menu-check.png)）。
+- 静态检查：两仓 `git diff --check` 零告警，全部变更文件 `U+00B7` 计数为 `0`。
+
+**下一步**
+- 全部代码、测试与部署均已完成，待用户验收与提交。
+
+### 2026-12-06 — 节点卡片去图标、调整高度为 64px 并重排名称与耗时布局
+
+**目标**
+- 移除流程图节点卡片按关键词猜测的图标及其只读消费链路（`nodeCategory` / `CategoryRole`），将节点高度改为 `64 px`（标题栏 `20 px`、正文 `24 px`、底部时间 `20 px`），不使用 `ColumnLayout`，以纯相对 `anchors` 实现节点名称居中、耗时文本位于右下角。
+
+**当前状态**
+- 已完成：
+  - [Size.cpp](file:///D:/Project/VisionRT/src/ui/Size.cpp#L31-L32)：`NodeHeight` 从 `60` 调整为 `64`；
+  - [NodeDelegate.qml](file:///D:/Project/VisionRT/src/ui/qml/NodeDelegate.qml)：删除 `nodeCategory`、`getIcon()`、`QuiTextIcon` 及正文 `RowLayout` / `ColumnLayout`，标题栏高度设为 `20`，`nodeTitle` 以纯相对 `anchors` 居中于标题栏与底部时间区之间，`nodeTiming` 贴底 `height: 20` 右对齐居中；
+  - [NodeListModel.h](file:///D:/Project/VisionRT/src/ui/include/ui/NodeListModel.h)、[NodeListModel.cpp](file:///D:/Project/VisionRT/src/ui/NodeListModel.cpp)、[AppController.cpp](file:///D:/Project/VisionRT/src/ui/AppController.cpp#L1897-L1900)：移除 `CategoryRole` / `Row::category` / `nodeCategory` 角色及赋值；
+  - [node_list_model_test.cpp](file:///D:/Project/VisionRT/tests/node_list_model_test.cpp)、[node_display_debounce_contract.cpp](file:///D:/Project/VisionRT/tests/node_display_debounce_contract.cpp)、[flow_canvas_scenarios.cpp](file:///D:/Project/VisionRT/tests/flow_canvas_scenarios.cpp)：移除 `category` 夹具赋值，新增无图标/64px 高度/居中与右下角布局断言，并更新 `60 → 64` / `140 → 144` 几何断言。
+
+**验证证据**
+- 构建：`cmake --build build --target VisionRT node_list_model_test node_display_debounce_contract workbench_contract -j 8` → 退出码 `0`。
+- 定向 CTest：`ctest --test-dir build -C Release -R "^(node_list_model_test|node_display_debounce_contract|workbench_flows_contract|workbench_parameters_contract|wire_router_contract)$" --output-on-failure` → **5/5 通过**。
+- 截图目检：[node-missing-card.png](file:///D:/Project/VisionRT/build/evidence/node-missing-card.png) 确认卡片高 `64 px`、无左侧图标、名称居中、耗时 `12.345 ms` 在右下角无重叠。
+- 打包部署：`tools\build.cmd cmake --build D:\Project\VisionRT\build --config Release --target VisionRT visionrt_validate_tool visionrt_examples -j 8` 与 `tools\build.cmd python D:\Project\VisionRT\tools\package_app.py --build-dir D:\Project\VisionRT\build --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --validator D:\Project\VisionRT\build\bin\visionrt_validate_tool.exe --allow-dirty --force-clean` → `tools package verification passed successfully`、`package verification complete: 1694 files`、`package complete: E:\Softwares\VisionRT`（证据写入 [package-evidence.json](file:///D:/Project/VisionRT/build/evidence/package-evidence.json)）。
+- 部署实机烟测：`E:\Softwares\VisionRT\VisionRT.exe --project E:\Softwares\VisionRT\examples\综合示例\识别线缆颜色\识别线缆颜色.vrtapp --run-once --screenshot D:\Project\VisionRT\build\evidence\deployed-ui-check.png` → 退出码 `0`；目检 [deployed-ui-check.png](file:///D:/Project/VisionRT/build/evidence/deployed-ui-check.png) 确认已去除连线 `×N`、节点卡片无图标且名称居中、耗时在右下角，流程运行成功（状态码 `0`）。
+- 静态检查：`git diff --check` 零告警，变更文件 `U+00B7` 计数为 `0`。
+
+**下一步**
+- `aoci_maintain` 受限于仓库既有 `install/` 下 59 个未审阅 `observed_new` 文件保持 `review_observed_evidence` 阻断；业务代码与测试已全部收尾，待用户验收或提交。
+
+### 2026-12-06 — 移除流程图连线 `×N` 计数标签并盘点同类冗余 UI
+
+**目标**
+- 删除流程图连线起点处的 `×N`（`connectionCount`）计数角标，并梳理界面中类似的低信息密度/重复展示元素供用户确认。
+
+**当前状态**
+- 已完成：移除 [WireItem.qml](file:///D:/Project/VisionRT/src/ui/qml/WireItem.qml) 中的 `connectionCount` 属性、`"×" + root.connectionCount` 文本元素及无用 `import quickui`，并在 [FlowCanvas.qml](file:///D:/Project/VisionRT/src/ui/qml/FlowCanvas.qml) 中移除 `connectionCount: modelData.count` 绑定；保留 `sourceX`/`sourceY` 只读属性供现有画布契约读取，保留 `AppController::wires()` 与 `routeWires()` 的 `count` 字段以兼容既有契约测试。
+- 待确认：已整理候选类似冗余 UI（如输出面板关系模式参数名旁的 `(N)` 计数、节点卡片标题栏版本号、流程图区域静态标题文案等），待用户确认是否继续清理。
+
+**验证证据**
+- 构建：`cmake --build build --target VisionRT workbench_contract -j 8` → 编译链接全部通过（退出码 0）。
+- 回归测试：`ctest --test-dir build -C Release -R "workbench_flows_contract|wire_router_contract|workbench_roi_contract" --output-on-failure` → 3/3 通过；`workbench_parameters_contract` 通过；`workbench_canvas_contract` 在改前及改后均于夹具阶段失败（`[Workbench Focused Error] cannot place routing obstacle between bound nodes`），未完成全画布运行期回归。
+
+**下一步**
+- 若用户确认继续清理盘点出的其他冗余 UI，按确认清单逐项移除并补跑相关契约测试。
+
+### 2026-11-29 — VisionRT 全量 CTest 修复验证与发行打包安装
+
+**目标**
+- 编译运行 VisionRT 全量 132 项 CTest（补齐此前未覆盖的 `package`、`installed`、`perf`、`sdk`、`integration` 与剩余 `backend`/`ui`/`bridge` 用例），并将最新构建与 `VisionTools.zip` 打包部署到 `E:\Softwares\VisionRT`。
+
+**当前状态**
+- 已完成 `tests/` 下 24 个测试源码与夹具的 v5 拍平、四类型收敛（`int32` / `double` / `bool` / `string`）、1-based 端口编号、Python 5 元矩形坐标协议、EasyTouch 方案 A 及统一展示/耗时契约迁移（含 `installed_pipeline_contract.cpp`、`installed_python_author_contract.cpp`、`value_bridge_benchmark.cpp`、`performance_contract.cpp`、`package_replacement_test.cpp`、`native_value_lifetime_contract.cpp`、`ui_completion_contract.cpp`、`python_environment_contract.cpp`、`wire_routing_benchmark.cpp`、`python_adapter_contract.cpp`、`ui_receiver_identity_contract.cpp`、`ui_storage_contract.cpp`、`runtime_python_lazy_contract.cpp`、`python_tools_execution_test.cpp`、`validator_cli_contract.py`、`test_package_app.py`、`fixtures/authoring_probe.cpp`、`workbench_authoring_contract.cpp`、`workbench_paths.cpp`、`workbench_roi.cpp`、`workbench_popups.cpp`、`workbench_contract.cpp`、`workbench_cancellation.cpp`、`plugin_contract.cpp`、`python_loading_contract.cpp`、`python_shutdown_contract.cpp`、`tool_discovery_contract.cpp`、`tool_port_list_model_test.cpp`、`runtime_diagnostics_contract.cpp`、`runtime_value_contract.cpp`）。
+- 已完成 `E:\Softwares\VisionRT` 打包安装与校验。
+- 未完成：工作区仍保持未提交，待用户最终验收与指示提交。
+
+**验证证据**
+- 全目标编译：`tools\build.cmd cmake --build D:\Project\VisionRT\build --config Release --target VisionRT visionrt_validate_tool visionrt_examples tests-all -j 8` → 退出码 0。
+- 全量 CTest：`tools\build.cmd ctest --test-dir D:\Project\VisionRT\build -C Release --output-on-failure -j 4` → **132/132 通过（100%，0 失败，总耗时 79.89 秒）**。
+- 打包部署：`tools\build.cmd python D:\Project\VisionRT\tools\package_app.py --build-dir D:\Project\VisionRT\build --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --validator D:\Project\VisionRT\build\bin\visionrt_validate_tool.exe --allow-dirty --force-clean` → `tools package verification passed successfully`、`package verification complete: 1590 files`、`package complete: E:\Softwares\VisionRT`，证据写入 `D:\Project\VisionRT\build\evidence\package-evidence.json`。
+- 静态检查：三仓 `git diff --check` 零告警，检查 `U+00B7` 为 0。
+
+**下一步**
+- 对齐 AOCI 索引并向用户汇报结果，等待提交指示。
+
+### 2026-11-29 — 工具声明 v5 拍平、四类型收敛、EasyTouch 方案 A、算法库精简与工作台交互重构
+
+**目标**
+- 跨三仓（`VisionRTContracts`、`VisionTools`、`VisionRT`）落地无历史包袱的 12 项清理与架构升级：
+  1. 标量与数组收敛为 `int`（`int32`）/ `double` / `bool` / `string` 四类型，数组线协议改用方括号风格（`int[]`、`double[][]` 等）；
+  2. 工具声明升级 `schema_version: 5` 全面拍平（移除 `constraints` / `ui` / `relations` / `display` / `training` / `produced_by` 与顶层 `ui`），引用统一为 `"stage.id"`；
+  3. 移除 `produced_by` 与冗余「模型路径」输出，训练阶段省略或 `Missing` 业务输出保持 `Missing`；
+  4. 平台自动为含训练参数的工具注入保留端口 `train_params.0`（`模型路径`），单模型 `ToolConfiguration::modelPath` 与 `TrainingArchive` v2（`"model.bin"`），移除 `training_set.image` 限制允许任意当前显示图加入训练；
+  5. EasyTouch 收敛为方案 A（`IToolInstance::easyTouch` + 端口级 `"easy_touch": true`），删除 3 个内部定位器工具与 `ToolIntegrations.{h,cpp}`；
+  6. `VisionTools` 精简至 23 个可见工具（0 内部工具，含 `HelloFunction` / `HelloClass`）；
+  7. 业务端口编号连续化（`inputs` 1..N、`outputs` 2..N+1、`train_params` 1..N、数据集 `fields` 1..N、非派生 `init_params` 1..N）与简明命名；
+  8. `DetermineAlignmentWithStraightBorder`（原 `AlignStraightBorders`）升级支持 1..N 条任意数量直边与 `StraightEdgeModel` v3；
+  9. 修复 `ImageViewportRoi.cpp` EasyTouch `Ctrl+点击` 追加交互；
+  10. 参数面板隐藏只读 `TrainingSet` 行，左侧训练栏在多数据集工具上展示紧凑切换下拉框；
+  11. 悬浮耗时卡片保留「预处理 / API / 后处理」文案，总耗时归入「API」，预处理与后处理固定为 `0.000 ms`；
+  12. 放开单节点直接运行（不再前置阻断，上游不可用或类型不匹配时传 `Missing{}`），并将节点灰色缺失样式收敛至仅 `defMissing`。
+
+**当前状态**
+- 已完成 `3rdparty/VisionRTContracts`（并同步至 `D:\Project\VisionTools\3rdparty\VisionRTContracts`）：28 个头文件、源码与 SDK 契约测试全部更新。
+- 已完成 `D:\Project\VisionTools`：全部 3 个原生 DLL、23 个 v5 JSON 声明、`HelloFunction`/`HelloClass`、直边对齐 v3、`MeasureCircle`/`MeasureRowSpacing`/`DetermineAlignmentWithStraightBorder` 方案 A `easyTouch`、打包脚本与打包测试更新并重新打包（`D:\Project\VisionTools\dist\VisionTools.zip`，同步至 `build/tools-package` 与 `build/bin/tools-package`）。
+- 已完成 `D:\Project\VisionRT` Core / Plugins / PythonBridge / Runtime / UI / QML：删除 `ToolIntegrations.{h,cpp}` 与 `tests/gpu_tools_contract.cpp` / `GPU目标检测.vrtapp`，迁移 5 个综合示例 `.vrtapp` 及 6 个 `assets/*.zip` 训练归档与 3 个测试夹具，更新全部受影响契约测试与 [docs/README.md](file:///D:/Project/VisionRT/docs/README.md)。
+- 未完成：尚未提交或推送（按要求保持工作区待用户验收）。
+
+**验证证据**
+- `VisionRTContracts`：`ctest --test-dir 3rdparty\VisionRTContracts\build -C Release -L sdk -E test_isolated_installation` → 11/11 通过。
+- `VisionTools`：`ctest --test-dir D:\Project\VisionTools\build -C Release -E image_read_cache_benchmark --output-on-failure` → 20/20 通过；`python D:\Project\VisionTools\tools\package_tools.py --build-dir D:\Project\VisionTools\build --install-dir D:\Project\VisionTools\dist\VisionTools --validator D:\Project\VisionRT\build\bin\visionrt_validate_tool.exe --allow-dirty` → 已打包 23 个工具；`visionrt_validate_tool.exe --package D:\Project\VisionRT\build\tools-package --load` → 通过（18 原生工厂 + 5 宿主/Python 工具）。
+- `VisionRT` 全量构建：`tools\build.cmd cmake --build build --config Release --target VisionRT visionrt_examples tests-backend tests-bridge tests-ui -j 8` → 全部编译链接通过（退出码 0）。
+- `VisionRT` 定向 CTest（27 项核心契约测试 + 8 项扩展触及测试：`value_contract`、`value_json_contract`、`definition_json_contract`、`tools_package_contract`、`project_editor_contract`、`project_storage_contract`、`project_value_contract`、`runtime_contract`、`output_value_contract`、`ui_value_contract`、`training_session_contract`、`parameter_model_contract`、`workbench_parameters_contract`、`workbench_popups_contract`、`workbench_status_contract`、`workbench_interaction_contract`、`workbench_unavailable_tool_contract`、`workbench_assist_contract`、`workbench_roi_persistence_contract`、`workbench_training_contract`、`workbench_training_publish_contract`、`workbench_parameter_stages_contract`、`workbench_startup_contract`、`example_metadata_contract`、`example_pipelines_contract`、`calibration_example_contract`、`merlic_examples_contract`、`color_training_contract`、`cpu_tools_contract`、`custom_tool_store_contract`、`python_value_contract`、`tool_editor_controller_test`、`workbench_assist_release_contract`、`workbench_expression_contract`、`logic_node_execution_test`）→ 全部 35/35 通过。
+- 实机窗口验收：运行 `build\bin\VisionRT.exe` 截屏目检全部 5 个综合示例及 `弯曲引脚检测` 训练视图（工具库 23 工具、多数据集切换栏、直边对齐 v3 + 线缆 5 色识别、变距/畸变标定校正测量、未配置 Python 节点保持正常白色卡片并在失败后标红）。
+- 静态检查：三仓 `git diff --check` 全部零告警，全部变更文件 `U+00B7` 计数为 0。
+
+**下一步**
+- 执行收尾 `aoci_maintain` 对齐仓库认知索引；等待用户验收与提交指示。
+
+### 2026-11-28 — 工作台运行期交互、级联绑定菜单统一、上层状态默认行为与 ROI 清空同步
+
+**目标**
+- 移除顶部工具栏运行状态文字（`RunningLoop` 等）；允许运行期选中流程节点并渲染只读输入参数与实时输出参数，同时在循环运行启动时清空图像与缩略图、循环期间及停止循环后抑制图像渲染，直到单次或单节点运行再恢复；统一输入与输出端口级联搜索绑定菜单（输入菜单顶项为普通无二级菜单项“无”，无绑定且无候选时不弹空菜单）；移除图像参数输入模式按钮的冗余提示；将“上层工具状态”（`inputs` 端口 0）默认设为上层输入且未连接时默认取值 0；修复 ROI 编辑后点击清空按钮未同步清空参数文本框的问题。
+
+**当前状态**
+- 已完成 Core 与 Runtime：[ProjectEditor.cpp](file:///D:/Project/VisionRT/src/core/ProjectEditor.cpp)、[ProjectStorage.cpp](file:///D:/Project/VisionRT/src/core/ProjectStorage.cpp)、[NodeRuntime.cpp](file:///D:/Project/VisionRT/src/runtime/NodeRuntime.cpp) 统一将 `inputs` 保留端口 0 默认置于 `BindingMode::Upstream`（保留 `literal = 0`、支持切回 `Literal`、断线保持 `Upstream`），并在未连线运行期回落默认值 `0`。
+- 已完成 UI 控制器与展示层：[ResultPresentation.h](file:///D:/Project/VisionRT/src/ui/ResultPresentation.h)、[ResultPresentation.cpp](file:///D:/Project/VisionRT/src/ui/ResultPresentation.cpp)、[AppController.cpp](file:///D:/Project/VisionRT/src/ui/AppController.cpp)、[AppControllerMetadata.cpp](file:///D:/Project/VisionRT/src/ui/AppControllerMetadata.cpp)、[AppControllerParameters.cpp](file:///D:/Project/VisionRT/src/ui/AppControllerParameters.cpp)、[AppControllerTraining.cpp](file:///D:/Project/VisionRT/src/ui/AppControllerTraining.cpp) 放开运行期选点与参数/输出渲染，新增循环图像抑制状态，并在清空 ROI 时结束活动编辑会话以同步参数文本框。
+- 已完成工作台 QML：[MainToolbar.qml](file:///D:/Project/VisionRT/src/ui/qml/MainToolbar.qml)、[Main.qml](file:///D:/Project/VisionRT/src/ui/qml/Main.qml)、[FlowCanvas.qml](file:///D:/Project/VisionRT/src/ui/qml/FlowCanvas.qml)、[PortBindingMenu.qml](file:///D:/Project/VisionRT/src/ui/qml/PortBindingMenu.qml)、[PortBindingSelector.qml](file:///D:/Project/VisionRT/src/ui/qml/PortBindingSelector.qml)、[OutputPanel.qml](file:///D:/Project/VisionRT/src/ui/qml/OutputPanel.qml)、[ParameterEditor.qml](file:///D:/Project/VisionRT/src/ui/qml/ParameterEditor.qml)，并更新 [docs/README.md](file:///D:/Project/VisionRT/docs/README.md) 索引。
+- 已完成契约测试覆盖：更新 `project_editor_contract`、`project_storage_contract`、`runtime_contract`、`ui_value_contract`、`workbench_interaction_contract`、`workbench_status_contract`、`workbench_parameters_contract` 与 `workbench_roi_persistence_contract`。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT project_editor_contract project_storage_contract runtime_contract ui_value_contract workbench_interaction_contract workbench_status_contract workbench_contract workbench_roi_persistence_contract workbench_parameter_stages_contract workbench_training_contract example_pipelines_contract` → 全部编译链接通过（退出码 0）。
+- 定向 CTest（13 项：`project_editor_contract`、`project_storage_contract`、`runtime_contract`、`ui_value_contract`、`workbench_interaction_contract`、`workbench_status_contract`、`workbench_parameters_contract`、`workbench_popups_contract`、`workbench_roi_contract`、`workbench_roi_persistence_contract`、`workbench_parameter_stages_contract`、`workbench_training_contract`、`example_pipelines_contract`）→ 全部通过（13/13，0 失败）。
+- 实机窗口验证：`VisionRT.exe --project examples/综合示例/识别线缆颜色/识别线缆颜色.vrtapp --run-once --screenshot build/evidence/cable-ui-check.png` 退出码 0；目检 `build/evidence/roi-entry-removal.png` 与 `build/evidence/roi-persistence-cleared.png` 确认右上角无状态文字、`上层工具状态` 默认上层输入空白选择器、运行状态码 0 且清空 ROI 后视口与文本框同步清空；变更文件 `git diff --check` 与 U+00B7 检查均为 0。
+
+**下一步**
+- 完成收尾 `aoci_maintain` 索引对齐；等待用户验收或提交指示。
+
 ### 2026-11-27 — 统一三阶段参数绑定模型、图像参数上层输入限制与训练/输出交互清理
 
 **目标**
@@ -48,6 +181,100 @@
 
 **下一步**
 - 完成收尾 `aoci_maintain` 索引对齐；等待用户验收或提交指示。
+
+### 2026-11-27 — 线缆识色性能分析、`VisionRTContracts` 模型按需读取优化与部署验收
+
+**目标**
+- 定位「识别线缆颜色」工程慢于 MERLIC 26.10 的根因，协同优化 `VisionTools`（直边对齐与颜色识别）及共享子模块 `3rdparty/VisionRTContracts`（`TrainingArchive::readModel` 按需读取 ZIP 条目），重编打包部署至 `E:\Softwares\VisionRT` 并完成实机耗时验收。
+
+**当前状态**
+- 已完成：
+  - 宿主侧 `3rdparty/VisionRTContracts/src/ZipArchive.cpp` 改用 `mz_zip_reader_init` 配合 `std::ifstream` 回调实现流式按需读取，无需整包读入内存；`TrainingArchive.cpp` 的 `readModel()` 改为仅提取 `manifest.json` 与目标模型条目，跳过同包内 2.4 MB 训练 PNG 原图解压；`tests/test_archive_contract.cpp` 新增无关图像条目损坏时 `readModel` 仍成功的确定性回归测试，并已与 `VisionTools` 子模块完全同步。
+  - 同步消费已优化的 `D:\Project\VisionTools\dist\VisionTools.zip`（34 个工具），重编 `VisionRT.exe` 与 `example_pipelines_contract`，并完整部署至 `E:\Softwares\VisionRT`（1613 文件校验通过）。
+- 未完成：尚未提交。
+
+**验证证据**
+- Contracts 契约：`D:\Project\VisionRT\tools\build.cmd cmake --build D:\Project\VisionRT\build --config Release --target test_archive_contract project_archive_contract && ctest --test-dir D:\Project\VisionRT\build -C Release -R "^(test_archive_contract|project_archive_contract)$" --output-on-failure` → 红灯复现 `解压 ZIP 条目失败：images/1_1.png`，修复后 2/2 通过。
+- 示例与实机验收：`ctest --test-dir D:\Project\VisionRT\build -C Release -R "^example_pipelines_contract$" --output-on-failure` → 通过（全部 11 张线缆图与第 11 张参考图位姿/颜色断言通过）；`E:\Softwares\VisionRT\VisionRT.exe --project E:\Softwares\VisionRT\examples\综合示例\识别线缆颜色\识别线缆颜色.vrtapp --run-once --screenshot D:\Project\VisionRT\build\evidence\cable-optimized.png` → 退出码 0，卡片冷启动显示 `直边对齐-2: 3.784 ms`、`识别五芯颜色-3: 1.218 ms`（稳态实测分别为 `2.74–2.94 ms` 与 `0.18–0.20 ms`，均显著快于 MERLIC 的 `4.25 ms` / `5.35 ms`）。
+- 打包部署：`python D:\Project\VisionRT\tools\package_app.py --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --allow-dirty --force-clean` → 工具包与 1613 文件校验通过；`git diff --check` 无告警，零 U+00B7。
+
+**下一步**
+- 已部署至 `E:\Softwares\VisionRT`，等待用户验收及后续跨仓提交指示。
+
+### 2026-11-26 — 修复选中 ROI 缩放后取消选中导致视口还原缩放的问题
+
+**目标**
+- 修复选中 ROI 后通过鼠标滚轮缩放图像，点击其他区域取消选中 ROI 时视口被强制回滚至进入编辑前缩放倍率的问题。
+
+**当前状态**
+- 已完成：移除 `src/ui/AppControllerRoi.cpp` 中 `finishRoi()` 的 `viewport->restoreViewState(view)` 回滚调用，并同步清理 `src/ui/include/ui/RoiEditSession.h`、`src/ui/RoiEditSession.cpp` 与 `src/ui/AppControllerTraining.cpp` 中不再使用的会话 `view` 快照字段；在 `tests/workbench_roi.cpp` 新增滚轮缩放后结束 ROI 编辑保持手动缩放与中心位置的回归测试；重编并连同工具包部署至 `E:\Softwares\VisionRT`。
+- 未完成：尚未提交。
+
+**验证证据**
+- 红灯：`tools\build.cmd cmake --build build --config Release --target workbench_contract && ctest --test-dir build -C Release -R "^workbench_roi_contract$" --output-on-failure` → 触发新增断言 `ending ROI edit must preserve manual zoom and pan` 失败。
+- 绿灯：`ctest --test-dir build -C Release -R "^(workbench_roi_contract|roi_interaction_contract|workbench_roi_persistence_contract|workbench_training_contract)$" --output-on-failure` → 4/4 通过；`git diff --check` 无告警。
+- 打包部署：`python tools/package_app.py --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --allow-dirty --force-clean` → 工具包与 1613 文件校验通过。
+
+**下一步**
+- 已部署至 `E:\Softwares\VisionRT`，等待用户验收或提交。
+
+### 2026-11-26 — 修复循环与重跑期间节点卡片耗时闪烁消失问题
+
+**目标**
+- 修复循环运行或重跑节点期间卡片底部耗时高频闪烁甚至短暂空白的问题，使节点耗时与输出参数统一遵循原子快照刷新策略。
+
+**当前状态**
+- 已完成：移除 `src/ui/include/ui/DurationText.h` 与 `src/ui/DurationText.cpp` 中 `nodeTimingText()` 的 `running` 参数及运行中清空耗时的分支，更新 `src/ui/AppController.cpp` 调用；首次未完成前仍保持空白，重跑或循环运行期间保留上一轮已完成快照的卡片总耗时与悬浮分阶段耗时，完成后原子刷新。同步更新 `tests/workbench_status_contract.cpp` 与 `tests/workbench_contract.cpp`，重编并连同工具包打包部署至 `E:\Softwares\VisionRT`。
+- 未完成：尚未提交。
+
+**验证证据**
+- 红灯：`tools\build.cmd cmake --build build --config Release --target workbench_status_contract && ctest --test-dir build -C Release -R "^workbench_status_contract$" --output-on-failure` → 触发新增断言 `re-running node must preserve previous completed timing until completion` 失败。
+- 绿灯：`ctest --test-dir build -C Release -R "^(node_display_debounce_contract|workbench_status_contract|workbench_publication_contract|workbench_output_contract|workbench_core_contract)$" --output-on-failure` → 5/5 通过；`git diff --check` 无告警。
+- 打包部署：`python tools/package_app.py --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --allow-dirty --force-clean` → 工具包与 1613 文件校验通过。
+
+**下一步**
+- 已部署至 `E:\Softwares\VisionRT`，等待用户验收或提交。
+
+### 2026-11-26 — 缺失工具卡片极简化、移除运行中状态输出与工具缺失错误码回填
+
+**目标**
+- 定义比正常节点更暗的缺失工具色 `VisionRTColor.NodeMissing`（`#969696`），移除工具卡片上的所有错误/警告/缺失提示，保持与正常卡片一致的文本结构。
+- 移除运行过程中合成的 `-3 / 运行中` 状态输出；输出参数（含 `状态码`、`状态消息`）仅在工具完成后发布，重跑期间原子保留上一轮已完成快照。
+- 在常见错误表定义 `ErrorCode::ToolMissing`（`-16`，`"工具缺失"`）；未运行缺失工具在输出面板保持状态空白，运行后由 VisionRT 跳过具体节点执行并将状态码/状态消息填回。
+
+**当前状态**
+- 已完成：
+  - 样式与卡片：`src/ui/include/ui/Color.h`、`src/ui/Color.cpp` 将 `NodeWarning` 替换为 `NodeMissing(#969696)`；`src/ui/qml/NodeDelegate.qml` 去除警告图标、`"缺失"` 徽标、`"插件缺失，请删除"` 文案、非选中虚线框及 `0.78` 透明度，允许双击触发单节点运行填回状态。
+  - 状态展示：`src/ui/ResultPresentation.cpp/.h`、`src/ui/AppController_p.h`、`src/ui/include/ui/OutputModel.h`、`src/ui/OutputModel.cpp` 移除 `-3 / 运行中` 合成状态、未运行不可用合成状态、无用 `OutputModel::setStatus` 与 `PresentationHost::toolAvailability`；`displaySnapshot()` 支持缺失定义节点在运行后显示保留输出端口 `0/1`。
+  - 错误码与运行时：`src/core/include/core/Errors.def` 新增 `ErrorCode::ToolMissing`（`-16`）；`src/core/ToolRegistry.cpp`、`src/runtime/NodeRuntime.cpp`、`src/runtime/RuntimeEngine.cpp` 取消缺失工具阻断流程启动，运行前不预填准备诊断，运行期由 VisionRT 跳过工具调用直接发布 `ToolMissing` 快照并处理缺失节点上下游连线；`src/core/ProjectEditor.cpp` 允许携带缺失上游残留引用的输入切换为字面量模式。
+  - 契约测试与主程序：更新 `tests/node_display_debounce_contract.cpp`、`tests/workbench_status_contract.cpp`、`tests/workbench_unavailable_tool_contract.cpp`、`tests/presentation_visibility_contract.cpp`、`tests/runtime_contract.cpp`、`tests/example_pipelines.cpp`，并重编 `build/bin/VisionRT.exe` 及打包部署至 `E:\Softwares\VisionRT`。
+- 未完成：尚未提交。
+
+**验证证据**
+- 红灯：`node_display_debounce_contract` 触发 `"missing unselected node must not activate a dashed border"`，`workbench_status_contract` 触发 `"running node must not emit a synthetic running status before completion"`。
+- 绿灯：`tools\build.cmd cmake --build build --config Release --target VisionRT ...` 后运行 `ctest --test-dir build -C Release -R "^(tool_registry_contract|project_editor_contract|runtime_contract|output_value_contract|node_display_debounce_contract|presentation_visibility_contract|workbench_status_contract|workbench_unavailable_tool_contract|workbench_output_contract|workbench_startup_contract|plugin_contract|example_pipelines_contract)$" --output-on-failure` → 12/12 全部通过。
+- 截图目检：`build/evidence/node-missing-card.png` 确认缺失卡片与正常卡片文本、图标结构一致，仅以更暗的 `#969696` 区分，无任何警告/错误提示与虚线边框；`git diff --check` 无告警，零 U+00B7 字符。
+- 打包与实机烟测：`python tools/package_app.py --install-dir E:\Softwares\VisionRT --allow-dirty --force-clean`（1536 文件校验通过）及 `python tools/package_app.py --install-dir E:\Softwares\VisionRT --tools-package D:\Project\VisionTools\dist\VisionTools.zip --deploy-tools-only --allow-dirty`；运行 `E:\Softwares\VisionRT\VisionRT.exe --project E:\Softwares\VisionRT\examples\综合示例\识别线缆颜色\识别线缆颜色.vrtapp --run-once` 退出码 0，无工具包时目检缺失卡片极简暗色与 `-16 / 工具定义缺失：ReadImage` 状态回填（`build/evidence/deploy-smoke.png`），部署工具包后全流程 96.2ms 运行成功且画面与输出正常（`build/evidence/deploy-smoke-with-tools.png`）。
+
+**下一步**
+- 已完成打包部署与实机验证，等待用户验收或指示后续提交。
+
+### 2026-11-26 — 移除矩形 ROI 选中态内部朝向箭头
+
+**目标**
+- 按 VisionRT 将 ROI 与独立 `Direction`（搜索方向）分离的架构边界，移除选中态矩形 ROI 内部绘制的蓝色主轴箭头，避免与工具输出的搜索方向箭头冲突。
+
+**当前状态**
+- 已完成：移除 `src/ui/RoiOverlay.cpp` 中 `RoiKind::Rectangle` 选中态的内部蓝色箭头绘制，并将 `controls`、`axis`、`normal` 收窄至对应分支作用域；在 `tests/viewport_contract.cpp` 新增矩形内部无蓝色箭头的像素断言；默认程序 `build/bin/VisionRT.exe` 已重编译。
+- 未完成：尚未重新打包部署至 `E:\Softwares\VisionRT`（按需执行），尚未提交。
+
+**验证证据**
+- 红灯：`tools\build.cmd cmake --build build --config Release --target viewport_contract && ctest --test-dir build -C Release -R "^viewport_contract$" --output-on-failure` → 触发新增断言 `Selected rectangles must not draw an internal orientation arrow` 失败。
+- 绿灯：`tools\build.cmd cmake --build build --config Release --target VisionRT viewport_contract geometry_overlay_contract roi_interaction_contract && ctest --test-dir build -C Release -R "^(viewport_contract|geometry_overlay_contract|roi_interaction_contract)$" --output-on-failure` → 3/3 通过。
+- 截图目检：`build/evidence/roi-style-selected.png`、`build/evidence/roi-style-measurements.png` 确认矩形内部无蓝色箭头且句柄与度量标签正常；`build/evidence/geometry-overlays.png` 确认 `Direction` 与二维坐标系箭头不受影响；`git diff --check` 无告警。
+
+**下一步**
+- 若需同步本机安装目录，可运行打包部署至 `E:\Softwares\VisionRT`；无待续接代码改动。
 
 ### 2026-11-26 — 对齐 MERLIC 规范优化视口箭头、坐标系与 ROI 几何样式
 

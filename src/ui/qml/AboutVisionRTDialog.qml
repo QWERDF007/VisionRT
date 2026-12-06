@@ -66,7 +66,7 @@ WorkbenchDialog {
                             }
                         }
 
-                        QuiMenu {
+                        WorkbenchMenu {
                             id: aboutMenu
                             objectName: "aboutMenu"
                             QuiMenuItem {

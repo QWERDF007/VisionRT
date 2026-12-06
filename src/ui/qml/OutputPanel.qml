@@ -398,7 +398,7 @@ Rectangle {
             }
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: copyMenu
         objectName: "outputMenu"
         parent: root

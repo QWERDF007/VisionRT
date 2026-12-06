@@ -10,7 +10,7 @@ Rectangle {
     color: QuiColor.Primary
     readonly property bool _providersReady: app.ensureImageProviders(root)
 
-    QuiMenu {
+    WorkbenchMenu {
         id: trainingMenu
         objectName: "trainingMenu"
         QuiMenuItem {

@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Shapes
-import quickui
 import VisionRT.Ui 1.0
 
 Item {
@@ -15,7 +14,6 @@ Item {
     property color lineColor: VisionRTColor.NodeLine
     property real lineWidth: 1.5
     property real viewScale: 1
-    property int connectionCount: 1
     signal activated
     Repeater {
         model: Math.max(0, root.route.length - 1)
@@ -35,16 +33,6 @@ Item {
                 onClicked: root.activated()
             }
         }
-    }
-    Text {
-        visible: root.connectionCount > 1
-        x: root.sourceX + 8
-        y: root.sourceY + 4
-        text: "×" + root.connectionCount
-        color: root.lineColor
-        font: QuiFont.Caption
-        scale: 1 / root.viewScale
-        transformOrigin: Item.TopLeft
     }
     Shape {
         preferredRendererType: Shape.CurveRenderer

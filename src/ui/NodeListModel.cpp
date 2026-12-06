@@ -32,7 +32,6 @@ QVariant NodeListModel::value(const Row &row, int role)
     case ToolIdRole: return row.toolId;
     case ToolNameRole: return row.toolName;
     case VersionRole: return row.version;
-    case CategoryRole: return row.category;
     case PosXRole: return row.x;
     case PosYRole: return row.y;
     case StateRole: return static_cast<int>(row.state);
@@ -65,7 +64,6 @@ bool NodeListModel::sameValue(const Row &left, const Row &right, int role)
     case ToolIdRole: return left.toolId == right.toolId;
     case ToolNameRole: return left.toolName == right.toolName;
     case VersionRole: return left.version == right.version;
-    case CategoryRole: return left.category == right.category;
     case PosXRole: return left.x == right.x;
     case PosYRole: return left.y == right.y;
     case StateRole: return left.state == right.state;
@@ -105,7 +103,6 @@ QHash<int, QByteArray> NodeListModel::roleNames() const
         {        ToolIdRole,     "nodeToolId"},
         {      ToolNameRole,   "nodeToolName"},
         {       VersionRole,    "nodeVersion"},
-        {      CategoryRole,   "nodeCategory"},
         {          PosXRole,        "nodeX"},
         {          PosYRole,        "nodeY"},
         {         StateRole,        "nodeStatus"},
@@ -351,7 +348,6 @@ bool NodeListModel::update(Row row)
         case ToolNameRole: current.toolName = row.toolName; break;
         case AliasRole: current.alias = row.alias; break;
         case VersionRole: current.version = row.version; break;
-        case CategoryRole: current.category = row.category; break;
         case PosXRole: current.x = row.x; break;
         case PosYRole: current.y = row.y; break;
         case StateRole: current.state = row.state; break;
@@ -405,7 +401,6 @@ QVariantMap NodeListModel::rowMap(const QString &id) const
         {               "toolId", item.toolId},
         {             "toolName", item.toolName},
         {              "version", item.version},
-        {             "category", item.category},
         {                    "x", item.x},
         {                    "y", item.y},
         {                "state", static_cast<int>(item.state)},

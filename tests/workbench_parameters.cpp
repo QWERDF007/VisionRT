@@ -6,6 +6,7 @@
 #include "ui/AppController.h"
 #include "ui/OutputModel.h"
 #include "ui/UiTypes.h"
+#include <quickui/Color.h>
 #include <quickui/Font.h>
 
 #include <QFile>
@@ -609,6 +610,10 @@ void parameterEditorsContract()
     };
     QObject *noneItem = findMenuItem(bindingPopup, QStringLiteral("无"));
     require(noneItem != nullptr, "upstream binding menu must offer '无' at the top");
+    const auto expectedHighlight = quickui::QuiColor::getInstance()->Highlight();
+    require(bindingPopup->property("itemHoverColor").value<QColor>() == expectedHighlight
+                && noneItem->property("hoverColor").value<QColor>() == expectedHighlight,
+            "PortBindingMenu did not apply Highlight hover color");
     require(noneItem->property("subMenu").value<QObject *>() == nullptr,
             "'无' menu item must not have a secondary submenu");
     require(!noneItem->property("checkable").toBool(),
@@ -623,6 +628,9 @@ void parameterEditorsContract()
     QObject *outputItem = findMenuItem(targetMenu, QStringLiteral("比例 (浮点数)"));
     require(outputItem != nullptr && !outputItem->property("checkable").toBool(),
             "upstream binding menu did not expose its plain typed source output");
+    require(targetMenu->property("itemHoverColor").value<QColor>() == expectedHighlight
+                && outputItem->property("hoverColor").value<QColor>() == expectedHighlight,
+            "PortBindingMenu submenu did not inherit Highlight hover color");
     require(QMetaObject::invokeMethod(outputItem, "triggered", Qt::DirectConnection),
             "cannot trigger upstream port binding item");
     QTest::qWait(80);

@@ -3,7 +3,7 @@ import QtQuick.Controls
 import quickui
 import VisionRT.Ui 1.0
 
-QuiMenu {
+WorkbenchMenu {
     id: root
     property bool showNoneOption: false
     property string noneText: "无"
@@ -91,7 +91,7 @@ QuiMenu {
     Instantiator {
         id: groupInstantiator
         model: root.filteredGroups
-        delegate: QuiMenu {
+        delegate: WorkbenchMenu {
             id: toolSubMenu
             required property var modelData
             property string targetNode: modelData.node

@@ -186,7 +186,7 @@ ApplicationWindow {
         stopping: app.runState === RuntimeState.Stopping
         onResetRequested: resetDialog.open()
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: fileMenu
         objectName: "fileMenu"
         QuiMenuItem {
@@ -200,7 +200,7 @@ ApplicationWindow {
         }
         // The recent list is a submenu of the file menu: newest first, at most ten entries, disabled
         // while there is nothing to offer or while the application is closing.
-        QuiMenu {
+        WorkbenchMenu {
             id: recentMenu
             objectName: "recentMenu"
             title: "最近打开工程"
@@ -232,7 +232,7 @@ ApplicationWindow {
             onTriggered: app.requestClose()
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: settingsMenu
         QuiMenuItem {
             text: "平台设置"
@@ -240,7 +240,7 @@ ApplicationWindow {
             onTriggered: settingsWindow.openDialog()
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: toolsMenu
         QuiMenuItem {
             text: "自定义工具..."
@@ -255,7 +255,7 @@ ApplicationWindow {
             onTriggered: app.refreshPython()
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: helpMenu
         QuiMenuItem {
             text: "关于 VisionRT"

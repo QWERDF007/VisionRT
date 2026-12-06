@@ -1895,7 +1895,6 @@ NodeListModel::Row AppController::Impl::nodeRow(const NodeDefinition &node) cons
     // A snapshot produced by an older configuration is still shown, but it must not claim to
     // describe the current parameters.
     row.stale             = snapshot && snapshot->executionRevision != node.executionRevision;
-    row.category          = def ? workbench::q(categoryPath(*def)) : QString();
     const auto avail      = registry.availability(node.toolId);
     row.defMissing        = avail.state == ToolAvailability::DefinitionMissing;
     row.implUnavailable   = !row.defMissing

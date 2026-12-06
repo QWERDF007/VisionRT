@@ -30,7 +30,6 @@ public:
         ToolIdRole,
         ToolNameRole,
         VersionRole,
-        CategoryRole,
         PosXRole,
         PosYRole,
         StateRole,
@@ -59,7 +58,6 @@ public:
         QString      toolId;
         QString      toolName;
         QString      version;
-        QString      category;
         double       x = 0;
         double       y = 0;
         NodeState    state        = NodeState::Idle;

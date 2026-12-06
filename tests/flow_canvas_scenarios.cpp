@@ -122,7 +122,7 @@ void flowCanvasContract()
         auto *candidate = pending.takeLast();
         if (candidate->property("sourceX").isValid() && candidate->property("targetX").isValid()
             && candidate->property("sourceX").toDouble() == 80
-            && candidate->property("sourceY").toDouble() == 60
+            && candidate->property("sourceY").toDouble() == 64
             && candidate->property("targetX").toDouble() == 80
             && candidate->property("targetY").toDouble() == 160)
             bypass = candidate;
@@ -176,9 +176,9 @@ void flowCanvasContract()
         const auto finish = route[index].toPointF();
         require(start.x() == finish.x() || start.y() == finish.y(), "canvas route contains a diagonal segment");
         if (start.x() == finish.x() && start.x() > 0 && start.x() < 160)
-            require(std::max(start.y(), finish.y()) <= 80 || std::min(start.y(), finish.y()) >= 140,
+            require(std::max(start.y(), finish.y()) <= 80 || std::min(start.y(), finish.y()) >= 144,
                     "reader-to-crop wire crosses the intervening projection node");
-        if (start.y() == finish.y() && start.y() > 80 && start.y() < 140)
+        if (start.y() == finish.y() && start.y() > 80 && start.y() < 144)
             require(std::max(start.x(), finish.x()) <= 0 || std::min(start.x(), finish.x()) >= 160,
                     "reader-to-crop wire crosses the intervening projection node");
         const auto middle   = (start + finish) / 2;

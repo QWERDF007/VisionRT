@@ -496,7 +496,6 @@ FocusScope {
                         objectName: "flowWire_" + modelData.source + "_" + modelData.target
                         route: modelData.points
                         viewScale: root.zoom
-                        connectionCount: modelData.count
                         lineColor: modelData.error ? QuiColor.Error : root.selectedWire === modelData.source + ":" + modelData.target ? VisionRTColor.NodeOutputLine : root.selected(modelData.target) ? VisionRTColor.NodeInputLine : root.selected(modelData.source) ? VisionRTColor.NodeOutputLine : VisionRTColor.NodeLine
                         opacity: root.selection.length && !root.selected(modelData.target) && !root.selected(modelData.source) ? 0.35 : 1
                         onActivated: {
@@ -654,7 +653,7 @@ FocusScope {
         }
     }
 
-    QuiMenu {
+    WorkbenchMenu {
         id: nodeMenu
         QuiMenuItem {
             text: "复制"
@@ -684,7 +683,7 @@ FocusScope {
             onTriggered: root.openName(FlowCanvas.NameTarget.Node, app.nodeRecord(root.contextNode).alias || "")
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: blankMenu
         objectName: "flowBlankMenu"
         QuiMenuItem {
@@ -697,7 +696,7 @@ FocusScope {
             }
         }
     }
-    QuiMenu {
+    WorkbenchMenu {
         id: flowMenu
         objectName: "flowContextMenu"
         QuiMenuItem {
