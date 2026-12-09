@@ -3,13 +3,13 @@
     <style>
       .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
       .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
-      .grp-prod { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 10px; }
+      .grp-prod { fill: #E6F4F1; stroke: #009688; stroke-width: 1.5; rx: 10px; }
       .grp-user { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 10px; }
       .grp-meta { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 10px; }
       .gt { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }
       .sub { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
       .item { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; rx: 6px; }
-      .code { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #0F6CBD; }
+      .code { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #009688; }
       .code-g { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #15803D; }
       .code-o { font-family: Consolas, monospace; font-size: 12px; font-weight: 700; fill: #B45309; }
       .desc { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #334155; }
