@@ -281,11 +281,15 @@ void movementAndDeletionAreAtomic()
     editor.setSource("flow_1", near, 1, SourcePort{b, 2});
     const auto structure = editor.project().flows.front().structureRevision;
     editor.markSaved();
+    assert(!editor.canMoveNodes("flow_1", std::array{a, b}, {1, 0}));
+    assert(!editor.project().dirty);
     rejects([&] { editor.moveNodes("flow_1", std::array{a, b}, {1, 0}); });
     assert(!editor.project().dirty);
     assert((node(editor, a).position == GridPoint{0, 0}));
     assert((node(editor, b).position == GridPoint{1, 0}));
+    assert(editor.canMoveNodes("flow_1", std::array{a, b}, {0, 1}));
     editor.moveNodes("flow_1", std::array{a, b}, {0, 1});
+    assert(!editor.canMoveNodes("flow_1", std::array{c}, {0, -1}));
     assert((node(editor, a).position == GridPoint{0, 1}));
     assert((node(editor, b).position == GridPoint{1, 1}));
     assert(node(editor, a).executionRevision == 0);
@@ -328,6 +332,7 @@ void flowsAndBusyGuard()
     rejects([&] { editor.copyFlow("flow_1"); });
     rejects([&] { editor.addNode("flow_1", tool, {0, 0}); });
     rejects([&] { editor.removeNodes("flow_1", std::array{a}); });
+    assert(!editor.canMoveNodes("flow_1", std::array{a}, {1, 0}));
     rejects([&] { editor.moveNodes("flow_1", std::array{a}, {1, 0}); });
     rejects([&] { (void)editor.copySelection("flow_1", std::array{a}); });
     rejects([&] { (void)editor.pasteSelection(third, CopiedSelection{}, {0, 0}); });
@@ -351,6 +356,7 @@ void exhaustedCountersAndCoordinateOverflowRejectWithoutChanges()
     const auto    a    = editor.addNode("flow_1", tool, {std::numeric_limits<int>::max(), 2});
     const auto    b    = editor.addNode("flow_1", tool, {0, 1});
     editor.markSaved();
+    assert(!editor.canMoveNodes("flow_1", std::array{a, b}, {1, 0}));
     rejects([&] { editor.moveNodes("flow_1", std::array{a, b}, {1, 0}); });
     assert(!editor.project().dirty);
     assert((node(editor, b).position == GridPoint{0, 1}));

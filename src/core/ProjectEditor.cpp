@@ -1304,13 +1304,12 @@ bool ProjectEditor::removeNodes(std::string_view flowId, std::span<const NodeId>
     return true;
 }
 
-bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta)
+namespace {
+std::set<NodeId> validateMoveTargets(const FlowDefinition &target, std::span<const NodeId> nodes, GridPoint delta)
 {
-    requireIdle();
-    auto      &target   = flow(flowId);
     const auto selected = selection(target, nodes);
     if (selected.empty() || delta == GridPoint{})
-        return false;
+        return {};
     std::set<NodeId> moving;
     std::set<Cell>   destinations;
     for (const auto *node : selected)
@@ -1324,32 +1323,58 @@ bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> n
         if (!moving.contains(node.id) && destinations.contains({node.position.x, node.position.y}))
             throw ContractError("移动位置与已有节点重叠");
 
-    auto candidatePos = [&](NodeId id) -> std::optional<GridPoint> {
+    auto candidatePos = [&](NodeId id) -> std::optional<GridPoint>
+    {
         if (moving.contains(id))
         {
-            const auto it = std::find_if(target.nodes.begin(), target.nodes.end(), [id](const auto &n) { return n.id == id; });
+            const auto it = std::find_if(target.nodes.begin(), target.nodes.end(),
+                                         [id](const auto &n) { return n.id == id; });
             if (it != target.nodes.end())
                 return translated(it->position, delta.x, delta.y);
         }
         return std::nullopt;
     };
-
     for (const auto &node : target.nodes)
     {
         for (const auto stage : kParameterStages)
         {
             for (const auto &[input, binding] : node.stageBindings(stage))
             {
-                if (binding.mode == BindingMode::Upstream && binding.source)
-                {
-                    const auto check = validateBinding(target, binding.source->node, binding.source->port, node.id,
-                                                       input, candidatePos, stage);
-                    if (!check)
-                        throw ContractError("移动后连接不再满足上下层关系");
-                }
+                if (binding.mode == BindingMode::Upstream && binding.source
+                    && !validateBinding(target, binding.source->node, binding.source->port, node.id, input,
+                                        candidatePos, stage))
+                    throw ContractError("移动后连接不再满足上下层关系");
             }
         }
     }
+    return moving;
+}
+} // namespace
+
+bool ProjectEditor::canMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta) const noexcept
+{
+    if (busy_)
+        return false;
+    try
+    {
+        const auto &target = flow(flowId);
+        if (delta == GridPoint{})
+            return !selection(target, nodes).empty();
+        return !validateMoveTargets(target, nodes, delta).empty();
+    }
+    catch (const std::exception &)
+    {
+        return false;
+    }
+}
+
+bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta)
+{
+    requireIdle();
+    auto      &target = flow(flowId);
+    const auto moving = validateMoveTargets(target, nodes, delta);
+    if (moving.empty())
+        return false;
     for (auto &node : target.nodes)
         if (moving.contains(node.id))
             node.position = translated(node.position, delta.x, delta.y);

@@ -225,6 +225,7 @@ public:
     Q_INVOKABLE void         searchNodes(const QString &text);
     Q_INVOKABLE void         locateNode(const QString &flow, const QString &node);
     Q_INVOKABLE void         addNode(const QString &toolId, int x, int y);
+    Q_INVOKABLE bool         canMoveNodes(const QVariantList &ids, int dx, int dy) const;
     Q_INVOKABLE bool         moveNodes(const QVariantList &ids, int dx, int dy);
     Q_INVOKABLE void         deleteNodes(const QVariantList &ids);
     Q_INVOKABLE void         copyNodes(const QVariantList &ids);

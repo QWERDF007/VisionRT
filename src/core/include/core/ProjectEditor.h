@@ -134,6 +134,7 @@ public:
 
     NodeId                   addNode(std::string_view flowId, const ToolDefinition &tool, GridPoint preferred);
     bool                     removeNodes(std::string_view flowId, std::span<const NodeId> nodes);
+    bool                     canMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta) const noexcept;
     bool                     moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta);
     CopiedSelection          copySelection(std::string_view flowId, std::span<const NodeId> nodes) const;
     std::map<NodeId, NodeId> pasteSelection(std::string_view targetFlow, const CopiedSelection &selection,

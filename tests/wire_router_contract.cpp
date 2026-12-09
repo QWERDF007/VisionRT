@@ -88,5 +88,44 @@ int main()
     nodes[0].rectangle.setX(std::numeric_limits<double>::quiet_NaN());
     routes = router.route(nodes, relations);
     assert(std::any_of(routes.begin(), routes.end(), [](const auto &wire) { return !wire.error.empty(); }));
+
+    // Real 160x64 node dimensions with 40px vertical/horizontal gaps (cellWidth=200, cellHeight=104).
+    const std::vector<NodeBounds> gridNodes{{1, QRectF(0, 0, 160, 64)},
+                                            {2, QRectF(0, 104, 160, 64)},
+                                            {3, QRectF(0, 208, 160, 64)}};
+    const std::vector<PortRelation> gridRelations{{{1, 2}, {2, 1}}, {{1, 2}, {3, 1}}, {{2, 2}, {3, 2}}};
+    routes = router.route(gridNodes, gridRelations);
+    assert(routes.size() == 3);
+    assert(routes[0].error.empty() && routes[1].error.empty() && routes[2].error.empty());
+    assert(routes[1].points.size() >= 4);
+
+    // Diagonal column offset with 40px gap must stay orthogonal without crossing node 2.
+    const std::vector<NodeBounds> offsetNodes{{1, QRectF(200, 0, 160, 64)},
+                                              {2, QRectF(0, 104, 160, 64)},
+                                              {3, QRectF(0, 208, 160, 64)}};
+    routes = router.route(offsetNodes, gridRelations);
+    assert(routes.size() == 3);
+    assert(routes[0].error.empty() && routes[1].error.empty() && routes[2].error.empty());
+    for (std::size_t index = 1; index < routes[1].points.size(); ++index)
+        assert(routes[1].points[index - 1].x() == routes[1].points[index].x()
+               || routes[1].points[index - 1].y() == routes[1].points[index].y());
+
+    // Sealed input pin (gap <= 2 * shapeBufferDistance) must fail visibly instead of returning a
+    // diagonal or vertical fallback straight line through an obstacle.
+    const std::vector<NodeBounds> sealedNodes{{1, QRectF(200, 0, 160, 64)},
+                                              {2, QRectF(0, 80, 160, 64)},
+                                              {3, QRectF(0, 160, 160, 64)}};
+    routes = router.route(sealedNodes, gridRelations);
+    assert(routes.size() == 3);
+    assert(routes[1].source == 1 && routes[1].target == 3);
+    assert(routes[1].points.empty() && routes[1].error == "无法计算避障路径");
+
+    const std::vector<NodeBounds> verticalSealedNodes{{1, QRectF(0, 0, 160, 64)},
+                                                      {2, QRectF(0, 80, 160, 64)},
+                                                      {3, QRectF(0, 160, 160, 64)}};
+    routes = router.route(verticalSealedNodes, gridRelations);
+    assert(routes.size() == 3);
+    assert(routes[1].source == 1 && routes[1].target == 3);
+    assert(routes[1].points.empty() && routes[1].error == "无法计算避障路径");
     std::cout << "[Wire Router Contract Passed] Per-line errors preserve valid routes; geometry failures stay diagnosable.\n";
 }

@@ -54,8 +54,8 @@ FocusScope {
         root.recordRevision;
         return hoverNodeId === "" ? null : app.nodeRecord(hoverNodeId);
     }
-    readonly property int cellWidth: 180
-    readonly property int cellHeight: 80
+    readonly property int cellWidth: VisionRTSize.NodeWidth + 40
+    readonly property int cellHeight: VisionRTSize.NodeHeight + 40
     property var routedWires: []
     readonly property var routeGeometry: {
         if (app.wires.length === 0)
@@ -199,8 +199,15 @@ FocusScope {
             panY += p.y - lastPoint.y;
         }
         if (gesture === FlowCanvas.Gesture.Nodes && moved) {
-            dragX = Math.round((p.x - pressPoint.x) / zoom / cellWidth) * cellWidth;
-            dragY = Math.round((p.y - pressPoint.y) / zoom / cellHeight) * cellHeight;
+            const dx = Math.round((p.x - pressPoint.x) / zoom / cellWidth);
+            const dy = Math.round((p.y - pressPoint.y) / zoom / cellHeight);
+            const currentDx = Math.round(dragX / cellWidth);
+            const currentDy = Math.round(dragY / cellHeight);
+            if ((dx !== currentDx || dy !== currentDy)
+                    && ((dx === 0 && dy === 0) || app.canMoveNodes(selection, dx, dy))) {
+                dragX = dx * cellWidth;
+                dragY = dy * cellHeight;
+            }
         }
         lastPoint = p;
     }

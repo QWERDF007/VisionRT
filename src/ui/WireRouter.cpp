@@ -10,6 +10,42 @@
 
 namespace visionrt {
 
+namespace {
+bool validOrthogonalRoute(const Avoid::Polygon &path, const std::map<NodeId, QRectF> &rectangles)
+{
+    if (path.size() < 2)
+        return false;
+    for (std::size_t index = 1; index < path.size(); ++index)
+    {
+        const QPointF start(path.ps[index - 1].x, path.ps[index - 1].y);
+        const QPointF finish(path.ps[index].x, path.ps[index].y);
+        if (!std::isfinite(start.x()) || !std::isfinite(start.y()) || !std::isfinite(finish.x())
+            || !std::isfinite(finish.y()))
+            return false;
+        const bool vertical   = std::abs(start.x() - finish.x()) <= 1e-6;
+        const bool horizontal = std::abs(start.y() - finish.y()) <= 1e-6;
+        if (!vertical && !horizontal)
+            return false;
+        for (const auto &[id, rectangle] : rectangles)
+        {
+            (void)id;
+            const auto inner = rectangle.adjusted(0.001, 0.001, -0.001, -0.001);
+            if (inner.isEmpty())
+                continue;
+            if (vertical && start.x() > inner.left() && start.x() < inner.right()
+                && std::min(start.y(), finish.y()) < inner.bottom()
+                && std::max(start.y(), finish.y()) > inner.top())
+                return false;
+            if (horizontal && start.y() > inner.top() && start.y() < inner.bottom()
+                && std::min(start.x(), finish.x()) < inner.right()
+                && std::max(start.x(), finish.x()) > inner.left())
+                return false;
+        }
+    }
+    return true;
+}
+} // namespace
+
 struct WireRouter::Impl
 {
     std::vector<NodeBounds>   nodes;
@@ -79,10 +115,9 @@ const std::vector<RoutedWire> &WireRouter::route(std::span<const NodeBounds> nod
     for (auto &[wire, connection] : connections)
     {
         const auto &path = connection->displayRoute().ps;
-        if (path.size() < 2)
+        if (!validOrthogonalRoute(connection->displayRoute(), rectangles))
         {
-            // A missing route is reported as a failed wire, not replaced by a straight line that
-            // would look like a routed path.
+            // Reject missing routes and libavoid's straight-line fallback through obstacles.
             wire.error = "无法计算避障路径";
         }
         else

@@ -2040,6 +2040,20 @@ void AppController::addNode(const QString &toolId, int x, int y)
     }
 }
 
+bool AppController::canMoveNodes(const QVariantList &values, int dx, int dy) const
+{
+    if (!impl_->idle())
+        return false;
+    try
+    {
+        return impl_->editor.canMoveNodes(impl_->flow.toStdString(), ids(values), {dx, dy});
+    }
+    catch (const std::exception &)
+    {
+        return false;
+    }
+}
+
 bool AppController::moveNodes(const QVariantList &values, int dx, int dy)
 {
     return impl_->command([&] { return impl_->editor.moveNodes(impl_->flow.toStdString(), ids(values), {dx, dy}); },

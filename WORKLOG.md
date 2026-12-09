@@ -4,8 +4,6 @@
 
 ## ⏳ 待你裁决
 
-- 2026-11-23：`build/training` 清理被自动审批审查拒绝。需要在本机完成删除，或提供允许此操作的工具通道；重建不依赖此目录。证据见“恢复默认构建目录”日志。
-
 ---
 
 ## 日志
@@ -29,6 +27,69 @@
 **下一步**
 - ...
 -->
+
+### 2026-12-09 — 修复流程图避障绕行间距、退化直连拦截与拖动预览碰撞校验
+
+**目标**
+- 统一将流程图网格横向与纵向缝隙留足 `40px`（`200 × 104`），拦截 `libavoid` 失败时退化的 2 点穿模直连线，并在 QML 拖动预览阶段复用 `ProjectEditor` 单一真相源做网格占用与上下层层级校验。
+
+**当前状态**
+- 已完成：
+  - [FlowCanvas.qml](src/ui/qml/FlowCanvas.qml)：`cellWidth` 调整为 `VisionRTSize.NodeWidth + 40`（`200`），`cellHeight` 保持 `VisionRTSize.NodeHeight + 40`（`104`）；`updateGesture` 在拖动节点时仅当目标网格通过 `app.canMoveNodes(selection, dx, dy)` 校验时才更新 `dragX` / `dragY`。
+  - [WireRouter.cpp](src/ui/WireRouter.cpp)：新增 `validOrthogonalRoute`，校验 `libavoid` 输出折线每段正交且不穿过任何节点内部矩形，拦截 2 点直连兜底路径并报告 `无法计算避障路径`。
+  - [ProjectEditor.h](src/core/include/core/ProjectEditor.h)、[ProjectEditor.cpp](src/core/ProjectEditor.cpp)、[AppController.h](src/ui/include/ui/AppController.h)、[AppController.cpp](src/ui/AppController.cpp)：抽取共享校验 `validateMoveTargets` 并暴露只读接口 `canMoveNodes`，由预览校验与 `moveNodes` 提交共用。
+  - [library_and_canvas.md](docs/manual/workbench/library_and_canvas.md) 与测试 [wire_router_contract.cpp](tests/wire_router_contract.cpp)、[project_editor_contract.cpp](tests/project_editor_contract.cpp)、[flow_canvas_scenarios.cpp](tests/flow_canvas_scenarios.cpp)、[wire_routing_benchmark.cpp](tests/wire_routing_benchmark.cpp) 已同步更新（`wire_routing_benchmark` 仅编译未运行）。
+- 未完成：本仓库仍存在既有 17 项积压变更，需在独立会话中处理 AOCI 批量对齐与复核。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT wire_router_contract project_editor_contract workbench_contract wire_routing_benchmark` → 退出码 `0`。
+- `build\bin\wire_router_contract.exe` → `[Wire Router Contract Passed] Per-line errors preserve valid routes; geometry failures stay diagnosable.`（退出码 `0`）。
+- `build\bin\project_editor_contract.exe` → 退出码 `0`。
+- `build\bin\workbench_contract.exe --canvas-child` → `[Canvas Contract Passed] Fit, coalesced drag, final endpoints, flow switch and pending deletion verified.`（退出码 `0`，生成 [workbench_wire_routing.png](build/evidence/workbench_wire_routing.png)）。
+- `build\bin\VisionRT.exe --project examples/综合示例/识别线缆颜色/识别线缆颜色.vrtapp --run-once --screenshot ...` → 退出码 `0`，实测跨节点连线绕过节点 2 右侧进入节点 3。
+
+**下一步**
+- 按需重新打包发布到 `F:\tmp\VisionRT`（含更新后的离线手册与可执行文件），并在独立会话中对齐 AOCI 认知索引。
+
+### 2026-12-08 — 跨仓库统一离线文档 Teal 主题、系统字体、1K/2K 全宽贴边布局与 SVG 配色
+
+**目标**
+- 按 `DeepLearningTool` 的 `#009688`（暗色 `#26A69A`）Teal 主题与默认系统字体栈统一 `VisionRT` 离线手册视觉体系；完善 1K/2K 宽屏左右贴边全宽三栏排版，解决已访问链接变紫及卡片 `.portal-card-cta` 样式缺失问题，同步更新 12 张 SVG 配色并重编译部署至 `build/bin/doc` 与 `F:\tmp\VisionRT\doc`。
+
+**当前状态**
+- 已完成：更新 [conf.py](docs/manual/conf.py)、[custom.css](docs/manual/_static/custom.css)（全宽贴边三栏布局、`.sidebar-brand-text` `word-break: keep-all`、`@media (min-width: 140em)` 2K 三栏 `19.5rem`/`17.5rem` 与字号微调、SVG `86rem` / PNG `92rem` 最大宽度对齐、`text-wrap: pretty`、补齐 `.portal-card-cta`、锁定 `--color-brand-visited` 防变紫、三阶字号与精简边框）及 12 张 `docs/manual/_images/*.svg`；消费更新后的 `F:\Projects\VisionTools` 完成构建并已原子部署至 `build/bin/doc` 与 `F:\tmp\VisionRT\doc`（保留 `.documentation-output` 哨兵）。
+- 未完成：本仓库尚需在独立的 VisionRT AOCI 会话中执行 `aoci_maintain`。
+
+**验证证据**
+- `D:\Software\anaconda3\python.exe -m unittest discover -s tests -p "test_docs_build.py" -v` → `Ran 2 tests ... OK`（1K/2K CSS 微调前运行）。
+- `D:\Software\anaconda3\python.exe -B tools/build_docs.py --tools-docs F:/Projects/VisionTools --output F:/Projects/VisionRT/build/bin/doc`、原子同步至 `F:\tmp\VisionRT\doc`（含 `.documentation-output`）与 `--check-only F:/tmp/VisionRT/doc --tools-package F:/tmp/VisionRT/tools-package` → 均 exit 0（Sphinx 零警告，1K/2K 微调重编译后运行）。
+- `D:\Software\anaconda3\envs\py312\python.exe audit_all.py` → `BOM: [] CRLF: [] U+00B7: [] CSS: []`，且 `index.html` 校验 `light_visited: True dark_visited: True has_yahei_override: False has_custom_css: True`。
+- Headless Edge 1K/2K 桌面截图（`visionrt_1k_light` `1920×1080`、`visionrt_2k_light`、`visionrt_2k_dark` 与 `visionrt_tools_2k_light` `2560×1440`）目视确认卡片 CTA、SVG 青绿重着色、左右贴边、2K 宽表/框图对齐与字体统一度正常。
+
+**下一步**
+- 打开 `F:\tmp\VisionRT\doc\index.html` 预览，或在本仓库独立会话中执行 `aoci_maintain`。
+
+### 2026-12-07 — 拉取最新代码、切换 InferRT 至 F:\tmp\InferRT、重建部署并清理临时产物
+
+**目标**
+- 拉取 `VisionRT`、`VisionTools` 及其子模块最新代码，将 `VisionTools` 的 InferRT CMake 依赖切换至 `F:\tmp\InferRT`，重新构建打包并部署至 `F:\tmp\VisionRT`，同时清理双仓中的历史备份与临时目录。
+
+**当前状态**
+- 已完成：
+  - 代码拉取：`VisionRT` 从 `04218c3` fast-forward 至 `origin/dev`（`e916d0b`），子模块 `3rdparty/QuickUI` 同步至 `9f2861d`；`VisionTools` `dev` 与 `origin/dev`（`71ec2db`）已为最新；合并保留本地 `WORKLOG.md` 历史条目。
+  - 依赖与重建：在 `F:\Projects\VisionTools` 新增受 `.gitignore` 忽略的 `CMakeUserPresets.json`（`local` 预设，指向 `INFERRT_ROOT=F:/tmp/InferRT`），重配并编译默认 `build` 与 `test_installation_consumer`，打包 25 个工具（`dist/VisionTools.zip`、`dist/VisionTools.module_index.json`、`dist/VisionTools.docs.zip`）。
+  - 部署与烟测：通过 `tools/package_app.py --force-clean` 部署至 `F:\tmp\VisionRT`（748 文件校验通过，写入 `build/evidence/package-evidence.json`）；实机运行 `F:\tmp\VisionRT\VisionRT.exe` 加载 `识别线缆颜色.vrtapp` 单次执行通过。
+  - 清理临时产物：删除双仓中 98 个过期备份/探针/临时构建目录及 `VisionTools\build` 下 101 个历史 `.log`/`.xml` 临时文件（含 `VisionTools\dist\.VisionTools*.backup-*`、`visiontools-deploy*`、`VisionTools-0.1.0*`、`build-cpu-round18`、`build/offline-doc-release`、`VisionRT/build-contracts`、`build-dll-debug`、`build-dll-headless` 等）。
+- 未完成：无（上游 `e916d0b` 引入的 `observed_changed` 及 `aoci.code.txt` 增量对齐未在本轮处理）。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release`（`F:\Projects\VisionRT`）→ 退出码 `0`。
+- `tools\build.cmd cmake --preset local && tools\build.cmd cmake --build build --config Release --target test_installation_consumer` 及 `tools\build.cmd python tools\package_tools.py --config Release --build-dir build --install-dir dist/VisionTools --consumer build/tests/test_installation_consumer.exe --verify-runtime --allow-dirty`（`F:\Projects\VisionTools`）→ `[PASS] test_installation_consumer passed successfully.`（10/10），已打包 25 个工具，退出码 `0`。
+- `tools\build.cmd python tools\package_app.py --build-dir build --install-dir F:\tmp\VisionRT --tools-package F:\Projects\VisionTools\dist\VisionTools.zip --tools-index F:\Projects\VisionTools\dist\VisionTools.module_index.json --validator build\bin\visionrt_validate_tool.exe --docs-python D:\Software\anaconda3\python.exe --allow-dirty --force-clean` → `tools package verification passed successfully`、`package verification complete: 748 files`、`package complete: F:\tmp\VisionRT`。
+- `F:\tmp\VisionRT\VisionRT.exe --project F:\tmp\VisionRT\examples\综合示例\识别线缆颜色\识别线缆颜色.vrtapp --run-once --screenshot F:\Projects\VisionRT\build\evidence\deploy-smoke-inferrt.png` → 退出码 `0`，截图确认状态码 `0 / 运行成功`。
+
+**下一步**
+- 可直接启动 `F:\tmp\VisionRT\VisionRT.exe` 或打开 `F:\tmp\VisionRT\doc\index.html`。
 
 ### 2026-12-06 — 暴露 QuiMenu / QuiMenuItem 背景与悬浮属性并将 VisionRT 菜单悬浮改为 Highlight
 
@@ -90,6 +151,115 @@
 
 **下一步**
 - 若用户确认继续清理盘点出的其他冗余 UI，按确认清单逐项移除并补跑相关契约测试。
+
+### 2026-12-04 — 离线说明文档全面重构与图文升级
+
+**目标**
+- 全面升级双仓离线 HTML 手册的信息架构、视觉样式、实机截图、SVG 原理图与全量正文内容，部署完整离线文档至 `F:/tmp/VisionRT/doc`。
+
+**当前状态**
+- 已完成：
+  - 重构左侧边栏为 6 大 `:caption:` 分组（入门与总览、工作台界面、核心概念与机制、工具参考、示例与扩展开发、辅助与故障诊断），首页采用 `:hidden:` 避免正文冗余目录墙，通过 `<!-- AUTO_TOOL_REFERENCE_TOCTREE -->` 扁平展开 7 类 25 个工具页。
+  - 升级 Furo 亮/暗工业蓝主题、`custom.css`（2x2 门户卡片、`.tool-meta-bar` 徽章栏、截图边框阴影与表格排版）及 `tools/capture_doc_screenshots.py` 实机截图采集脚本。
+  - 重写平台手册全部 23 篇页面（新增「示例工程入门实战」，将「快捷键与鼠标操作」归入工作台界面，五个综合示例各自独立成页并双向 `{ref}` 工具参考），配套 11 张 `VisionRT.exe` 实机截图与 12 张高精度 SVG 架构/流程图。
+  - 已打包部署至 `F:/tmp/VisionRT`（含 `F:/tmp/VisionRT/doc`）。
+- 未完成：无（待按需提交 Git）。
+
+**验证证据**
+- `ctest --test-dir build -C Release -R "^(docs_build_contract|package_app_contract|documentation_launcher_contract)$" --output-on-failure`（`VISIONRT_DOCS_PYTHON=D:\Software\anaconda3\python.exe`）→ 3/3 通过（11.93s）。
+- `python tools/package_app.py --tools-package F:/Projects/VisionTools/dist/VisionTools.zip --install-dir F:/tmp/VisionRT --allow-dirty` → Sphinx `-W` 零警告编译通过，离线完整性校验 752 个产品文件全部通过。
+- Headless Edge 渲染 `index.html`（亮/暗）、`first_project_walkthrough.html`、`bent_pin_inspection.html`、`DetermineAlignmentWithMatching.html`（亮/暗）均视觉验收通过；Node.js 结合 `chinese_search.js` + `language_data.js` 验证 8 组中英文离线检索全部命中；全仓文档与脚本扫描 `U+00B7` 为 0。
+
+**下一步**
+- 如界面或工具声明发生变更，可运行 `python tools/capture_doc_screenshots.py` 刷新实机截图并重新执行 `tools/package_app.py` 同步离线文档。
+
+### 2026-12-04 — 双仓离线说明文档
+
+- **目标 / 状态**：平台装配六章操作手册和工具仓 7 类 25 个工具页；安装包按所有权发布手册，工作台右下角可打开本地首页。仅更新工具时，缺少匹配的手册默认在写入前失败，显式 `--skip-docs` 保留原手册及其所有权。
+- **验证证据**：Release 编译成功；`documentation_launcher_contract`、`workbench_startup_contract`、`workbench_popups_contract`、`docs_build_contract`、`package_app_contract` 均通过。`tools/package_app.py --tools-package F:/Projects/VisionTools/dist/VisionTools.zip --install-dir F:/tmp/VisionRT --allow-dirty` 完整部署、重复部署和仅工具刷新均通过。工具源码和工具文档 ZIP 都能装配站点。
+- **离线验收**：Chrome 逐页打开 25 个工具页，验证三种主题、11 个有效查询的跳转与高亮、1 个无结果查询，无远程请求与加载错误。含中文、空格及井号的安装副本从不同工作目录启动并生成 `build/evidence/docs_footer_button.png`；真实 Qt 窗口测试已验证成功和缺失文件时的点击行为。桌面桥未连接，系统默认浏览器的人工点击联动未验证。
+- **下一步**：可从 `F:/tmp/VisionRT/doc/index.html` 阅读；在机器桌面点一次右下角“说明文档”可补验默认 HTML 应用关联。入口与实现见 [工程索引](docs/README.md)。
+
+### 2026-12-03 — CPU 视觉工具包与五个综合示例验收
+
+- **目标与状态**：已部署 `F:/tmp/VisionRT`。用随包训练原图重训直边、匹配对齐和引脚存在性三个模型；五个示例工程已核验。
+- **验证**：`tools/package_app.py --tools-package F:/Projects/VisionTools/dist/VisionTools.zip --install-dir F:/tmp/VisionRT --allow-dirty` 校验 622 个文件。宿主示例、训练和点选契约 8/8；`example_pipelines_contract` 逐帧核对线缆 55/55；引脚 225/225；强畸变标尺 60 个间距均值 1.00801 mm，样本标准差 4.60556 µm。
+- **安装实测**：在临时指定外部 Python 3.12 后，五个 `.vrtapp` 都用安装版 `VisionRT.exe --project ... --run-once --screenshot ...` 运行，退出码全为 0，日志无节点错误；已恢复原 Python 设置。`build/vision-upgrade-screens/` 保存截图。
+- **下一步**：安装目录当前没有配置 Python；交互使用含表达式的示例时在设置里选择已验证的 `D:/Software/anaconda3/envs/py312/python.exe`。
+
+### 2026-12-01 — 训练草稿与工具包联调
+
+**目标**：分开浏览和训练的职责，核对 VisionTools 包及宿主安装在真实资源上的行为。
+
+**当前状态**：浏览参数与运行不加载训练集；进入训练参数页、训练视图或编辑时才建立会话，切换节点保留草稿。另存工程沿用原模型引用，重新训练写入所设路径。构建使用同一 Release 预设；安装资源复制内容，不继承开发机源文件的只读属性。
+
+**验证证据**：工作台点选、训练、发布、阶段参数、路径及三项示例契约共 8/8 通过；安装所有权与重复部署用例 14/14 通过。使用本次 VisionTools ZIP 连续两次安装至 `build/release-verified-install` 均通过；在该安装目录运行 `example_pipelines_contract --installed-examples-only`，通过真实图像、原生模块、Python 和诊断流程。日志见 `build/release-verified-examples.log`。
+
+**下一步**：可直接启动 `build/release-verified-install/VisionRT.exe`；正式分发需从干净工作区出包。
+
+### 2026-12-01 — EasyTouch 原生伴生能力与工作台点选
+
+**目标**：让工具提供悬停和点选行为，宿主负责展示和一次性写入。
+
+**当前状态**：已接入 ABI 18 及四项原生工具。处理态按图像分别写 ROI；训练态同步草稿与参数，运行及训练仍由用户显式触发。源码入口见 [文档索引](docs/README.md)。
+
+**验证证据**：Release 构建通过。`ctest -R assist`、`viewport_contract`、`workbench_authoring_contract`、`workbench_training_contract` 和声明、注册定向测试通过；工作台实际打开弯曲引脚示例，验证背景不写入、模板及两项对比度一起更新，模型文件字节不变。VisionTools 三项算法契约通过，生成含 23 项工具的包。未运行全量测试。
+
+**下一步**：发布时将 VisionTools 与宿主固定到同一份 ABI 18 契约。
+
+### 2026-11-30 — AOCI 配置 build-*/** 排除规则
+
+**目标**
+- 在 AOCI Managed Scope 中新增 `build-*/**` 的 `exclude` 规则，消除 `build-contracts/`、`build-dll-debug/`、`build-dll-headless/`、`build-verify/` 对 `observe` 证据的干扰并激活新策略。
+
+**当前状态**
+- 已完成：通过 `aoci scope rule add` 添加规则 `exclude-build-dirs`（`glob:build-*/**`，`action=exclude`，`order=200`）；经用户终端执行 `scope approve`（`--actor wt`）与 `scope apply` 生效 [preview.json](file:///F:/Projects/VisionRT/.aoci/scope-change/activate-2569191271/preview.json)，策略已对齐（`observed_pending_review=0`，`observe_count=130` 全部位于 `tests/`，`exclude_count=1415`）。
+- 未完成：待运行 `aoci_maintain` 完成 `aoci.code.txt` 剩余变更/新建/孤儿条目的语义维护。
+
+**验证证据**
+- `E:\Tools\AOCI\aoci.exe --repo F:\Projects\VisionRT scope explain build-contracts/CMakeCache.txt`（及 `build-dll-debug/CMakeCache.txt`、`build-verify/CMakeCache.txt`、`build-verify/a/b/c.cpp`）→ 均命中 `exclude-build-dirs` 返回 `exclude`。
+- `E:\Tools\AOCI\aoci.exe --repo F:\Projects\VisionRT scope status --json` → `stage="authoring_required"`，`policy_identity_aligned=true`，`index_count=324`，`observe_count=130`（全部位于 `tests/`），`exclude_count=1415`，`observed_pending_review=0`。
+
+**下一步**
+- 调用 `aoci_maintain` 完成 `aoci.code.txt` 语义对齐。
+
+### 2026-11-30 — 三仓统一 C++ Version 接口、新增 visiontools.dll 并移除构建 JSON 元数据
+
+**目标**
+- 统一 `VisionRTContracts`、`VisionTools`、`VisionRT` 三仓版本接口，新增轻量可扩展 `visiontools.dll`（`PackageApi` v1）作为包级入口，并彻底移除全部 `build_info.json`、`contracts-build-info.json`、`<module>-build-info.json`、`visionrt-modules.json`、`WriteBuildInfo.cmake`、`VISIONRT_RELEASE_BUILD`/`VISIONTOOLS_RELEASE_BUILD` 及 `release_evidence.py`。
+
+**当前状态**
+- `VisionRTContracts`（两仓子模块检出已同步）：新增 `cmake/ComponentVersion.cmake`、`include/visionrt/contracts/Version.h`（带 `struct_bytes` 的 `ComponentVersionInfo` 与 `contracts::versionInfo()`）、`include/visionrt/contracts/PackageApi.h`（`PACKAGE_ABI_MAJOR = 1` 与可扩展 `PackageCapability` 表）及 `src/Version.cpp`；更新 `test_sdk_value_contract` 与 `installed_consumer/main.cpp`。
+- `VisionTools`：新增 `src/common/Version.h/.cpp` 与轻量共享库 `visiontools.dll`（`src/package/VisionToolsPackage.cpp` 导出 `visiontoolsPackageApi()`）；删除 `cmake/WriteBuildInfo.cmake`、`VISIONTOOLS_RELEASE_BUILD` 与 `visiontools_build_info`；更新 `package_tools.py`（保留 `--allow-dirty` 并直接查 Git 工作区）、`package_profile.py`、`test_module_contract.cpp`、`test_installation_consumer.cpp`、`test_package.py`、`test_distribution.py`。
+- `VisionRT`：更新 `ConfigVersion.cmake`、`VersionBuildTime.h.in`、`VersionUtils.h.in`、`Version.h/.cpp` 提供宿主与 Contracts 真实时间戳；`PluginLoader` 新增 `probePackageInfo()` / `probePackageLibrary()` 读取 `visiontools.dll`；`AppController` 全部改读 C++ 接口；删除 `cmake/WriteBuildInfo.cmake`、`VISIONRT_RELEASE_BUILD`、`AddModule.cmake` 的 `<target>-build-info.json` 与 `visionrt-modules.json`、`tools/release_evidence.py`、`tests/test_release_evidence.py`、`tests/test_build_metadata_integration.py` 及 `main.cpp` 的 `--python-report`；简化 `Deploy.cmake.in`、`runtime_dependencies.py`、`package_app.py`（保留 `--allow-dirty` 走 `check_git_workspace`）；更新 `version_contract.cpp`、`workbench_popups.cpp`、`test_package_app.py` 并同步部署至 `F:/tmp/VisionRT`。
+
+**验证证据**
+- `VisionRTContracts`：`tools\build.cmd ctest --test-dir build -C Release -L "^sdk$" --output-on-failure` → 12/12 通过（含 `test_isolated_installation` 10.20s）。
+- `VisionTools`：`tools\build.cmd --test` → 22/22 通过（含 `test_module_contract`、`test_installation_consumer`、`test_package`、`test_distribution`）；`python tools\package_tools.py --config Release --build-dir build --install-dir dist\VisionTools-0.1.0 --verify-runtime --allow-dirty` → 打包 23 个工具成功且无 `build_info.json`；`python tools\release_check.py` → 3/3 通过（1.22s）。
+- `VisionRT`：`ctest --test-dir build -C Release -R "^(version_contract|plugin_contract|plugin_abi_contract|tools_package_contract|workbench_popups_contract|package_app_contract|python_environment_contract|validator_cli_contract|dependency_manifest_contract|test_isolated_installation)$" --output-on-failure` → 10/10 通过（41.77s）。
+- 部署验证：`package_app.py --install-dir F:\tmp\VisionRT --allow-dirty` → 616 文件校验通过（无任何 `*build*info*` / `visionrt-modules.json`，含 `tools-package/bin/visiontools.dll`）；实机运行 `"F:\tmp\VisionRT\VisionRT.exe" --project "F:\tmp\VisionRT\examples\综合示例\识别线缆颜色\识别线缆颜色.vrtapp" --run-once` 退出码 `0`。
+- U+00B7 检查：`VisionRT` 与 `VisionRTContracts` 改动文件为 0。
+
+**下一步**
+- 所有改动未提交 Git（按指示保留 `WORKLOG.md` 不提交）；等待用户验收界面“关于”弹窗及决定是否提交代码。
+
+### 2026-11-30 — 移除关于信息中的运行环境段并同步更新部署构建
+
+**目标**
+- 精简“关于”对话框展示，移除无实际意义且恒显示可用的 `运行环境`（`Qt` 与 `Python`）段；完成上游代码拉取与工具包同步构建。
+
+**当前状态**
+- 已完成：[AboutReport.h](file:///F:/Projects/VisionRT/src/ui/include/ui/AboutReport.h) 移除 `pythonAvailable`，[AboutReport.cpp](file:///F:/Projects/VisionRT/src/ui/AboutReport.cpp) 移除 `运行环境`（`Qt` / `Python`）渲染段，[AppController.cpp](file:///F:/Projects/VisionRT/src/ui/AppController.cpp) 移除 `report.pythonAvailable` 赋值，[workbench_popups.cpp](file:///F:/Projects/VisionRT/tests/workbench_popups.cpp) 更新断言验证不再包含 `运行环境`。
+- 已完成构建与本地测试包同步：`build/bin/tools-package` 已同步为 `VisionTools` `44035ca`（23 个工具），`VisionRT` 与 `workbench_contract` 编译通过。
+- 待更新目标部署目录：`F:/tmp/VisionRT/VisionRT.exe` 当前正在运行导致覆盖写入被系统拒绝（`WinError 5`），需关闭运行中的实例后重新执行 `package_app.py`。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT workbench_contract` → 编译链接通过（退出码 0）。
+- `tools\build.cmd ctest --test-dir build -C Release -R "^workbench_popups_contract$" --output-on-failure` → 1/1 通过（4.55s）。
+- 修改文件 U+00B7 检查为 0；`F:\tmp\VisionRT` 尚未覆盖部署本轮 `AboutReport` 改动。
+
+**下一步**
+- 关闭运行中的 `F:\tmp\VisionRT\VisionRT.exe` 后重新部署 `F:\tmp\VisionRT`；完成 AOCI 维护收尾。
 
 ### 2026-11-29 — VisionRT 全量 CTest 修复验证与发行打包安装
 

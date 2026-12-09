@@ -115,6 +115,7 @@ void flowCanvasContract()
     require(movedRoles.contains(visionrt::NodeListModel::PosXRole) || movedRoles.contains(visionrt::NodeListModel::PosYRole),
             "moving a node did not report the position roles");
     QTest::qWait(50);
+    const auto rowHeight = canvas->property("cellHeight").toDouble();
     QQuickItem *bypass = nullptr;
     QList<QQuickItem *> pending{surface};
     while (!pending.isEmpty())
@@ -124,7 +125,7 @@ void flowCanvasContract()
             && candidate->property("sourceX").toDouble() == 80
             && candidate->property("sourceY").toDouble() == 64
             && candidate->property("targetX").toDouble() == 80
-            && candidate->property("targetY").toDouble() == 160)
+            && candidate->property("targetY").toDouble() == 2 * rowHeight)
             bypass = candidate;
         pending.append(candidate->childItems());
     }
@@ -170,15 +171,16 @@ void flowCanvasContract()
     };
     QPointF selectionPoint;
     double  bestClearance = -1;
+    const auto obstacleBottom = rowHeight + 64;
     for (qsizetype index = 1; index < route.size(); ++index)
     {
         const auto start  = route[index - 1].toPointF();
         const auto finish = route[index].toPointF();
         require(start.x() == finish.x() || start.y() == finish.y(), "canvas route contains a diagonal segment");
         if (start.x() == finish.x() && start.x() > 0 && start.x() < 160)
-            require(std::max(start.y(), finish.y()) <= 80 || std::min(start.y(), finish.y()) >= 144,
+            require(std::max(start.y(), finish.y()) <= rowHeight || std::min(start.y(), finish.y()) >= obstacleBottom,
                     "reader-to-crop wire crosses the intervening projection node");
-        if (start.y() == finish.y() && start.y() > 80 && start.y() < 144)
+        if (start.y() == finish.y() && start.y() > rowHeight && start.y() < obstacleBottom)
             require(std::max(start.x(), finish.x()) <= 0 || std::min(start.x(), finish.x()) >= 160,
                     "reader-to-crop wire crosses the intervening projection node");
         const auto middle   = (start + finish) / 2;
@@ -203,15 +205,16 @@ void flowCanvasContract()
     app.selectNode(QStringLiteral("3"));
     auto *obstacle = findItem(findItem, canvas, QStringLiteral("flowNode_2"));
     require(obstacle != nullptr, "routing obstacle delegate disappeared");
+    const auto columnWidth = canvas->property("cellWidth").toDouble();
     const auto center = obstacle->mapToScene(obstacle->boundingRect().center()).toPoint();
-    const auto finish = center + QPoint(qRound(180 * canvas->property("zoom").toDouble()), 0);
+    const auto finish = center + QPoint(qRound(columnWidth * canvas->property("zoom").toDouble()), 0);
     QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, center);
     QSignalSpy routingChanges(canvas, SIGNAL(routedWiresChanged()));
     require(routingChanges.isValid(), "canvas routing publication signal is missing");
     for (int offset = 1; offset <= 4; ++offset)
     {
         const auto dragPoint
-            = surface->mapFromScene(center + QPointF(180 * canvas->property("zoom").toDouble() * offset, 0));
+            = surface->mapFromScene(center + QPointF(columnWidth * canvas->property("zoom").toDouble() * offset, 0));
         require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, dragPoint)),
                 "canvas drag update is missing");
     }
@@ -240,6 +243,48 @@ void flowCanvasContract()
     require(zoomedWire != nullptr && readRoute(zoomedWire) == unscaledRoute,
             "canvas zoom changes the world-coordinate wire path");
     canvas->setProperty("zoom", originalZoom);
+    // Dragging node 2 onto node 1 (y=-1) or node 3 (y=+1) must be blocked during preview so
+    // nodes never visually overlap or violate upstream/downstream hierarchy.
+    auto *node2 = findItem(findItem, canvas, QStringLiteral("flowNode_2"));
+    require(node2 != nullptr, "node 2 missing before drag collision check");
+    const auto node2Start = node2->mapToScene(node2->boundingRect().center()).toPoint();
+    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, node2Start);
+    require(QMetaObject::invokeMethod(
+                canvas, "updateGesture",
+                Q_ARG(QVariant,
+                      surface->mapFromScene(node2Start
+                                            + QPointF(-columnWidth * originalZoom, -rowHeight * originalZoom)))),
+            "collision drag update failed");
+    require(canvas->property("dragX").toDouble() == 0 && canvas->property("dragY").toDouble() == 0,
+            "dragging onto an occupied node cell was not blocked in preview");
+    require(QMetaObject::invokeMethod(
+                canvas, "updateGesture",
+                Q_ARG(QVariant,
+                      surface->mapFromScene(node2Start
+                                            + QPointF(-columnWidth * originalZoom, rowHeight * originalZoom)))),
+            "hierarchy drag update failed");
+    require(canvas->property("dragX").toDouble() == 0 && canvas->property("dragY").toDouble() == 0,
+            "dragging onto a downstream node or violating hierarchy was not blocked in preview");
+    require(QMetaObject::invokeMethod(
+                canvas, "updateGesture",
+                Q_ARG(QVariant,
+                      surface->mapFromScene(node2Start + QPointF(0, -rowHeight * originalZoom)))),
+            "pure hierarchy drag update failed");
+    require(canvas->property("dragX").toDouble() == 0 && canvas->property("dragY").toDouble() == 0,
+            "dragging onto an empty cell that violates hierarchy was not blocked in preview");
+    require(QMetaObject::invokeMethod(
+                canvas, "updateGesture",
+                Q_ARG(QVariant,
+                      surface->mapFromScene(node2Start + QPointF(columnWidth * originalZoom, 0)))),
+            "valid adjacent drag update failed");
+    require(canvas->property("dragX").toDouble() == columnWidth && canvas->property("dragY").toDouble() == 0,
+            "valid drag after blocked cells did not snap to the empty valid cell");
+    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, surface->mapFromScene(node2Start))),
+            "return to origin drag update failed");
+    require(canvas->property("dragX").toDouble() == 0 && canvas->property("dragY").toDouble() == 0,
+            "returning drag to origin did not reset offset");
+    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, node2Start);
+    require(app.diagnostic().isEmpty(), "blocked drag preview emitted an unexpected error on release");
     require(app.moveNodes({QStringLiteral("2")}, -1, 0), "cannot undo routing obstacle drag");
     require(app.moveNodes({QStringLiteral("2")}, 2, 0), "cannot restore routing obstacle");
     readable = false;
@@ -277,7 +322,8 @@ void flowCanvasContract()
     require(QMetaObject::invokeMethod(
                 canvas, "updateGesture",
                 Q_ARG(QVariant,
-                      surface->mapFromScene(switchingStart + QPointF(180 * canvas->property("zoom").toDouble(), 0)))),
+                      surface->mapFromScene(switchingStart
+                                            + QPointF(columnWidth * canvas->property("zoom").toDouble(), 0)))),
             "flow switch drag update is missing");
     require(canvas->property("dragX").toDouble() != 0,
             "flow switch did not interrupt a pending node drag");
@@ -294,7 +340,8 @@ void flowCanvasContract()
     require(QMetaObject::invokeMethod(
                 canvas, "updateGesture",
                 Q_ARG(QVariant,
-                      surface->mapFromScene(deletionStart + QPointF(180 * canvas->property("zoom").toDouble(), 0)))),
+                      surface->mapFromScene(deletionStart
+                                            + QPointF(columnWidth * canvas->property("zoom").toDouble(), 0)))),
             "delete drag update is missing");
     require(canvas->property("dragX").toDouble() != 0,
             "deletion did not interrupt a pending node drag");
