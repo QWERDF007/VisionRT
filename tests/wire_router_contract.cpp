@@ -127,5 +127,61 @@ int main()
     assert(routes.size() == 3);
     assert(routes[1].source == 1 && routes[1].target == 3);
     assert(routes[1].points.empty() && routes[1].error == "无法计算避障路径");
+
+    // controlOnly is true iff every relation on the edge targets Inputs reserved port 0 (kUpstreamStatusPort).
+    const std::vector<NodeBounds> controlNodes{{1, QRectF(0, 0, 160, 64)},
+                                               {2, QRectF(0, 104, 160, 64)},
+                                               {3, QRectF(200, 104, 160, 64)}};
+    const std::vector<PortRelation> controlRelations{
+        {{1, 2}, {2, kUpstreamStatusPort, PortStage::Inputs}},
+        {{1, 2}, {3, kUpstreamStatusPort, PortStage::Inputs}},
+        {{1, 2}, {3, 1, PortStage::Inputs}}
+    };
+    routes = router.route(controlNodes, controlRelations);
+    assert(routes.size() == 2);
+    assert(routes[0].target == 2 && routes[0].controlOnly);
+    assert(routes[1].target == 3 && !routes[1].controlOnly);
+
+    // 1-to-4 diamond fan-out topology must route orthogonally without crossing any node rectangle.
+    const std::vector<NodeBounds> fanoutNodes{
+        {1, QRectF(400, 0, 160, 64)},
+        {2, QRectF(0, 104, 160, 64)},
+        {3, QRectF(200, 104, 160, 64)},
+        {4, QRectF(600, 104, 160, 64)},
+        {5, QRectF(800, 104, 160, 64)},
+        {6, QRectF(400, 208, 160, 64)}
+    };
+    const std::vector<PortRelation> fanoutRelations{
+        {{1, 2}, {2, 1}}, {{1, 2}, {3, 1}}, {{1, 2}, {4, 1}}, {{1, 2}, {5, 1}},
+        {{2, 2}, {6, 1}}, {{3, 2}, {6, 2}}, {{4, 2}, {6, 3}}, {{5, 2}, {6, 4}}
+    };
+    routes = router.route(fanoutNodes, fanoutRelations);
+    assert(routes.size() == 8);
+    for (const auto &wire : routes)
+    {
+        assert(wire.error.empty() && !wire.controlOnly);
+        assert(wire.points.size() >= 2);
+        const auto source = std::ranges::find(fanoutNodes, wire.source, &NodeBounds::id);
+        const auto target = std::ranges::find(fanoutNodes, wire.target, &NodeBounds::id);
+        assert(source != fanoutNodes.end() && target != fanoutNodes.end());
+        assert(wire.points.front() == QPointF(source->rectangle.center().x(), source->rectangle.bottom()));
+        assert(wire.points.back() == QPointF(target->rectangle.center().x(), target->rectangle.top()));
+        for (std::size_t index = 1; index < wire.points.size(); ++index)
+        {
+            const auto &start  = wire.points[index - 1];
+            const auto &finish = wire.points[index];
+            assert(start.x() == finish.x() || start.y() == finish.y());
+            for (const auto &node : fanoutNodes)
+            {
+                const auto bounds = node.rectangle.adjusted(0.001, 0.001, -0.001, -0.001);
+                if (start.x() == finish.x() && start.x() > bounds.left() && start.x() < bounds.right())
+                    assert(std::max(start.y(), finish.y()) <= bounds.top()
+                           || std::min(start.y(), finish.y()) >= bounds.bottom());
+                if (start.y() == finish.y() && start.y() > bounds.top() && start.y() < bounds.bottom())
+                    assert(std::max(start.x(), finish.x()) <= bounds.left()
+                           || std::min(start.x(), finish.x()) >= bounds.right());
+            }
+        }
+    }
     std::cout << "[Wire Router Contract Passed] Per-line errors preserve valid routes; geometry failures stay diagnosable.\n";
 }

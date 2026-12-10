@@ -48,6 +48,7 @@ QVariantList AppController::routeWires(const QVariantList &geometry)
             result.push_back(QVariantMap{{"source", QString::number(wire.source)},
                                          {"target", QString::number(wire.target)},
                                          {"count", static_cast<int>(wire.ports.size())},
+                                         {"controlOnly", wire.controlOnly},
                                          {"ports", ports}, {"points", points},
                                          {"error", workbench::q(wire.error)}});
         }

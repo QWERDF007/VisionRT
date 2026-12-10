@@ -84,6 +84,21 @@ std::vector<NodeId> ids(const QVariantList &values)
     return result;
 }
 
+GridPlacementMode toPlacementMode(int mode)
+{
+    switch (mode)
+    {
+    case static_cast<int>(GridPlacementMode::Translate):
+        return GridPlacementMode::Translate;
+    case static_cast<int>(GridPlacementMode::InsertRow):
+        return GridPlacementMode::InsertRow;
+    case static_cast<int>(GridPlacementMode::InsertColumn):
+        return GridPlacementMode::InsertColumn;
+    default:
+        throw ContractError("不支持的网格放置模式：" + std::to_string(mode));
+    }
+}
+
 QString stateName(RuntimeState state)
 {
     switch (state)
@@ -1917,18 +1932,29 @@ QVariantList AppController::wires() const
     QVariantList result;
     if (const auto *flow = impl_->currentFlow())
     {
-        std::map<std::pair<NodeId, NodeId>, QVariantList> groups;
+        struct EdgeGroup
+        {
+            QVariantList ports;
+            bool         controlOnly = true;
+        };
+        std::map<std::pair<NodeId, NodeId>, EdgeGroup> groups;
         for (const auto &relation : portRelations(*flow).active)
-            groups[{relation.source.node, relation.target.node}].push_back(QVariantMap{
+        {
+            auto &group = groups[{relation.source.node, relation.target.node}];
+            group.ports.push_back(QVariantMap{
                 {"output", relation.source.port},
                 {"input", relation.target.port}
             });
-        for (const auto &[edge, ports] : groups)
+            group.controlOnly = group.controlOnly && relation.target.stage == PortStage::Inputs
+                             && isReservedPort(PortStage::Inputs, relation.target.port);
+        }
+        for (const auto &[edge, group] : groups)
             result.push_back(QVariantMap{
-                {"source",  QString::number(edge.first)},
-                {"target", QString::number(edge.second)},
-                { "count", static_cast<int>(ports.size())},
-                { "ports",                         ports}
+                {     "source", QString::number(edge.first)},
+                {     "target", QString::number(edge.second)},
+                {      "count", static_cast<int>(group.ports.size())},
+                {"controlOnly", group.controlOnly},
+                {      "ports", group.ports}
             });
     }
     return result;
@@ -2020,7 +2046,7 @@ void AppController::locateNode(const QString &flow, const QString &node)
         emit nodeLocated(node);
 }
 
-void AppController::addNode(const QString &toolId, int x, int y)
+QString AppController::addNode(const QString &toolId, int x, int y, int placementMode)
 {
     NodeId added = 0;
     if (impl_->command(
@@ -2029,14 +2055,67 @@ void AppController::addNode(const QString &toolId, int x, int y)
                 const auto *tool = impl_->registry.find(toolId.toStdString());
                 if (!tool)
                     throw ContractError("工具定义缺失：" + toolId.toStdString());
-                added = impl_->editor.addNode(impl_->flow.toStdString(), *tool, {x, y});
+                added = impl_->editor.addNode(impl_->flow.toStdString(), *tool, {x, y},
+                                              toPlacementMode(placementMode));
                 return true;
             },
             true))
     {
         LogService::write(LogLevel::Info, LogSource::System,
                           QStringLiteral("添加节点 %1（节点 %2）").arg(toolId, QString::number(added)));
-        selectNode(QString::number(added));
+        const auto idText = QString::number(added);
+        selectNode(idText);
+        return idText;
+    }
+    return {};
+}
+
+QVariantMap AppController::inspectMoveNodes(const QVariantList &values, int dx, int dy, int placementMode) const
+{
+    auto makeFailed = [](const QString &error) -> QVariantMap
+    {
+        return {
+            {        "valid", false},
+            {   "hasOverlap", false},
+            {      "changed", false},
+            {        "error", error},
+            {  "brokenCount", 0},
+            {"affectedEdges", QStringList{}},
+            {  "brokenEdges", QStringList{}},
+            {      "targets", QVariantMap{}}
+        };
+    };
+    if (!impl_->idle())
+        return makeFailed(QStringLiteral("运行或管理期间不能移动节点"));
+    try
+    {
+        const auto inspection = impl_->editor.inspectMoveNodes(impl_->flow.toStdString(), ids(values), {dx, dy},
+                                                               toPlacementMode(placementMode));
+        QStringList affected;
+        affected.reserve(static_cast<qsizetype>(inspection.affectedEdges.size()));
+        for (const auto &[src, dst] : inspection.affectedEdges)
+            affected.push_back(QString::number(src) + u':' + QString::number(dst));
+        QStringList broken;
+        broken.reserve(static_cast<qsizetype>(inspection.brokenEdges.size()));
+        for (const auto &[src, dst] : inspection.brokenEdges)
+            broken.push_back(QString::number(src) + u':' + QString::number(dst));
+        QVariantMap targets;
+        for (const auto &[id, pt] : inspection.targetPositions)
+            targets.insert(QString::number(id), QVariantMap{{"x", pt.x}, {"y", pt.y}});
+        return {
+            {        "valid", inspection.valid},
+            {   "hasOverlap", inspection.hasOverlap},
+            {      "changed", inspection.changed},
+            {        "error", workbench::q(inspection.error)},
+            {  "brokenCount", static_cast<int>(inspection.brokenRelations.size())},
+            {"affectedEdges", affected},
+            {  "brokenEdges", broken},
+            {      "targets", targets}
+        };
+    }
+    catch (const std::exception &error)
+    {
+        return makeFailed(workbench::q(error.what()));
     }
 }
 
@@ -2054,10 +2133,15 @@ bool AppController::canMoveNodes(const QVariantList &values, int dx, int dy) con
     }
 }
 
-bool AppController::moveNodes(const QVariantList &values, int dx, int dy)
+bool AppController::moveNodes(const QVariantList &values, int dx, int dy, int placementMode, bool disconnectBroken)
 {
-    return impl_->command([&] { return impl_->editor.moveNodes(impl_->flow.toStdString(), ids(values), {dx, dy}); },
-                          true);
+    return impl_->command(
+        [&]
+        {
+            return impl_->editor.moveNodes(impl_->flow.toStdString(), ids(values), {dx, dy},
+                                           toPlacementMode(placementMode), disconnectBroken);
+        },
+        true);
 }
 
 void AppController::deleteNodes(const QVariantList &values)
@@ -2096,17 +2180,58 @@ void AppController::copyNodes(const QVariantList &values)
     }
 }
 
-void AppController::pasteNodes(int x, int y)
+QStringList AppController::pasteNodes(int x, int y)
 {
-    impl_->command(
-        [&]
-        {
-            if (!impl_->clipboard)
-                return false;
-            impl_->editor.pasteSelection(impl_->flow.toStdString(), *impl_->clipboard, {x, y});
-            return true;
-        },
-        true);
+    QStringList pastedIds;
+    if (impl_->command(
+            [&]
+            {
+                if (!impl_->clipboard || impl_->clipboard->nodes.empty())
+                    return false;
+                int minX = impl_->clipboard->nodes.front().position.x;
+                int minY = impl_->clipboard->nodes.front().position.y;
+                for (const auto &node : impl_->clipboard->nodes)
+                {
+                    minX = std::min(minX, node.position.x);
+                    minY = std::min(minY, node.position.y);
+                }
+                const auto mapping = impl_->editor.pasteSelection(
+                    impl_->flow.toStdString(), *impl_->clipboard, {x - minX, y - minY});
+                std::vector<std::pair<GridPoint, NodeId>> ordered;
+                ordered.reserve(mapping.size());
+                if (const auto *flow = impl_->currentFlow())
+                {
+                    for (const auto &[oldId, newId] : mapping)
+                    {
+                        (void)oldId;
+                        const auto found = std::find_if(flow->nodes.begin(), flow->nodes.end(),
+                                                        [newId](const auto &n) { return n.id == newId; });
+                        const GridPoint pos = found != flow->nodes.end() ? found->position : GridPoint{};
+                        ordered.emplace_back(pos, newId);
+                    }
+                }
+                std::sort(ordered.begin(), ordered.end(), [](const auto &lhs, const auto &rhs)
+                {
+                    if (lhs.first.y != rhs.first.y)
+                        return lhs.first.y < rhs.first.y;
+                    if (lhs.first.x != rhs.first.x)
+                        return lhs.first.x < rhs.first.x;
+                    return lhs.second < rhs.second;
+                });
+                pastedIds.reserve(static_cast<qsizetype>(ordered.size()));
+                for (const auto &[pos, newId] : ordered)
+                {
+                    (void)pos;
+                    pastedIds.push_back(QString::number(newId));
+                }
+                return true;
+            },
+            true))
+    {
+        if (!pastedIds.isEmpty())
+            selectNode(pastedIds.first());
+    }
+    return pastedIds;
 }
 
 void AppController::renameNode(const QString &id, const QString &alias)

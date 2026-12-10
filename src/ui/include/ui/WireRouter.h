@@ -25,6 +25,7 @@ struct RoutedWire
     NodeId                    target;
     std::vector<PortRelation> ports;
     std::vector<QPointF>       points;
+    bool                      controlOnly = false;
     // Empty on success; otherwise a Chinese reason for this line only.
     std::string               error;
 };

@@ -44,6 +44,14 @@ bool validOrthogonalRoute(const Avoid::Polygon &path, const std::map<NodeId, QRe
     }
     return true;
 }
+
+bool isControlOnlyEdge(const std::vector<PortRelation> &ports)
+{
+    return !ports.empty() && std::all_of(ports.begin(), ports.end(), [](const PortRelation &relation)
+    {
+        return relation.target.stage == PortStage::Inputs && isReservedPort(PortStage::Inputs, relation.target.port);
+    });
+}
 } // namespace
 
 struct WireRouter::Impl
@@ -65,7 +73,10 @@ const std::vector<RoutedWire> &WireRouter::route(std::span<const NodeBounds> nod
         return impl_->routes;
     Avoid::Router router(Avoid::OrthogonalRouting);
     router.setRoutingParameter(Avoid::shapeBufferDistance, 8);
-    router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, true);
+    router.setRoutingParameter(Avoid::segmentPenalty, 10.0);
+    router.setRoutingParameter(Avoid::idealNudgingDistance, 6.0);
+    router.setRoutingOption(Avoid::performUnifyingNudgingPreprocessingStep, true);
+    router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, false);
     std::map<NodeId, Avoid::ShapeRef *> shapes;
     std::map<NodeId, QRectF>            rectangles;
     for (const auto &node : nodes)
@@ -96,19 +107,21 @@ const std::vector<RoutedWire> &WireRouter::route(std::span<const NodeBounds> nod
                                             { return wire.source == edge.first && wire.target == edge.second; });
             if (found == failed.end())
                 // The line keeps its logical edge and a reason, but no substitute route is drawn.
-                failed.push_back({edge.first, edge.second, {relation}, {}, "连线端点缺少可用节点几何"});
+                failed.push_back({edge.first, edge.second, {relation}, {}, false, "连线端点缺少可用节点几何"});
             else
                 found->ports.push_back(relation);
             continue;
         }
         groups[{relation.source.node, relation.target.node}].push_back(relation);
     }
+    for (auto &wire : failed)
+        wire.controlOnly = isControlOnlyEdge(wire.ports);
     std::vector<std::pair<RoutedWire, Avoid::ConnRef *>> connections;
     for (const auto &[edge, ports] : groups)
     {
         auto *connection = new Avoid::ConnRef(&router, Avoid::ConnEnd(shapes.at(edge.first), 2),
                                               Avoid::ConnEnd(shapes.at(edge.second), 1));
-        connections.push_back({{edge.first, edge.second, ports, {}, {}}, connection});
+        connections.push_back({{edge.first, edge.second, ports, {}, isControlOnlyEdge(ports), {}}, connection});
     }
     router.processTransaction();
     std::vector<RoutedWire> routes;

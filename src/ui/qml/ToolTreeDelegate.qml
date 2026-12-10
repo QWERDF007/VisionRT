@@ -129,6 +129,7 @@ Item {
         height: 32
         visible: pointer.drag.active
         property string toolId: root.toolId
+        property string displayName: root.displayName
         Drag.active: !root.isEditor && pointer.drag.active && root.leaf && (typeof app !== "undefined" && app.workspaceEnabled)
         Drag.keys: ["visionrt/tool"]
         Drag.source: dragPayload

@@ -224,12 +224,14 @@ public:
     Q_INVOKABLE void         filterTools(const QString &text);
     Q_INVOKABLE void         searchNodes(const QString &text);
     Q_INVOKABLE void         locateNode(const QString &flow, const QString &node);
-    Q_INVOKABLE void         addNode(const QString &toolId, int x, int y);
+    Q_INVOKABLE QString      addNode(const QString &toolId, int x, int y, int placementMode = 0);
+    Q_INVOKABLE QVariantMap  inspectMoveNodes(const QVariantList &ids, int dx, int dy, int placementMode = 0) const;
     Q_INVOKABLE bool         canMoveNodes(const QVariantList &ids, int dx, int dy) const;
-    Q_INVOKABLE bool         moveNodes(const QVariantList &ids, int dx, int dy);
+    Q_INVOKABLE bool         moveNodes(const QVariantList &ids, int dx, int dy, int placementMode = 0,
+                                       bool disconnectBroken = false);
     Q_INVOKABLE void         deleteNodes(const QVariantList &ids);
     Q_INVOKABLE void         copyNodes(const QVariantList &ids);
-    Q_INVOKABLE void         pasteNodes(int x, int y);
+    Q_INVOKABLE QStringList  pasteNodes(int x, int y);
     Q_INVOKABLE void         renameNode(const QString &id, const QString &alias);
     Q_INVOKABLE void         addFlow(const QString &name);
     Q_INVOKABLE void         renameFlow(const QString &id, const QString &name);

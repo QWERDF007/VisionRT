@@ -149,13 +149,15 @@ try
         "  width: 480; height: 200\n"
         "  property real scaleValue: 1.0\n"
         "  property string selectedId: ''\n"
+        "  property string focusedId: ''\n"
         "  Item {\n"
         "    id: world; scale: sceneRoot.scaleValue; transformOrigin: Item.TopLeft\n"
         "    Repeater {\n"
         "      model: testModel\n"
         "      NodeDelegate {\n"
         "        x: nodeId === '1' ? 20 : 220; y: 40\n"
-        "        selected: nodeId === sceneRoot.selectedId\n"
+        "        selected: nodeId === sceneRoot.selectedId || sceneRoot.selectedId === 'both'\n"
+        "        focused: nodeId === sceneRoot.focusedId\n"
         "        viewScale: sceneRoot.scaleValue\n"
         "      }\n"
         "    }\n"
@@ -261,12 +263,30 @@ try
     require(node2->property("border").value<QObject *>()->property("width").toInt() == 0,
             "selected missing node stacked a solid border under its dashed border");
 
-    // Selecting node 1 swaps its single border from solid to dashed highlight
+    // Selecting node 1 with focused=false keeps Primary fill; focused=true switches to NodeFocusedFill
     root->setProperty("selectedId", QStringLiteral("1"));
+    root->setProperty("focusedId", QStringLiteral(""));
     QTest::qWait(50);
     require(loader1->property("active").toBool(), "selected node did not activate dashed border");
     require(node1->property("border").value<QObject *>()->property("width").toInt() == 0,
             "selected node stacked a solid border under its dashed border");
+    require(node1->property("color").value<QColor>() == quickui::QuiColor::getInstance()->Primary(),
+            "multi-selected non-focused node did not keep Primary fill");
+
+    root->setProperty("focusedId", QStringLiteral("1"));
+    QTest::qWait(50);
+    require(node1->property("color").value<QColor>() == VisionRTColor::getInstance()->NodeFocusedFill(),
+            "focused selected node did not apply NodeFocusedFill");
+    {
+        const QImage grab = window.grabWindow();
+        require(!grab.isNull(), "failed to grab focused node fill frame");
+        const qreal  dpr    = grab.devicePixelRatio();
+        const QRectF bounds = node1->mapRectToScene(node1->boundingRect());
+        const QRect  bodyArea(qRound((bounds.left() + 10) * dpr), qRound((bounds.top() + 26) * dpr),
+                              qRound((bounds.width() - 20) * dpr), qRound(16 * dpr));
+        require(hasColorNear(grab, bodyArea, VisionRTColor::getInstance()->NodeFocusedFill()),
+                "focused selected node did not render NodeFocusedFill pixels");
+    }
 
     for (double scale : {0.5, 1.0, 2.0})
     {

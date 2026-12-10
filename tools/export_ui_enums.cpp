@@ -12,6 +12,10 @@
 #define VRT_ENUM_HEADER "visionrt/contracts/ROI.h"
 #define VRT_ENUM_CATALOG roi
 #include "EnumCatalog.h"
+#define VRT_ENUM_FILE "core/GridPlacement.def"
+#define VRT_ENUM_HEADER "core/ProjectEditor.h"
+#define VRT_ENUM_CATALOG gridplacement
+#include "EnumCatalog.h"
 #define VRT_ENUM_FILE "ui/UiState.def"
 #define VRT_ENUM_HEADER "ui/UiState.h"
 #define VRT_ENUM_CATALOG ui
@@ -40,5 +44,5 @@ int main(int argc, char **argv)
 #endif
 {
     return visionrt::codegen::run(argc, argv, {protocol::enums, types::enums, roi::enums,
-        ui::enums, runtime::enums, snapshot::enums, python::enums, loglevel::enums});
+        gridplacement::enums, ui::enums, runtime::enums, snapshot::enums, python::enums, loglevel::enums});
 }

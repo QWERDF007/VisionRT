@@ -28,6 +28,28 @@
 - ...
 -->
 
+### 2026-12-09 — 优化流程图视觉语义、间隙插入顺移、蓝橙拖拽预判与统一右键菜单
+
+**目标**
+- 对标 MERLIC 左侧流程图解析并保留 VisionRT 多流程与连线浮卡特性，完成流程图区域的视觉层次升级（焦点浅蓝与从属多选白底、深灰常态与青绿入边/亮蓝出边、纯控制状态虚线、`libavoid` 扇出总线调优）、自由网格间隙插入顺移、蓝/橙拖拽幽灵预判及断链确认弹窗、键盘导航与统一 5 项画布右键菜单（全部新增颜色收口于 `VisionRTColor`）。
+
+**当前状态**
+- 已完成：
+  - Core 层：新增 [GridPlacement.def](src/core/include/core/GridPlacement.def) 并在 [CMakeLists.txt](CMakeLists.txt)、[export_ui_enums.cpp](tools/export_ui_enums.cpp)、[UiTypes.cpp](src/ui/UiTypes.cpp) 导出注册 `GridPlacementMode`；升级 [ProjectEditor.h](src/core/include/core/ProjectEditor.h) / [ProjectEditor.cpp](src/core/ProjectEditor.cpp) 实现 `inspectMoveNodes`、`canMoveNodes`（共享预检）、`moveNodes(..., mode, disconnectBroken)` 原子断链提交与 `addNode(..., mode)` 间隙顺移。
+  - UI C++ 层：[Color.h](src/ui/include/ui/Color.h) / [Color.cpp](src/ui/Color.cpp) 更新 `NodeLine`（`#5A626A`）、`NodeInputLine`（`#009688`）、`NodeOutputLine`（`#0078D4`）并新增 `NodeFocusedFill`、`NodeGhostValidFill`、`NodeGhostWarningFill`、`WireDragValid`、`WireDragWarning`；[WireRouter.h](src/ui/include/ui/WireRouter.h) / [WireRouter.cpp](src/ui/WireRouter.cpp) / [AppControllerRouting.cpp](src/ui/AppControllerRouting.cpp) 支持 `controlOnly` 虚线判据与 `libavoid` 扇出总线调优；[AppController.h](src/ui/include/ui/AppController.h) / [AppController.cpp](src/ui/AppController.cpp) 新增 `inspectMoveNodes` 并升级 `addNode` / `moveNodes` / `pasteNodes` / `wires`。
+  - UI QML 层：新增 [WorkbenchMenuItem.qml](src/ui/qml/WorkbenchMenuItem.qml)、[FlowDragOverlay.qml](src/ui/qml/FlowDragOverlay.qml)、[FlowContextMenu.qml](src/ui/qml/FlowContextMenu.qml)；更新 [NodeDelegate.qml](src/ui/qml/NodeDelegate.qml)、[WireItem.qml](src/ui/qml/WireItem.qml)、[ToolTreeDelegate.qml](src/ui/qml/ToolTreeDelegate.qml)、[FlowCanvas.qml](src/ui/qml/FlowCanvas.qml)（全部颜色绑定 C++ 属性无硬编码）。
+  - 测试与文档：更新 [project_editor_contract.cpp](tests/project_editor_contract.cpp)、[wire_router_contract.cpp](tests/wire_router_contract.cpp)、[node_display_debounce_contract.cpp](tests/node_display_debounce_contract.cpp)、[flow_canvas_scenarios.cpp](tests/flow_canvas_scenarios.cpp)、[workbench_clipboard_contract.cpp](tests/workbench_clipboard_contract.cpp) 与 [library_and_canvas.md](docs/manual/workbench/library_and_canvas.md)、[shortcuts.md](docs/manual/workbench/shortcuts.md)、[docs/README.md](docs/README.md)。
+- 未完成：无（功能、测试、实机截图与手册已全部验证，收尾执行本轮 24 项受管对象 AOCI 增量维护对齐）。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT workbench_contract workbench_clipboard_contract workbench_flows_contract` → 退出码 `0`。
+- `project_editor_contract.exe`、`edge_hierarchy_contract.exe`、`wire_router_contract.exe`、`node_display_debounce_contract.exe`、`workbench_contract.exe --canvas-child`、`workbench_clipboard_contract.exe`、`workbench_flows_contract.exe` → 7/7 全部退出码 `0`。
+- `VisionRT.exe --project examples/综合示例/多分支视觉检测/多分支视觉检测.vrtapp --run-once --screenshot build/evidence/flow_opt_multibranch.png`、`--select-node 3` 及 `识别线缆颜色.vrtapp --run-once` → 均退出码 `0`，目检截图确认聚焦浅蓝底、青绿入边 / 亮蓝出边、深灰常态线及扇出总线绕行正常。
+- `git diff --check` 零告警，全部变更与新增文件 `U+00B7` 计数为 `0`。
+
+**下一步**
+- 按需重新打包发布到目标安装目录，或运行离线手册构建验证文档更新。
+
 ### 2026-12-09 — 修复流程图避障绕行间距、退化直连拦截与拖动预览碰撞校验
 
 **目标**

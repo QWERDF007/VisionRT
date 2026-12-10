@@ -157,13 +157,20 @@ try
     };
     const QPointF blank(surface->width() / 2, surface->height() * 0.85);
     clickAt(window, surface, blank, Qt::RightButton);
-    auto *menu = canvas->findChild<QObject *>("flowBlankMenu");
+    auto *menu = canvas->findChild<QObject *>("flowCanvasMenu");
     require(menu && QTest::qWaitFor([&] { return menu->property("visible").toBool(); }, 2000),
-            "blank right click did not open the clipboard menu");
-    auto *paste = findObjectItem(menu, "flowBlankPaste");
+            "blank right click did not open the unified canvas menu");
+    auto *copyItem   = findObjectItem(menu, "flowMenuCopy");
+    auto *paste      = findObjectItem(menu, "flowMenuPaste");
+    auto *deleteItem = findObjectItem(menu, "flowMenuDelete");
+    auto *renameItem = findObjectItem(menu, "flowMenuRename");
+    auto *runItem    = findObjectItem(menu, "flowMenuRunNode");
     if (!paste)
         paste = findText(menu, "粘贴");
-    require(paste && paste->isEnabled(), "blank menu paste action is missing or disabled");
+    require(copyItem && paste && deleteItem && renameItem && runItem, "unified menu items missing");
+    require(!copyItem->isEnabled() && paste->isEnabled() && !deleteItem->isEnabled() && !renameItem->isEnabled()
+                && !runItem->isEnabled(),
+            "blank canvas menu enablement matrix mismatch");
     QTest::qWait(200);
     auto *popupWindow = paste->window() ? paste->window() : &window;
     const auto point = paste->mapToScene(paste->boundingRect().center()).toPoint();
@@ -175,10 +182,10 @@ try
     idle();
     require(app.nodes().size() == beforeNodes, "blank menu paste did not restore both nodes");
     require(app.wires().size() == afterDeleteWires + 1, "blank menu paste did not recreate the internal wire");
-    const auto gridX = std::lround((blank.x() - canvas->property("panX").toDouble()) / canvas->property("zoom").toDouble()
-                                   / canvas->property("cellWidth").toDouble());
-    const auto gridY = std::lround((blank.y() - canvas->property("panY").toDouble()) / canvas->property("zoom").toDouble()
-                                   / canvas->property("cellHeight").toDouble());
+    const auto gridX = std::floor((blank.x() - canvas->property("panX").toDouble()) / canvas->property("zoom").toDouble()
+                                    / canvas->property("cellWidth").toDouble());
+    const auto gridY = std::floor((blank.y() - canvas->property("panY").toDouble()) / canvas->property("zoom").toDouble()
+                                    / canvas->property("cellHeight").toDouble());
     QSet<QString> pastedIds;
     for (const auto &value : app.nodes())
     {
@@ -190,6 +197,40 @@ try
                 "blank menu paste did not land at the requested grid point");
     }
     require(pastedIds.size() == 2 && hasInternalWire(pastedIds), "pasted nodes lost their internal wire");
+
+    // Fit canvas so both pasted nodes are completely inside the 1200x800 window before clicking
+    require(QMetaObject::invokeMethod(canvas, "fit"), "canvas fit method missing");
+    const auto pastedList = pastedIds.values();
+    auto *firstPasted = findItem(canvas, "flowNode_" + pastedList[0]);
+    auto *secondPasted = findItem(canvas, "flowNode_" + pastedList[1]);
+    require(firstPasted && secondPasted, "pasted node delegates missing");
+    require(QTest::qWaitFor([&] {
+        return surface->boundingRect().contains(firstPasted->mapRectToItem(surface, firstPasted->boundingRect()))
+            && surface->boundingRect().contains(secondPasted->mapRectToItem(surface, secondPasted->boundingRect()));
+    }, 1000), "pasted nodes did not fit into visible canvas");
+    clickItem(window, firstPasted);
+    QTest::mouseClick(&window, Qt::RightButton, Qt::NoModifier,
+                      firstPasted->mapToScene(firstPasted->boundingRect().center()).toPoint());
+    require(QTest::qWaitFor([&] { return menu->property("visible").toBool(); }, 2000),
+            "single node right click did not open unified menu");
+    require(copyItem->isEnabled() && paste->isEnabled() && deleteItem->isEnabled() && renameItem->isEnabled()
+                && runItem->isEnabled(),
+            "single node menu enablement matrix mismatch");
+    QTest::keyClick(paste->window() ? paste->window() : &window, Qt::Key_Escape);
+    require(QTest::qWaitFor([&] { return !menu->property("visible").toBool(); }, 1000),
+            "single node menu did not close on Escape");
+
+    clickItem(window, secondPasted, Qt::ControlModifier);
+    QTest::mouseClick(&window, Qt::RightButton, Qt::NoModifier,
+                      secondPasted->mapToScene(secondPasted->boundingRect().center()).toPoint());
+    require(QTest::qWaitFor([&] { return menu->property("visible").toBool(); }, 2000),
+            "multi-selected node right click did not open unified menu");
+    require(copyItem->isEnabled() && paste->isEnabled() && deleteItem->isEnabled() && !renameItem->isEnabled()
+                && !runItem->isEnabled(),
+            "multi-selected node menu enablement matrix mismatch");
+    QTest::keyClick(paste->window() ? paste->window() : &window, Qt::Key_Escape);
+    require(QTest::qWaitFor([&] { return !menu->property("visible").toBool(); }, 1000),
+            "multi-selected menu did not close on Escape");
     surface->forceActiveFocus();
     QTest::keyClick(&window, Qt::Key_V, Qt::ControlModifier);
     idle();

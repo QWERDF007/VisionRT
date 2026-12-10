@@ -9,6 +9,8 @@
 #include <utility>
 
 namespace visionrt {
+#define VRT_ENUM_FILE "core/GridPlacement.def"
+#include <visionrt/contracts/EnumDeclarations.h>
 
 using DependencyEdge = std::pair<NodeId, NodeId>;
 // Only effective upstream bindings contribute edges. Invalid active references throw.
@@ -76,6 +78,18 @@ struct PortRelations
     std::vector<std::string> errors;
 };
 
+struct MoveInspection
+{
+    bool                        valid      = false;
+    bool                        hasOverlap = false;
+    bool                        changed    = false;
+    std::string                 error;
+    std::map<NodeId, GridPoint> targetPositions;
+    std::vector<PortRelation>   brokenRelations;
+    std::vector<DependencyEdge> affectedEdges;
+    std::vector<DependencyEdge> brokenEdges;
+};
+
 VISIONRT_CORE_API PortRelations portRelations(const FlowDefinition &flow);
 
 // Immutable node configuration captured at copy time. It holds no snapshot,
@@ -132,10 +146,15 @@ public:
     std::string removeFlow(std::string_view flowId);
     std::string copyFlow(std::string_view flowId, std::string name = {});
 
-    NodeId                   addNode(std::string_view flowId, const ToolDefinition &tool, GridPoint preferred);
+    NodeId                   addNode(std::string_view flowId, const ToolDefinition &tool, GridPoint preferred,
+                                     GridPlacementMode mode = GridPlacementMode::Translate);
     bool                     removeNodes(std::string_view flowId, std::span<const NodeId> nodes);
+    MoveInspection           inspectMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta,
+                                              GridPlacementMode mode = GridPlacementMode::Translate) const;
     bool                     canMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta) const noexcept;
-    bool                     moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta);
+    bool                     moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta,
+                                       GridPlacementMode mode = GridPlacementMode::Translate,
+                                       bool disconnectBroken = false);
     CopiedSelection          copySelection(std::string_view flowId, std::span<const NodeId> nodes) const;
     std::map<NodeId, NodeId> pasteSelection(std::string_view targetFlow, const CopiedSelection &selection,
                                             GridPoint preferredOffset);
