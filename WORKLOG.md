@@ -28,6 +28,21 @@
 - ...
 -->
 
+### 2026-12-10 — 逻辑流程按本批图像数量分支
+
+**目标**
+- 迁移依赖「图像读取」旧输出的流程，并在真实宿主中验证分支行为。
+
+**当前状态**
+- 已完成：[逻辑表达式与条件分支](tests/fixtures/projects/逻辑表达式与条件分支.vrtapp)通过当前批文件路径判断图像数量；[流程测试](tests/example_pipelines.cpp)覆盖两张与一张的相反分支。五个随包示例无须改线。
+
+**验证证据**
+- 解析 5 个示例及 3 个测试工程的 `program.json`：只有上述工程的表达式引用旧端口 5，无读图旧端口 4、6 连线或跨流程引用。
+- `ctest --test-dir build -C Release -R ^example_pipelines_contract$ --output-on-failure` 使用新版 VisionTools：改线前提示端口已删除或类型变更，改线后通过，含保存与重新打开验证。
+
+**下一步**
+- 后续复验使用 CMake 配置的 `VISIONRT_TEST_TOOLS_PACKAGE` 指向新版工具包。
+
 ### 2026-12-10 — 统一右键菜单快捷键颜色为 FontPrimary
 
 **目标**

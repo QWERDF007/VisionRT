@@ -277,7 +277,7 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
 void testLogicExpressionPipeline(const std::filesystem::path &toolsPkg, const std::filesystem::path &repoRoot,
                                 PythonRuntime &python)
 {
-    // The Python fixture computes the mean before the expression and branch judge its value.
+    // This fixture branches on the number of files delivered in the current batch.
     QTemporaryDir tmpDir;
     assert((tmpDir.isValid()));
     const auto projectFile = std::filesystem::path(
@@ -306,7 +306,7 @@ void testLogicExpressionPipeline(const std::filesystem::path &toolsPkg, const st
     printExecutionEvidence(repoRoot / "tests/fixtures/projects" / u8"逻辑表达式与条件分支.vrtapp", loaded.project,
                            update);
 
-    // The first image averages 51.0, so the expression result is true and one unit away from 50.
+    // Two paths make a multi-image batch, one image above the threshold.
     const auto expression = snapshot(update, 3);
     assert((expression && expression->status.code == 0));
     assert((std::get<bool>(expression->outputs.at(3))));
@@ -319,6 +319,20 @@ void testLogicExpressionPipeline(const std::filesystem::path &toolsPkg, const st
     assert((!std::get<bool>(branch->outputs.at(3))));
     assert((std::get<std::int32_t>(branch->outputs.at(4)) == 0));
     assert((std::get<std::int32_t>(branch->outputs.at(5)) == 1));
+
+    auto single = loaded.project;
+    single.flows[0].nodes[0].inputs.at(5).literal = std::int32_t{1};
+    RuntimeEngine singleEngine(4);
+    assert((singleEngine.start(single, registry, RunMode::Once).code == 0));
+    const auto singleUpdate = finish(singleEngine);
+    const auto singleExpression = snapshot(singleUpdate, 3);
+    const auto singleBranch = snapshot(singleUpdate, 4);
+    assert((singleExpression && singleExpression->status.code == 0));
+    assert((!std::get<bool>(singleExpression->outputs.at(3))));
+    assert((std::get<double>(singleExpression->outputs.at(4)) == 0.0));
+    assert((singleBranch && singleBranch->status.code == 0));
+    assert((std::get<std::int32_t>(singleBranch->outputs.at(4)) == 1));
+    assert((std::get<std::int32_t>(singleBranch->outputs.at(5)) == 0));
 
     // The authored file must also be what the editor itself would write: saving it again and
     // reloading has to stay free of schema diagnostics.
