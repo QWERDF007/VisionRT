@@ -2133,13 +2133,13 @@ bool AppController::canMoveNodes(const QVariantList &values, int dx, int dy) con
     }
 }
 
-bool AppController::moveNodes(const QVariantList &values, int dx, int dy, int placementMode, bool disconnectBroken)
+bool AppController::moveNodes(const QVariantList &values, int dx, int dy, int placementMode)
 {
     return impl_->command(
         [&]
         {
             return impl_->editor.moveNodes(impl_->flow.toStdString(), ids(values), {dx, dy},
-                                           toPlacementMode(placementMode), disconnectBroken);
+                                           toPlacementMode(placementMode));
         },
         true);
 }

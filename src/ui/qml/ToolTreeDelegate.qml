@@ -121,6 +121,17 @@ Item {
         }
     }
 
+    Connections {
+        target: root.Window.window
+        function onActiveChanged() {
+            if (root.Window.window && !root.Window.window.active) {
+                root.isHovered = false;
+                if (dragPayload.Drag.active)
+                    dragPayload.Drag.cancel();
+            }
+        }
+    }
+
     Item {
         id: dragPayload
         parent: root.Window.window ? root.Window.window.contentItem : root
@@ -129,7 +140,6 @@ Item {
         height: 32
         visible: pointer.drag.active
         property string toolId: root.toolId
-        property string displayName: root.displayName
         Drag.active: !root.isEditor && pointer.drag.active && root.leaf && (typeof app !== "undefined" && app.workspaceEnabled)
         Drag.keys: ["visionrt/tool"]
         Drag.source: dragPayload
@@ -157,7 +167,11 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onEntered: root.isHovered = true
         onExited: root.isHovered = false
-        onCanceled: root.isHovered = false
+        onCanceled: {
+            root.isHovered = false;
+            if (dragPayload.Drag.active)
+                dragPayload.Drag.cancel();
+        }
         preventStealing: root.leaf && !root.isEditor
         drag.target: !root.isEditor && root.leaf && (typeof app !== "undefined" && app.workspaceEnabled) ? dragPayload : null
         drag.threshold: Qt.styleHints.startDragDistance

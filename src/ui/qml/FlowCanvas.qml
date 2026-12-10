@@ -20,7 +20,6 @@ FocusScope {
     property point pressPoint: Qt.point(0, 0)
     property point lastPoint: Qt.point(0, 0)
     property string dragAnchorNode: ""
-    property point dragPressLocal: Qt.point(VisionRTSize.NodeWidth / 2, VisionRTSize.NodeHeight / 2)
     property bool narrowSelectionOnRelease: false
     enum Gesture {
         None,
@@ -50,7 +49,6 @@ FocusScope {
         return null;
     }
     property var dragPreview: null
-    property var pendingMove: null
     property bool hoverCardVisible: false
     // Every model row notification bumps this, so a hover card never keeps a copy taken before the
     // current execution snapshot arrived.
@@ -91,11 +89,21 @@ FocusScope {
     }
     function clearDragPreview() {
         root.dragPreview = null;
-        root.pendingMove = null;
         root.dragAnchorNode = "";
     }
+    function cancelActiveGesture() {
+        root.gesture = FlowCanvas.Gesture.None;
+        root.moved = false;
+        root.narrowSelectionOnRelease = false;
+        root.clearDragPreview();
+    }
     function edgeInList(list, key) {
-        return Array.isArray(list) && list.indexOf(key) !== -1;
+        if (!list || list.length === undefined)
+            return false;
+        for (let i = 0; i < list.length; ++i)
+            if (list[i] === key)
+                return true;
+        return false;
     }
     function wireZ(modelData) {
         const key = modelData.source + ":" + modelData.target;
@@ -112,12 +120,8 @@ FocusScope {
     }
     function wireColor(modelData) {
         const key = modelData.source + ":" + modelData.target;
-        if (root.dragPreview && root.dragPreview.active) {
-            if (root.edgeInList(root.dragPreview.brokenEdges, key))
-                return VisionRTColor.WireDragWarning;
-            if (root.edgeInList(root.dragPreview.affectedEdges, key))
-                return VisionRTColor.WireDragValid;
-        }
+        if (root.dragPreview && root.dragPreview.active && root.edgeInList(root.dragPreview.brokenEdges, key))
+            return VisionRTColor.NodeRed;
         if (modelData.error)
             return QuiColor.Error;
         if (root.selectedWire === key)
@@ -231,6 +235,15 @@ FocusScope {
         panY = py - (py - panY) * next / zoom;
         zoom = next;
     }
+    function zoomTo(targetZoom) {
+        const clamped = Math.max(0.15, Math.min(3.0, targetZoom));
+        if (Math.abs(clamped - zoom) < 1e-4)
+            return;
+        zoomAt(clamped / zoom, surface.width / 2, surface.height / 2);
+    }
+    function zoomStep(factor) {
+        zoomAt(factor, surface.width / 2, surface.height / 2);
+    }
     function resolveDropPlacement(worldX, worldY, movingIds) {
         const movingSet = {};
         for (const id of movingIds)
@@ -247,63 +260,106 @@ FocusScope {
         }
         const W = VisionRTSize.NodeWidth;
         const H = VisionRTSize.NodeHeight;
+        const gapW = cellWidth - W;
+        const gapH = cellHeight - H;
         const col = Math.floor(worldX / cellWidth);
         const row = Math.floor(worldY / cellHeight);
         const u = worldX - col * cellWidth;
         const v = worldY - row * cellHeight;
         const hasCell = function (cx, cy) { return !!occupied[cx + "," + cy]; };
 
-        if (v >= H) {
-            if (hasCell(col, row + 1) || (hasCell(col, row) && !!occupiedRows[row + 1]))
-                return { col: col, row: row + 1, mode: GridPlacementMode.InsertRow, insertIndex: row + 1 };
-            const snapRow = v >= H + (cellHeight - H) / 2 ? row + 1 : row;
-            return { col: col, row: snapRow, mode: GridPlacementMode.Translate, insertIndex: snapRow };
-        }
-        if (u >= W) {
-            if (hasCell(col + 1, row) || (hasCell(col, row) && !!occupiedCols[col + 1]))
-                return { col: col + 1, row: row, mode: GridPlacementMode.InsertColumn, insertIndex: col + 1 };
-            const snapCol = u >= W + (cellWidth - W) / 2 ? col + 1 : col;
-            return { col: snapCol, row: row, mode: GridPlacementMode.Translate, insertIndex: snapCol };
-        }
-        if (hasCell(col, row)) {
-            const dv = Math.min(v / H, (H - v) / H);
-            const du = Math.min(u / W, (W - u) / W);
-            if (dv <= du) {
-                const insertRow = v < H / 2 ? row : row + 1;
-                return { col: col, row: insertRow, mode: GridPlacementMode.InsertRow, insertIndex: insertRow };
+        if (u < W && v < H && hasCell(col, row)) {
+            const dTop = v / H;
+            const dBottom = (H - v) / H;
+            const dLeft = u / W;
+            const dRight = (W - u) / W;
+            const minDist = Math.min(dTop, dBottom, dLeft, dRight);
+            if (minDist === dLeft)
+                return { col: col, row: row, mode: GridPlacementMode.InsertColumn, insertCue: { x: col, y: row, side: "left" } };
+            if (minDist === dTop)
+                return { col: col, row: row, mode: GridPlacementMode.InsertRow, insertCue: { x: col, y: row, side: "top" } };
+            if (minDist === dRight) {
+                const needShift = hasCell(col + 1, row) || (movingIds.length > 1 && !!occupiedCols[col + 1]);
+                return { col: col + 1, row: row, mode: needShift ? GridPlacementMode.InsertColumn : GridPlacementMode.Translate, insertCue: { x: col, y: row, side: "right" } };
             }
-            const insertCol = u < W / 2 ? col : col + 1;
-            return { col: insertCol, row: row, mode: GridPlacementMode.InsertColumn, insertIndex: insertCol };
+            const needRowShift = hasCell(col, row + 1) || (movingIds.length > 1 && !!occupiedRows[row + 1]);
+            return { col: col, row: row + 1, mode: needRowShift ? GridPlacementMode.InsertRow : GridPlacementMode.Translate, insertCue: { x: col, y: row, side: "bottom" } };
         }
-        return { col: col, row: row, mode: GridPlacementMode.Translate, insertIndex: col };
+        if (v >= H && u < W) {
+            if (hasCell(col, row) && hasCell(col, row + 1)) {
+                const cue = v < H + gapH / 2 ? { x: col, y: row, side: "bottom" } : { x: col, y: row + 1, side: "top" };
+                return { col: col, row: row + 1, mode: GridPlacementMode.InsertRow, insertCue: cue };
+            }
+            if (hasCell(col, row + 1))
+                return { col: col, row: row + 1, mode: GridPlacementMode.InsertRow, insertCue: { x: col, y: row + 1, side: "top" } };
+            if (hasCell(col, row)) {
+                const mode = occupiedRows[row + 1] ? GridPlacementMode.InsertRow : GridPlacementMode.Translate;
+                return { col: col, row: row + 1, mode: mode, insertCue: { x: col, y: row, side: "bottom" } };
+            }
+            const snapRow = v >= H + gapH / 2 ? row + 1 : row;
+            return { col: col, row: snapRow, mode: GridPlacementMode.Translate, insertCue: null };
+        }
+        if (u >= W && v < H) {
+            if (hasCell(col, row) && hasCell(col + 1, row)) {
+                const cue = u < W + gapW / 2 ? { x: col, y: row, side: "right" } : { x: col + 1, y: row, side: "left" };
+                return { col: col + 1, row: row, mode: GridPlacementMode.InsertColumn, insertCue: cue };
+            }
+            if (hasCell(col + 1, row))
+                return { col: col + 1, row: row, mode: GridPlacementMode.InsertColumn, insertCue: { x: col + 1, y: row, side: "left" } };
+            if (hasCell(col, row)) {
+                const mode = occupiedCols[col + 1] ? GridPlacementMode.InsertColumn : GridPlacementMode.Translate;
+                return { col: col + 1, row: row, mode: mode, insertCue: { x: col, y: row, side: "right" } };
+            }
+            const snapCol = u >= W + gapW / 2 ? col + 1 : col;
+            return { col: snapCol, row: row, mode: GridPlacementMode.Translate, insertCue: null };
+        }
+        const snapCol = u >= W + gapW / 2 ? col + 1 : col;
+        const snapRow = v >= H + gapH / 2 ? row + 1 : row;
+        return { col: snapCol, row: snapRow, mode: GridPlacementMode.Translate, insertCue: null };
+    }
+    function buildGhostNodes(targets) {
+        const ghosts = [];
+        for (const id of selection) {
+            const target = targets ? targets[id] : null;
+            if (!target)
+                continue;
+            ghosts.push({
+                x: target.x,
+                y: target.y
+            });
+        }
+        return ghosts;
+    }
+    function cueSignature(cue) {
+        return cue ? (cue.x + "," + cue.y + "," + cue.side) : "";
     }
     function updateMovePreview(p) {
         if (!dragAnchorNode)
             return;
         const worldP = Qt.point((p.x - panX) / zoom, (p.y - panY) / zoom);
-        const cardCenterX = worldP.x - dragPressLocal.x + VisionRTSize.NodeWidth / 2;
-        const cardCenterY = worldP.y - dragPressLocal.y + VisionRTSize.NodeHeight / 2;
         const anchorPos = app.nodePosition(dragAnchorNode);
-        const placement = resolveDropPlacement(cardCenterX, cardCenterY, selection);
+        const placement = resolveDropPlacement(worldP.x, worldP.y, selection);
         const dx = placement.col - anchorPos.x;
         const dy = placement.row - anchorPos.y;
         const mode = (dx === 0 && dy === 0) ? GridPlacementMode.Translate : placement.mode;
+        const cue = (dx === 0 && dy === 0) ? null : placement.insertCue;
+        const nextCueKey = cueSignature(cue);
 
-        if (dragPreview && dragPreview.isExistingMove && dragPreview.dx === dx && dragPreview.dy === dy && dragPreview.mode === mode)
+        if (dragPreview && dragPreview.isExistingMove && dragPreview.dx === dx && dragPreview.dy === dy
+                && dragPreview.mode === mode && dragPreview.cueKey === nextCueKey)
             return;
 
         if (dx === 0 && dy === 0) {
             dragPreview = {
                 active: false,
-                valid: true,
-                changed: false,
+                committable: false,
                 warning: false,
                 isExistingMove: true,
                 mode: mode,
                 dx: 0,
                 dy: 0,
-                insertIndex: 0,
-                brokenCount: 0,
+                cueKey: "",
+                insertCue: null,
                 affectedEdges: [],
                 brokenEdges: [],
                 ghostNodes: []
@@ -312,18 +368,36 @@ FocusScope {
         }
 
         const info = app.inspectMoveNodes(selection, dx, dy, mode);
+        if (info.hasOverlap || info.brokenCount > 0) {
+            const ghosts = buildGhostNodes(info.targets);
+            dragPreview = {
+                active: ghosts.length > 0,
+                committable: false,
+                warning: true,
+                isExistingMove: true,
+                mode: mode,
+                dx: dx,
+                dy: dy,
+                cueKey: nextCueKey,
+                insertCue: cue,
+                affectedEdges: info.affectedEdges || [],
+                brokenEdges: info.brokenEdges || [],
+                ghostNodes: ghosts
+            };
+            return;
+        }
+
         if (!info.valid || !info.changed) {
             dragPreview = {
                 active: false,
-                valid: false,
-                changed: false,
+                committable: false,
                 warning: false,
                 isExistingMove: true,
                 mode: mode,
                 dx: dx,
                 dy: dy,
-                insertIndex: 0,
-                brokenCount: 0,
+                cueKey: "",
+                insertCue: null,
                 affectedEdges: [],
                 brokenEdges: [],
                 ghostNodes: []
@@ -331,36 +405,19 @@ FocusScope {
             return;
         }
 
-        const ghosts = [];
-        let minX = Infinity, minY = Infinity;
-        for (const id of selection) {
-            const target = info.targets[id];
-            if (!target)
-                continue;
-            const rec = app.nodeRecord(id);
-            minX = Math.min(minX, target.x);
-            minY = Math.min(minY, target.y);
-            ghosts.push({
-                x: target.x,
-                y: target.y,
-                toolName: rec ? rec.toolName : "",
-                title: rec ? rec.title : id
-            });
-        }
-        const insertIdx = mode === GridPlacementMode.InsertRow ? minY : (mode === GridPlacementMode.InsertColumn ? minX : placement.col);
+        const ghosts = buildGhostNodes(info.targets);
         dragPreview = {
-            active: true,
-            valid: true,
-            changed: true,
-            warning: info.brokenCount > 0,
+            active: ghosts.length > 0,
+            committable: ghosts.length > 0,
+            warning: false,
             isExistingMove: true,
             mode: mode,
             dx: dx,
             dy: dy,
-            insertIndex: insertIdx,
-            brokenCount: info.brokenCount,
+            cueKey: nextCueKey,
+            insertCue: cue,
             affectedEdges: info.affectedEdges || [],
-            brokenEdges: info.brokenEdges || [],
+            brokenEdges: [],
             ghostNodes: ghosts
         };
     }
@@ -372,24 +429,21 @@ FocusScope {
         const worldX = (x - root.panX) / root.zoom;
         const worldY = (y - root.panY) / root.zoom;
         const placement = resolveDropPlacement(worldX, worldY, []);
-        const toolTitle = source.displayName || source.toolId;
         dragPreview = {
             active: true,
-            valid: true,
+            committable: true,
             warning: false,
             isExistingMove: false,
             mode: placement.mode,
             dx: placement.col,
             dy: placement.row,
-            insertIndex: placement.insertIndex,
-            brokenCount: 0,
+            cueKey: cueSignature(placement.insertCue),
+            insertCue: placement.insertCue,
             affectedEdges: [],
             brokenEdges: [],
             ghostNodes: [{
                 x: placement.col,
-                y: placement.row,
-                toolName: toolTitle,
-                title: toolTitle
+                y: placement.row
             }]
         };
     }
@@ -466,6 +520,7 @@ FocusScope {
     function beginNode(mouse, item) {
         if (app.closing)
             return;
+        root.clearDragPreview();
         root.hideHover();
         root.selectedWire = "";
         surface.forceActiveFocus();
@@ -535,7 +590,6 @@ FocusScope {
         }
         if (app.workspaceEnabled && selected(item.nodeId)) {
             dragAnchorNode = item.nodeId;
-            dragPressLocal = Qt.point(Math.max(0, Math.min(VisionRTSize.NodeWidth, mouse.x)), Math.max(0, Math.min(VisionRTSize.NodeHeight, mouse.y)));
             gesture = FlowCanvas.Gesture.Nodes;
         } else {
             gesture = FlowCanvas.Gesture.None;
@@ -563,25 +617,11 @@ FocusScope {
         }
         narrowSelectionOnRelease = false;
         if (!app.workspaceEnabled) {
-            gesture = FlowCanvas.Gesture.None;
-            clearDragPreview();
+            cancelActiveGesture();
             return;
         }
-        if (gesture === FlowCanvas.Gesture.Nodes && moved && dragPreview && dragPreview.active && dragPreview.valid && dragPreview.changed) {
-            if (dragPreview.brokenCount > 0) {
-                pendingMove = {
-                    ids: selection.slice(),
-                    dx: dragPreview.dx,
-                    dy: dragPreview.dy,
-                    mode: dragPreview.mode,
-                    brokenCount: dragPreview.brokenCount
-                };
-                gesture = FlowCanvas.Gesture.None;
-                confirmMoveDialog.open();
-                return;
-            }
-            app.moveNodes(selection, dragPreview.dx, dragPreview.dy, dragPreview.mode, false);
-        }
+        if (gesture === FlowCanvas.Gesture.Nodes && moved && dragPreview && dragPreview.active && dragPreview.committable)
+            app.moveNodes(selection, dragPreview.dx, dragPreview.dy, dragPreview.mode);
         if (mouse.button === Qt.RightButton && !moved) {
             if (!selected(item.nodeId)) {
                 selection = [item.nodeId];
@@ -592,8 +632,7 @@ FocusScope {
             contextOnNode = true;
             canvasMenu.popup();
         }
-        gesture = FlowCanvas.Gesture.None;
-        clearDragPreview();
+        cancelActiveGesture();
     }
     function openName(operation, value) {
         nameOperation = operation;
@@ -641,9 +680,7 @@ FocusScope {
                 }
                 return;
             }
-            root.clearDragPreview();
-            if (confirmMoveDialog.visible)
-                confirmMoveDialog.close();
+            root.cancelActiveGesture();
             root.rememberView();
             root.viewedFlow = app.currentFlow;
             let view = root.flowViews[app.currentFlow];
@@ -657,20 +694,15 @@ FocusScope {
             Qt.callLater(root.updateRoutes);
         }
         function onWorkspaceEnabledChanged() {
-            if (!app.workspaceEnabled) {
-                root.clearDragPreview();
-                if (confirmMoveDialog.visible)
-                    confirmMoveDialog.close();
-            }
+            if (!app.workspaceEnabled)
+                root.cancelActiveGesture();
         }
         function onNodeLocated(id) {
             root.centerNode(id);
         }
         function onProjectReplaced() {
             root.hideHover();
-            root.clearDragPreview();
-            if (confirmMoveDialog.visible)
-                confirmMoveDialog.close();
+            root.cancelActiveGesture();
             root.selectedWire = "";
             root.flowViews = ({});
             root.selection = [];
@@ -680,7 +712,7 @@ FocusScope {
             fitTimer.restart();
         }
         function onNodesChanged() {
-            root.clearDragPreview();
+            root.cancelActiveGesture();
             if (!root.selectedConnection)
                 root.selectedWire = "";
             root.selection = root.selection.filter(function (id) {
@@ -716,8 +748,10 @@ FocusScope {
     Connections {
         target: root.Window.window
         function onActiveChanged() {
-            if (root.Window.window && !root.Window.window.active)
+            if (root.Window.window && !root.Window.window.active) {
                 root.hideHover();
+                root.cancelActiveGesture();
+            }
         }
     }
     Timer {
@@ -750,7 +784,6 @@ FocusScope {
                 app.locateNode(result.flow, result.node);
                 surface.forceActiveFocus();
             }
-            onFitRequested: root.fit()
             onFlowSelectionRequested: function (id, selected) {
                 app.setFlowSelected(id, selected);
             }
@@ -864,6 +897,7 @@ FocusScope {
                 enabled: !app.closing
                 onPressed: function (mouse) {
                     surface.forceActiveFocus();
+                    root.clearDragPreview();
                     root.hideHover();
                     root.selectedWire = "";
                     root.pressPoint = Qt.point(mouse.x, mouse.y);
@@ -912,6 +946,7 @@ FocusScope {
                     }
                     root.gesture = FlowCanvas.Gesture.None;
                 }
+                onCanceled: root.cancelActiveGesture()
                 onDoubleClicked: function (mouse) {
                     if (mouse.button === Qt.LeftButton)
                         root.fit();
@@ -975,6 +1010,7 @@ FocusScope {
                         onPointerReleased: function (mouse, item) {
                             root.endNode(mouse, item);
                         }
+                        onPointerCanceled: root.cancelActiveGesture()
                         onExecuteRequested: {
                             app.selectNode(nodeId);
                             app.runNode();
@@ -1002,7 +1038,7 @@ FocusScope {
                 anchors.left: parent.left
                 anchors.bottom: parent.bottom
                 anchors.margins: 5
-                width: Math.min(420, parent.width - 16)
+                width: Math.min(420, Math.max(120, parent.width - zoomToolbar.width - 20))
                 height: relationsColumn.implicitHeight + 16
                 color: QuiColor.Primary
                 border.color: QuiColor.Border
@@ -1126,6 +1162,22 @@ FocusScope {
                     surface.forceActiveFocus();
                 }
             }
+            FlowZoomToolbar {
+                id: zoomToolbar
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 5
+                z: 18
+                enabled: !app.closing
+                zoom: root.zoom
+                onZoomToRequested: function (targetZoom) {
+                    root.zoomTo(targetZoom);
+                }
+                onZoomStepRequested: function (factor) {
+                    root.zoomStep(factor);
+                }
+                onFitRequested: root.fit()
+            }
         }
     }
 
@@ -1189,25 +1241,6 @@ FocusScope {
             enabled: app.workspaceEnabled && app.flows.length > 1
             onTriggered: deleteFlowDialog.open()
         }
-    }
-    WorkbenchDialog {
-        id: confirmMoveDialog
-        objectName: "flowMoveConfirmDialog"
-        title: "移动节点"
-        positiveText: "是"
-        negativeText: "否"
-        message: root.pendingMove
-            ? ("将所选节点移动到新位置时，" + root.pendingMove.brokenCount + " 条现有连接将被断开。是否确定继续并断开连接？")
-            : ""
-        onPositiveClicked: {
-            if (root.pendingMove) {
-                const move = root.pendingMove;
-                root.clearDragPreview();
-                app.moveNodes(move.ids, move.dx, move.dy, move.mode, true);
-            }
-        }
-        onNegativeClicked: root.clearDragPreview()
-        onClosed: root.clearDragPreview()
     }
     WorkbenchDialog {
         id: deleteFlowDialog

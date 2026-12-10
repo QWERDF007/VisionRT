@@ -10,7 +10,6 @@ Rectangle {
     required property QtObject controller
     signal fitRequested
     signal zoomRequested(real factor)
-    signal oneToOneRequested
 
     implicitWidth: VisionRTSize.BarSize
     color: QuiColor.Primary
@@ -67,7 +66,7 @@ Rectangle {
             WorkbenchActionButton {
                 objectName: "easyTouchToggle"
                 text: root.controller.easyTouchEnabled ? (root.controller.assistAvailable ? (root.controller.assistSupportsAppend ? "智能点选：已开启，Ctrl+单击追加" : "智能点选：已开启") : "智能点选（EasyTouch）：已开启，" + (root.controller.assistDisabledReason || "当前不可用")) : "智能点选（EasyTouch）：已关闭"
-                iconSource: QuiFontIcon.Search
+                iconSource: QuiFontIcon.Touchscreen
                 Layout.alignment: Qt.AlignHCenter
                 checkable: false
                 checked: root.controller.easyTouchEnabled
@@ -80,17 +79,6 @@ Rectangle {
                 Accessible.checkable: true
                 Accessible.checked: root.controller.easyTouchEnabled
                 onClicked: root.controller.setEasyTouchEnabled(!root.controller.easyTouchEnabled)
-            }
-            WorkbenchSeparator {
-                orientation: Qt.Horizontal
-                Layout.alignment: Qt.AlignHCenter
-            }
-            WorkbenchActionButton {
-                text: "1:1 像素显示"
-                iconSource: QuiFontIcon.Photo2
-                Layout.alignment: Qt.AlignHCenter
-                iconColor: hovered ? QuiColor.Highlight : QuiColor.FontPrimary
-                onClicked: root.oneToOneRequested()
             }
         }
     }

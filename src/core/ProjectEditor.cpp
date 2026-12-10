@@ -1403,6 +1403,14 @@ MoveInspection inspectMoveTargets(const FlowDefinition &target, std::span<const 
         maxDestY = std::max(maxDestY, position.y);
     }
 
+    auto candidatePos = [&](NodeId id) -> std::optional<GridPoint>
+    {
+        const auto it = result.targetPositions.find(id);
+        if (it != result.targetPositions.end())
+            return it->second;
+        return std::nullopt;
+    };
+
     if (mode == GridPlacementMode::Translate)
     {
         for (const auto &node : target.nodes)
@@ -1411,6 +1419,7 @@ MoveInspection inspectMoveTargets(const FlowDefinition &target, std::span<const 
             {
                 result.hasOverlap = true;
                 result.error      = "移动位置与已有节点重叠";
+                collectAffectedEdges(candidatePos);
                 return result;
             }
         }
@@ -1448,13 +1457,6 @@ MoveInspection inspectMoveTargets(const FlowDefinition &target, std::span<const 
         }
     }
 
-    auto candidatePos = [&](NodeId id) -> std::optional<GridPoint>
-    {
-        const auto it = result.targetPositions.find(id);
-        if (it != result.targetPositions.end())
-            return it->second;
-        return std::nullopt;
-    };
     collectAffectedEdges(candidatePos);
     result.valid = true;
     return result;
@@ -1485,7 +1487,7 @@ bool ProjectEditor::canMoveNodes(std::string_view flowId, std::span<const NodeId
 }
 
 bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta,
-                              GridPlacementMode mode, bool disconnectBroken)
+                              GridPlacementMode mode)
 {
     requireIdle();
     const auto inspection = inspectMoveTargets(flow(flowId), nodes, delta, mode);
@@ -1493,47 +1495,17 @@ bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> n
         throw ContractError(inspection.error);
     if (!inspection.changed)
         return false;
-    if (!inspection.brokenRelations.empty() && !disconnectBroken)
+    if (!inspection.brokenRelations.empty())
         throw ContractError("移动后连接不再满足上下层关系");
 
-    if (inspection.brokenRelations.empty())
-    {
-        auto &target = flow(flowId);
-        for (auto &node : target.nodes)
-        {
-            const auto it = inspection.targetPositions.find(node.id);
-            if (it != inspection.targetPositions.end())
-                node.position = it->second;
-        }
-        project_.dirty = true;
-        return true;
-    }
-
-    ProjectEditor edit(project_);
-    auto         &target = edit.flow(flowId);
-    requireIncrement(target.structureRevision);
-    std::set<NodeId> affectedTargets;
-    for (const auto &relation : inspection.brokenRelations)
-        affectedTargets.insert(relation.target.node);
-    for (const auto targetId : affectedTargets)
-        requireIncrement(findNode(target, targetId).executionRevision);
-
+    auto &target = flow(flowId);
     for (auto &node : target.nodes)
     {
         const auto it = inspection.targetPositions.find(node.id);
         if (it != inspection.targetPositions.end())
             node.position = it->second;
     }
-    for (const auto &relation : inspection.brokenRelations)
-    {
-        auto &node    = findNode(target, relation.target.node);
-        auto &binding = node.stageBindings(relation.target.stage).at(relation.target.port);
-        binding.source.reset();
-    }
-    for (const auto targetId : affectedTargets)
-        ++findNode(target, targetId).executionRevision;
-    ++target.structureRevision;
-    commit(std::move(edit.project_));
+    project_.dirty = true;
     return true;
 }
 

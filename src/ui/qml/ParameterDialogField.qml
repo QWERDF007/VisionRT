@@ -128,8 +128,6 @@ Item {
                 text: root.actionText
                 enabled: root.enabled
                 onClicked: root.actionRequested()
-                ToolTip.visible: hovered && text.length > 0
-                ToolTip.text: text
             }
         }
     }

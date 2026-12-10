@@ -3,6 +3,7 @@
 #include "ui/AppController.h"
 #include "ui/NodeListModel.h"
 #include "WorkbenchFixtures.h"
+#include "ui/Color.h"
 #include "ui/UiTypes.h"
 #include <quickui/Color.h>
 
@@ -243,10 +244,14 @@ void flowCanvasContract()
     require(zoomedWire != nullptr && readRoute(zoomedWire) == unscaledRoute,
             "canvas zoom changes the world-coordinate wire path");
     canvas->setProperty("zoom", originalZoom);
-    // Dragging node 2 shows ghost preview while original node stays at origin;
-    // invalid hierarchy turns preview orange and prompts confirmation dialog on release.
+    // Dragging node 2 shows hollow dashed preview box while original node stays at origin;
+    // invalid hierarchy turns preview red and restores original position without popup/disconnect on release.
     auto *node2 = findItem(findItem, canvas, QStringLiteral("flowNode_2"));
     require(node2 != nullptr, "node 2 missing before drag preview check");
+    require(canvas->findChild<QObject *>(QStringLiteral("flowMoveConfirmDialog")) == nullptr,
+            "removed flowMoveConfirmDialog should not exist");
+    auto *dragOverlay = findItem(findItem, canvas, QStringLiteral("flowDragOverlay"));
+    require(dragOverlay != nullptr, "flowDragOverlay missing");
     const auto node2BeforePos = app.nodePosition(QStringLiteral("2"));
     const auto node2Start = node2->mapToScene(node2->boundingRect().center()).toPoint();
     QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, node2Start);
@@ -260,35 +265,62 @@ void flowCanvasContract()
             "valid drag preview update failed");
     {
         const auto preview = readPreview();
-        require(preview.value("active").toBool() && preview.value("valid").toBool() && !preview.value("warning").toBool(),
-                "valid adjacent drag did not activate blue ghost preview");
+        require(preview.value("active").toBool() && preview.value("committable").toBool()
+                    && !preview.value("warning").toBool(),
+                "valid adjacent drag did not activate blue dashed box preview");
+        require(dragOverlay->isVisible(), "drag overlay not visible during valid drag");
+        require(canvas->findChild<QObject *>(QStringLiteral("flowDragIndicator")) == nullptr,
+                "legacy drag indicator line/dot should not exist");
+        auto *targetBox = findItem(findItem, dragOverlay, QStringLiteral("flowDragTargetBox_0"));
+        require(targetBox != nullptr
+                    && targetBox->property("borderColor").value<QColor>() == quickui::QuiColor::getInstance()->Highlight(),
+                "valid drag target box missing or not using Highlight color");
         require(qFuzzyCompare(node2->x(), node2BeforePos.x() * columnWidth),
-                "original node moved during ghost preview");
+                "original node moved during dashed preview");
+        require(qFuzzyCompare(node2->opacity(), 0.45), "dragged source node did not dim to 0.45 opacity");
     }
-    // Dragging onto row of upstream node 1 (y = -1) shows orange warning preview
-    const auto invalidUpper = surface->mapFromScene(node2Start + QPointF(0, -rowHeight * originalZoom));
-    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, invalidUpper)),
-            "hierarchy warning drag update failed");
+    // Moving cursor just inside target node edge (12px inside edge, not center) immediately activates
+    // MERLIC-style edge insertion cue (blue for valid, red for hierarchy violation).
+    auto *node1ForCue = findItem(findItem, canvas, QStringLiteral("flowNode_1"));
+    require(node1ForCue != nullptr, "node 1 missing before red edge cue check");
+    const auto node1RightEdge = surface->mapFromScene(node1ForCue->mapToScene(QPointF(160 - 12, 32)));
+    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, node1RightEdge)),
+            "edge warning drag update failed");
     {
         const auto preview = readPreview();
         require(preview.value("active").toBool() && preview.value("warning").toBool()
-                    && preview.value("brokenCount").toInt() > 0,
-                "hierarchy-violating drag did not activate orange warning preview");
+                    && !preview.value("committable").toBool(),
+                "cursor inside target node 1 right edge did not activate red warning cue");
+        auto *cue = findItem(findItem, dragOverlay, QStringLiteral("flowDragInsertCue"));
+        auto *wire12 = findItem(findItem, canvas, QStringLiteral("flowWire_1_2"));
+        require(cue != nullptr && cue->isVisible()
+                    && cue->property("side").toString() == QStringLiteral("right")
+                    && cue->property("cueColor").value<QColor>() == visionrt::VisionRTColor::getInstance()->NodeRed(),
+                "edge warning cue side or red color mismatch");
+        require(wire12 != nullptr
+                    && wire12->property("lineColor").value<QColor>() == visionrt::VisionRTColor::getInstance()->NodeRed(),
+                "broken wire during invalid edge drag is not red");
     }
-    QTest::mouseMove(&window, (node2Start + QPointF(0, -rowHeight * originalZoom)).toPoint(), 20);
+    const auto wiresBeforeInvalidRelease = app.wires().size();
+    QTest::mouseMove(&window, node1ForCue->mapToScene(QPointF(160 - 12, 32)).toPoint(), 20);
     QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier,
-                        (node2Start + QPointF(0, -rowHeight * originalZoom)).toPoint());
-    auto *confirmDialog = canvas->findChild<QObject *>(QStringLiteral("flowMoveConfirmDialog"));
-    require(confirmDialog && QTest::qWaitFor([&] { return confirmDialog->property("visible").toBool(); }, 1000),
-            "releasing orange warning drag did not open move confirmation dialog");
-    auto *cancelBtn = confirmDialog->findChild<QQuickItem *>(QStringLiteral("negative_btn"));
-    require(cancelBtn != nullptr, "move confirmation dialog negative button missing");
-    QTest::mouseClick(cancelBtn->window() ? cancelBtn->window() : &window, Qt::LeftButton, Qt::NoModifier,
-                      cancelBtn->mapToScene(cancelBtn->boundingRect().center()).toPoint());
-    require(QTest::qWaitFor([&] { return !confirmDialog->property("visible").toBool(); }, 1000),
-            "move confirmation dialog did not close on negative click");
-    require(app.nodePosition(QStringLiteral("2")) == node2BeforePos,
-            "canceling move confirmation still moved the node");
+                        node1ForCue->mapToScene(QPointF(160 - 12, 32)).toPoint());
+    require(QTest::qWaitFor([&] { return !dragOverlay->isVisible() && qFuzzyCompare(node2->opacity(), 1.0); }, 1000),
+            "releasing warning drag did not clear overlay or restore node opacity");
+    require(app.nodePosition(QStringLiteral("2")) == node2BeforePos
+                && app.wires().size() == wiresBeforeInvalidRelease,
+            "releasing warning drag moved node or disconnected wires");
+
+    // Pointer cancel / focus loss during drag must clear overlay, restore opacity, and never leave ghost stuck
+    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, node2Start);
+    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, validRight)),
+            "drag update before cancel failed");
+    require(dragOverlay->isVisible() && qFuzzyCompare(node2->opacity(), 0.45),
+            "drag before pointerCanceled did not become active");
+    require(QMetaObject::invokeMethod(node2, "pointerCanceled"), "node pointerCanceled signal invocation failed");
+    require(!readPreview().value("active").toBool() && !dragOverlay->isVisible() && qFuzzyCompare(node2->opacity(), 1.0),
+            "pointerCanceled during drag left stuck overlay or dimmed node");
+    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, node2Start);
 
     // Dragging an independent node into the 40px vertical gap above node 2 triggers InsertRow shift cleanly
     require(app.moveNodes({QStringLiteral("2")}, -1, 0), "cannot undo routing obstacle drag");
@@ -306,12 +338,48 @@ void flowCanvasContract()
     const auto gapScene = node2ForGap->mapToScene(QPointF(80, -20)).toPoint();
     const auto freeScene = freeItem->mapToScene(freeItem->boundingRect().center()).toPoint();
     QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, freeScene);
+    const auto node2RightCue = surface->mapFromScene(node2ForGap->mapToScene(QPointF(160 - 12, 32)));
+    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, node2RightCue)),
+            "right edge insert cue update failed");
+    {
+        auto *cue = findItem(findItem, dragOverlay, QStringLiteral("flowDragInsertCue"));
+        require(cue != nullptr && cue->isVisible()
+                    && cue->property("side").toString() == QStringLiteral("right")
+                    && cue->property("cueColor").value<QColor>() == quickui::QuiColor::getInstance()->Highlight(),
+                "dragging to target node right edge did not immediately activate blue right cue");
+    }
+    const auto node2LeftCue = surface->mapFromScene(node2ForGap->mapToScene(QPointF(12, 32)));
+    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, node2LeftCue)),
+            "left edge insert cue update failed");
+    {
+        auto *cue = findItem(findItem, dragOverlay, QStringLiteral("flowDragInsertCue"));
+        const auto leftPreview = readPreview();
+        require(cue != nullptr && cue->isVisible()
+                    && cue->property("side").toString() == QStringLiteral("left")
+                    && leftPreview.value("mode").toInt() == static_cast<int>(visionrt::GridPlacementMode::InsertColumn),
+                "dragging to target node left edge did not immediately activate left InsertColumn cue");
+    }
+    const auto node2TopCue = surface->mapFromScene(node2ForGap->mapToScene(QPointF(80, 12)));
+    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, node2TopCue)),
+            "top edge insert cue update failed");
+    {
+        auto *cue = findItem(findItem, dragOverlay, QStringLiteral("flowDragInsertCue"));
+        const auto topPreview = readPreview();
+        require(cue != nullptr && cue->isVisible()
+                    && cue->property("side").toString() == QStringLiteral("top")
+                    && topPreview.value("mode").toInt() == static_cast<int>(visionrt::GridPlacementMode::InsertRow),
+                "dragging to target node top edge did not immediately activate top InsertRow cue");
+    }
     require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, surface->mapFromScene(gapScene))),
             "gap insert drag preview update failed");
     const auto gapPreview = readPreview();
     require(gapPreview.value("active").toBool()
                 && gapPreview.value("mode").toInt() == static_cast<int>(visionrt::GridPlacementMode::InsertRow),
             "dragging into vertical gap did not activate InsertRow preview");
+    auto *gapCue = findItem(findItem, dragOverlay, QStringLiteral("flowDragInsertCue"));
+    require(canvas->findChild<QObject *>(QStringLiteral("flowDragIndicator")) == nullptr
+                && gapCue != nullptr && gapCue->isVisible(),
+            "InsertRow gap preview did not render MERLIC insert cue");
     QTest::mouseMove(&window, gapScene, 20);
     QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, gapScene);
     require(app.nodePosition(freeId).y() == node2BeforeGap.y()
@@ -343,31 +411,51 @@ void flowCanvasContract()
     require(QTest::qWaitFor([&] { return !nameDialog->property("visible").toBool(); }, 1000),
             "Escape did not close node rename dialog");
 
-    // Re-test warning move confirm -> accept disconnects broken upstream wire and moves node
-    require(QTest::qWaitFor([&] { return !app.busy() && app.workspaceEnabled(); }, 2000),
-            "workspace did not become ready before disconnect confirm check");
-    auto *node3Item = findItem(findItem, canvas, QStringLiteral("flowNode_3"));
-    require(node3Item != nullptr, "node 3 missing before disconnect confirm check");
-    const auto wiresBeforeDisconnect = app.wires().size();
-    const auto node3Pos = app.nodePosition(QStringLiteral("3"));
-    const auto node3Center = node3Item->mapToScene(node3Item->boundingRect().center()).toPoint();
-    const auto node3Above = node3Center + QPoint(qRound(columnWidth * originalZoom), qRound(-node3Pos.y() * rowHeight * originalZoom));
-    QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, node3Center);
-    require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, surface->mapFromScene(node3Above))),
-            "node 3 warning drag update failed");
-    QTest::mouseMove(&window, node3Above, 20);
-    QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, node3Above);
-    require(QTest::qWaitFor([&] { return confirmDialog->property("visible").toBool(); }, 1000),
-            "dragging node 3 above upstream did not open confirmation dialog");
-    auto *acceptBtn = confirmDialog->findChild<QQuickItem *>(QStringLiteral("positive_btn"));
-    require(acceptBtn != nullptr, "move confirmation dialog positive button missing");
-    QTest::mouseClick(acceptBtn->window() ? acceptBtn->window() : &window, Qt::LeftButton, Qt::NoModifier,
-                      acceptBtn->mapToScene(acceptBtn->boundingRect().center()).toPoint());
-    require(QTest::qWaitFor([&] { return !confirmDialog->property("visible").toBool(); }, 1000),
-            "move confirmation dialog did not close on positive click");
-    require(app.nodePosition(QStringLiteral("3")) != node3Pos && app.wires().size() < wiresBeforeDisconnect,
-            "accepting move confirmation did not move node and disconnect broken wire");
-    require(app.diagnostic().isEmpty(), "confirmed disconnect move emitted an unexpected diagnostic");
+    // Selecting node 2 must highlight its incoming wire in orange NodeInputLine (#FF8800).
+    auto *node2ColorCheck = findItem(findItem, canvas, QStringLiteral("flowNode_2"));
+    require(node2ColorCheck != nullptr, "node 2 missing for incoming wire color check");
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      node2ColorCheck->mapToScene(node2ColorCheck->boundingRect().center()).toPoint());
+    auto *selectedIncomingWire = findItem(findItem, canvas, QStringLiteral("flowWire_1_2"));
+    require(selectedIncomingWire != nullptr
+                && selectedIncomingWire->property("lineColor").value<QColor>()
+                       == visionrt::VisionRTColor::getInstance()->NodeInputLine(),
+            "selected node incoming wire is not using orange NodeInputLine");
+
+    // Bottom-right zoom toolbar hosts ZoomOut, QuiSlider, ZoomIn, percentage text, 1:1, and migrated flowFitButton.
+    auto *zoomToolbar = findItem(findItem, surface, QStringLiteral("flowZoomToolbar"));
+    require(zoomToolbar != nullptr && zoomToolbar->isVisible(), "bottom-right flowZoomToolbar missing or hidden");
+    const auto fitButtons = canvas->findChildren<QObject *>(QStringLiteral("flowFitButton"));
+    require(fitButtons.size() == 1 && findItem(findItem, zoomToolbar, QStringLiteral("flowFitButton")) != nullptr,
+            "flowFitButton was not migrated exclusively into flowZoomToolbar");
+    auto *zoomOutBtn  = findItem(findItem, zoomToolbar, QStringLiteral("flowZoomOutButton"));
+    auto *zoomInBtn   = findItem(findItem, zoomToolbar, QStringLiteral("flowZoomInButton"));
+    auto *zoomOneBtn  = findItem(findItem, zoomToolbar, QStringLiteral("flowZoomOneToOneButton"));
+    auto *zoomFitBtn  = findItem(findItem, zoomToolbar, QStringLiteral("flowFitButton"));
+    auto *zoomSlider  = findItem(findItem, zoomToolbar, QStringLiteral("flowZoomSlider"));
+    auto *zoomPercent = findItem(findItem, zoomToolbar, QStringLiteral("flowZoomPercentText"));
+    require(zoomOutBtn && zoomInBtn && zoomOneBtn && zoomFitBtn && zoomSlider && zoomPercent,
+            "flowZoomToolbar child controls missing");
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      zoomOneBtn->mapToScene(zoomOneBtn->boundingRect().center()).toPoint());
+    require(qFuzzyCompare(canvas->property("zoom").toDouble(), 1.0)
+                && zoomPercent->property("text").toString() == QStringLiteral("100%"),
+            "1:1 button did not reset canvas zoom to 100%");
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      zoomInBtn->mapToScene(zoomInBtn->boundingRect().center()).toPoint());
+    const double zoomedIn = canvas->property("zoom").toDouble();
+    require(zoomedIn > 1.05 && zoomPercent->property("text").toString() != QStringLiteral("100%"),
+            "zoomIn button did not increase canvas zoom");
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      zoomOutBtn->mapToScene(zoomOutBtn->boundingRect().center()).toPoint());
+    require(canvas->property("zoom").toDouble() < zoomedIn, "zoomOut button did not decrease canvas zoom");
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      zoomSlider->mapToScene(QPointF(zoomSlider->width() * 0.75, zoomSlider->height() / 2)).toPoint());
+    require(canvas->property("zoom").toDouble() > 1.5, "clicking QuiSlider track did not jump zoom higher");
+    QTest::mouseClick(&window, Qt::LeftButton, Qt::NoModifier,
+                      zoomFitBtn->mapToScene(zoomFitBtn->boundingRect().center()).toPoint());
+    require(QTest::qWaitFor(allVisible, 1000), "flowFitButton inside zoomToolbar did not fit all nodes");
+
     readable = false;
     require(app.moveNodes({ids.front()}, -1000, -1000), "cannot spread canvas fixture");
     require(QMetaObject::invokeMethod(canvas, "fit"), "canvas fit action is missing");

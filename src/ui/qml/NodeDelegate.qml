@@ -21,6 +21,7 @@ Rectangle {
     signal pointerPressed(var mouse, var item)
     signal pointerMoved(var mouse, var item)
     signal pointerReleased(var mouse, var item)
+    signal pointerCanceled
     signal executeRequested
     signal hoverEntered(point position)
     signal hoverExited
@@ -162,6 +163,7 @@ Rectangle {
         onReleased: function (mouse) {
             root.pointerReleased(mouse, root);
         }
+        onCanceled: root.pointerCanceled()
         onDoubleClicked: function (mouse) {
             if (mouse.button === Qt.LeftButton && app.workspaceEnabled)
                 root.executeRequested();

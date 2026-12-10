@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <iostream>
 #include <limits>
 
@@ -183,5 +184,75 @@ int main()
             }
         }
     }
+
+    // Bend height alignment: moving a branch node beside node 1 (col 1, row 1) with an empty
+    // cell directly below node 1 must bend at the exact same y = 84 as when placed below node 1.
+    const std::vector<NodeBounds> belowBranchNodes{
+        {1, QRectF(0, 0, 160, 64)},
+        {5, QRectF(0, 104, 160, 64)},
+        {2, QRectF(0, 208, 160, 64)},
+        {3, QRectF(0, 312, 160, 64)}
+    };
+    const std::vector<PortRelation> branchRelations{
+        {{1, 2}, {2, 1}}, {{1, 2}, {3, 1}}, {{2, 2}, {3, 2}}, {{1, 2}, {5, 1}}
+    };
+    const auto belowBranchRoutes = router.route(belowBranchNodes, branchRelations);
+    const auto wire13Below = std::find_if(belowBranchRoutes.begin(), belowBranchRoutes.end(),
+                                          [](const auto &w) { return w.source == 1 && w.target == 3; });
+    assert(wire13Below != belowBranchRoutes.end() && wire13Below->points.size() >= 4);
+    assert(std::abs(wire13Below->points[1].y() - 84.0) <= 1e-6);
+
+    const std::vector<NodeBounds> sideBranchNodes{
+        {1, QRectF(0, 0, 160, 64)},
+        {5, QRectF(200, 104, 160, 64)},
+        {2, QRectF(0, 208, 160, 64)},
+        {3, QRectF(0, 312, 160, 64)}
+    };
+    const auto sideBranchRoutes = router.route(sideBranchNodes, branchRelations);
+    const auto wire13Side = std::find_if(sideBranchRoutes.begin(), sideBranchRoutes.end(),
+                                         [](const auto &w) { return w.source == 1 && w.target == 3; });
+    const auto wire15Side = std::find_if(sideBranchRoutes.begin(), sideBranchRoutes.end(),
+                                         [](const auto &w) { return w.source == 1 && w.target == 5; });
+    assert(wire13Side != sideBranchRoutes.end() && wire13Side->points.size() >= 4);
+    assert(wire15Side != sideBranchRoutes.end() && wire15Side->points.size() >= 4);
+    assert(std::abs(wire13Side->points[1].y() - 84.0) <= 1e-6);
+    assert(std::abs(wire15Side->points[1].y() - 84.0) <= 1e-6);
+
+    // Different sources crossing horizontally in the same row gap must merge onto row-gap centerline y = 84.
+    const std::vector<NodeBounds> crossNodes{
+        {1, QRectF(0, 0, 160, 64)},
+        {2, QRectF(200, 0, 160, 64)},
+        {3, QRectF(0, 104, 160, 64)},
+        {4, QRectF(400, 104, 160, 64)}
+    };
+    const std::vector<PortRelation> crossRelations{{{1, 2}, {4, 1}}, {{2, 2}, {3, 1}}};
+    const auto crossRoutes = router.route(crossNodes, crossRelations);
+    assert(crossRoutes.size() == 2);
+    assert(crossRoutes[0].points.size() >= 4 && crossRoutes[1].points.size() >= 4);
+    assert(std::abs(crossRoutes[0].points[1].y() - 84.0) <= 1e-6);
+    assert(std::abs(crossRoutes[1].points[1].y() - 84.0) <= 1e-6);
+
+    // Stacked vertical layout (1 -> 2 -> 5 -> 3 -> 4): incoming horizontal return (1 -> 5)
+    // and outgoing horizontal departure (2 -> 3) in the same row gap must merge onto y = 188.
+    const std::vector<NodeBounds> stackedNodes{
+        {1, QRectF(0, 0, 160, 64)},
+        {2, QRectF(0, 104, 160, 64)},
+        {5, QRectF(0, 208, 160, 64)},
+        {3, QRectF(0, 312, 160, 64)},
+        {4, QRectF(0, 416, 160, 64)}
+    };
+    const std::vector<PortRelation> stackedRelations{
+        {{1, 2}, {2, 1}}, {{1, 2}, {5, 1}}, {{2, 2}, {3, 1}}, {{1, 2}, {3, 2}}, {{3, 2}, {4, 1}}
+    };
+    const auto stackedRoutes = router.route(stackedNodes, stackedRelations);
+    const auto wire15Stacked = std::find_if(stackedRoutes.begin(), stackedRoutes.end(),
+                                            [](const auto &w) { return w.source == 1 && w.target == 5; });
+    const auto wire23Stacked = std::find_if(stackedRoutes.begin(), stackedRoutes.end(),
+                                            [](const auto &w) { return w.source == 2 && w.target == 3; });
+    assert(wire15Stacked != stackedRoutes.end() && wire15Stacked->points.size() >= 6);
+    assert(wire23Stacked != stackedRoutes.end() && wire23Stacked->points.size() >= 4);
+    assert(std::abs(wire15Stacked->points[wire15Stacked->points.size() - 3].y() - 188.0) <= 1e-6);
+    assert(std::abs(wire23Stacked->points[1].y() - 188.0) <= 1e-6);
+
     std::cout << "[Wire Router Contract Passed] Per-line errors preserve valid routes; geometry failures stay diagnosable.\n";
 }

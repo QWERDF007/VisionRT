@@ -12,7 +12,6 @@ Rectangle {
     property int searchIndex: 0
     signal searchRequested(string text)
     signal locateRequested(var result)
-    signal fitRequested
     signal flowSelectionRequested(string id, bool selected)
     signal canvasFocusRequested
     function focusSearch() {
@@ -239,15 +238,6 @@ Rectangle {
                     }
                 }
             }
-        }
-        WorkbenchActionButton {
-            objectName: "flowFitButton"
-            iconSource: QuiFontIcon.FitPage
-            implicitWidth: VisionRTSize.IconButtonSize
-            implicitHeight: VisionRTSize.IconButtonSize
-            iconColor: hovered ? QuiColor.Highlight : QuiColor.FontPrimary
-            text: "适应全部节点"
-            onClicked: root.fitRequested()
         }
     }
     Rectangle {

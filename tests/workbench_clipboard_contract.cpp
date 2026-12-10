@@ -4,6 +4,7 @@
 #include "ui/UiTypes.h"
 #include <quickui/Color.h>
 
+#include <QColor>
 #include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -171,6 +172,32 @@ try
     require(!copyItem->isEnabled() && paste->isEnabled() && !deleteItem->isEnabled() && !renameItem->isEnabled()
                 && !runItem->isEnabled(),
             "blank canvas menu enablement matrix mismatch");
+    const auto findChildText = [](auto &self, QQuickItem *parent, const QString &text) -> QQuickItem *
+    {
+        if (!parent)
+            return nullptr;
+        if (parent->property("text").toString() == text)
+            return parent;
+        for (auto *child : parent->childItems())
+            if (auto *found = self(self, child, text))
+                return found;
+        return nullptr;
+    };
+    auto *pasteContent = paste->property("contentItem").value<QQuickItem *>();
+    auto *copyContent = copyItem->property("contentItem").value<QQuickItem *>();
+    auto *pasteLabel = findChildText(findChildText, pasteContent, QStringLiteral("粘贴"));
+    auto *pasteShortcut = findChildText(findChildText, pasteContent, QStringLiteral("Ctrl+V"));
+    auto *copyLabel = findChildText(findChildText, copyContent, QStringLiteral("复制"));
+    auto *copyShortcut = findChildText(findChildText, copyContent, QStringLiteral("Ctrl+C"));
+    require(pasteLabel && pasteShortcut && copyLabel && copyShortcut, "menu item text delegates are missing");
+    const QColor expectedPrimary = paste->property("textColor").value<QColor>();
+    const QColor expectedDisabled = copyItem->property("disabledColor").value<QColor>();
+    require(pasteLabel->property("color").value<QColor>() == expectedPrimary
+                && pasteShortcut->property("color").value<QColor>() == expectedPrimary,
+            "enabled menu item shortcut must use FontPrimary");
+    require(copyLabel->property("color").value<QColor>() == expectedDisabled
+                && copyShortcut->property("color").value<QColor>() == expectedDisabled,
+            "disabled menu item labels must use disabledColor");
     QTest::qWait(200);
     auto *popupWindow = paste->window() ? paste->window() : &window;
     const auto point = paste->mapToScene(paste->boundingRect().center()).toPoint();

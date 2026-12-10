@@ -28,6 +28,86 @@
 - ...
 -->
 
+### 2026-12-10 — 统一右键菜单快捷键颜色为 FontPrimary
+
+**目标**
+- 统一 [WorkbenchMenuItem.qml](src/ui/qml/WorkbenchMenuItem.qml) 启用态主文案与右侧快捷键文字颜色为 `QuiColor.FontPrimary`（`control.textColor`），修复启用态快捷键显得比禁用态 `FontDark` 更浅的问题。
+
+**当前状态**
+- 已完成：修改 [WorkbenchMenuItem.qml](src/ui/qml/WorkbenchMenuItem.qml) 第 44 行启用态颜色绑定为 `control.textColor`，并在 [workbench_clipboard_contract.cpp](tests/workbench_clipboard_contract.cpp) 补充启用/禁用态文案与快捷键颜色契约断言；已同步对齐 AOCI。
+- 未完成：无。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT workbench_clipboard_contract` → 退出码 `0`。
+- `tools\build.cmd ctest --test-dir build --output-on-failure -R "^workbench_clipboard_contract$"` → `100% tests passed`（`1.50 sec`）。
+
+**下一步**
+- 按需重新打包部署至 `F:\tmp\VisionRT` 并同步提交推送。
+
+### 2026-12-10 — 统一 Tooltip 样式、补齐无改动退出确认、重绘 Canvas ROI 图标并精简图像工具栏
+
+**目标**
+- 消除参数操作按钮双层 Tooltip 重叠并全量切换为 `QuiToolTip`；为无未保存改动的工程补齐退出确认弹窗；基于 `Canvas` 绘制 5 种 ROI 形状按钮图标；移除图像工具栏「1:1 像素显示」按钮并将智能点选图标替换为 `QuiFontIcon.Touchscreen`。
+
+**当前状态**
+- 已完成：
+  - Tooltip 统一：[ParameterTextField.qml](src/ui/qml/ParameterTextField.qml) 与 [ParameterDialogField.qml](src/ui/qml/ParameterDialogField.qml) 移除 `ParameterActionButton` 上重复的 Qt Basic 附加 `ToolTip.*`（统一复用 `QuiTextIconButton` 内置 `QuiToolTip`）；[Main.qml](src/ui/qml/Main.qml) 底部耗时栏迁移至 `QuiToolTip`。
+  - 无改动退出确认：[Main.qml](src/ui/qml/Main.qml) 新增 `requestExit()` 与 `confirmExitDialog`（`app.dirty` 时走三选弹窗「保存工程修改？」，否则弹「确认退出」；运行中动态提示停止运行并退出），同步修复 `SettingsWindow` / `CustomToolWindow` 的 `applicationClosing: app.closing` 绑定。
+  - Canvas ROI 图标：新增 [RoiShapeIcon.qml](src/ui/qml/RoiShapeIcon.qml)（逻辑 `20x20`、`renderTarget: Canvas.Image`、透明镂空空心角点与 `-12°` 旋转矩形），[ParameterTextField.qml](src/ui/qml/ParameterTextField.qml) 增加 `leadingShape` + `Binding` 注入 `iconDelegate`，[ParameterEditor.qml](src/ui/qml/ParameterEditor.qml) 改用 `RoiDrawShape.DrawRectangle` 与 `root.parameter.roiDrawShape`。
+  - 图像工具栏：[ResultsImageToolbar.qml](src/ui/qml/ResultsImageToolbar.qml) 移除 `oneToOneRequested` 及「1:1 像素显示」按钮与分隔条，将 `easyTouchToggle` 换为 `QuiFontIcon.Touchscreen`；清理 [ResultsPanel.qml](src/ui/qml/ResultsPanel.qml) 与 [ResultsImageView.qml](src/ui/qml/ResultsImageView.qml) 无用 QML 转发。
+  - 测试与文档：更新 [workbench_exit_contract.cpp](tests/workbench_exit_contract.cpp)、[workbench_roi_persistence_contract.cpp](tests/workbench_roi_persistence_contract.cpp)、[docs/README.md](docs/README.md) 与 [viewport_and_roi.md](docs/manual/workbench/viewport_and_roi.md)。
+- 未完成：无（收尾后执行本轮增量 AOCI 维护对齐）。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT workbench_exit_contract workbench_roi_persistence_contract workbench_contract viewport_contract` → 退出码 `0`。
+- `ctest --output-on-failure -R "^workbench_exit_contract$"`（覆盖 6 场景 + 取消保留/二次退出确认）、`workbench_roi_persistence_contract`（校验 `0xeda4` Touchscreen、无 1:1 按钮、Canvas `RoiShapeIcon` 非空/互异渲染与无 `ToolTipAttached`）、`workbench_popups_contract`、`workbench_canvas_contract`、`workbench_core_contract`、`viewport_contract`（含 `assist_viewport_contract`） → 全部 Passed。
+- `VisionRT.exe --project examples/综合示例/多分支视觉检测/多分支视觉检测.vrtapp --select-node 5 --run-once --screenshot build/evidence/ui_polish_check.png` → 退出码 `0`，目检 `roi-shape-icons-preview.png` 与 `ui_polish_check.png` 清晰度及排版正常。
+
+**下一步**
+- 按需同步部署至 `F:\tmp\VisionRT` 并提交推送当前工作区改动。
+
+### 2026-12-10 — 合并行缝水平连线、实现 MERLIC 边缘插入提示并新增右下角缩放工具栏
+
+**目标**
+- 合并同行缝内无公共端点水平弯折线段至行缝中线、改为指针触边即时激活 MERLIC 风格三角楔形与虚线插入提示，并在流程区右下角新增与 VisionRT 样式一致的缩放工具栏（迁入「适应全部节点」按钮）。
+
+**当前状态**
+- 已完成：
+  - 连线路由：[WireRouter.cpp](src/ui/WireRouter.cpp) 将 `idealNudgingDistance` 设为 `0.0`，移除 `alignOutgoingRowBends` 异源分离守卫并新增 `alignIncomingRowBends`，将同缝内的出/入线水平弯折段统一收敛至标准行缝中线（`source.bottom + 20px` / `target.top - 20px`）。
+  - 边缘插入提示：[FlowCanvas.qml](src/ui/qml/FlowCanvas.qml) 的 `updateMovePreview` 改用鼠标指针世界坐标直接判定四边及邻缝（删除无用的 `dragPressLocal`），消除半卡延迟；[FlowDragOverlay.qml](src/ui/qml/FlowDragOverlay.qml) 在插边/邻缝态渲染半透明三角楔形 + 外缘 `5px` 虚线插入条，纯空位保持空心 `DashedBorder`（合法 `QuiColor.Highlight`，违例 `VisionRTColor.NodeRed`）。
+  - 缩放工具栏：新增 [FlowZoomToolbar.qml](src/ui/qml/FlowZoomToolbar.qml)（`缩小`、`QuiSlider`、`放大`、实时百分比、分隔条、`1:1` 原始比例与自 [FlowToolbar.qml](src/ui/qml/FlowToolbar.qml) 迁入的 `适应全部节点` 按钮），挂载于 `flowSurface` 右下角并与左下角 `wireRelations` 动态避让。
+  - 测试与文档：更新 [wire_router_contract.cpp](tests/wire_router_contract.cpp)、[flow_canvas_scenarios.cpp](tests/flow_canvas_scenarios.cpp)、[library_and_canvas.md](docs/manual/workbench/library_and_canvas.md) 与 [docs/README.md](docs/README.md)。
+- 未完成：无（收尾后执行本轮增量 AOCI 维护对齐）。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT project_editor_contract edge_hierarchy_contract wire_router_contract node_display_debounce_contract workbench_contract workbench_clipboard_contract` → 退出码 `0`。
+- `project_editor_contract.exe`、`edge_hierarchy_contract.exe`、`wire_router_contract.exe`、`node_display_debounce_contract.exe`、`workbench_contract.exe --canvas-child`、`workbench_clipboard_contract.exe` → 6/6 全部退出码 `0`。
+- `VisionRT.exe --project examples/综合示例/多分支视觉检测/多分支视觉检测.vrtapp --run-once --screenshot build/evidence/flow_zoom_toolbar_check.png` → 退出码 `0`，目检右下角 `FlowZoomToolbar` 与顶部 `FlowToolbar` 样式及边距协调正常。
+
+**下一步**
+- 按需重新打包部署至 `F:\tmp\VisionRT` 并同步提交推送。
+
+### 2026-12-10 — 修复流程图拖拽失焦残留、改为空心虚线框、恢复橙色入边与对齐出线弯折
+
+**目标**
+- 修复流程图拖拽丢失焦点导致的界面阻塞与预览残留，全模式改为空心虚线框并在违例时变红松手回弹（不断链不弹窗），恢复节点输入线为原橙色并删除冗余拖拽配色，同时对齐同源出线弯折垂直高度。
+
+**当前状态**
+- 已完成：
+  - Core 层：[ProjectEditor.h](src/core/include/core/ProjectEditor.h) / [ProjectEditor.cpp](src/core/ProjectEditor.cpp) 移除无用的 `disconnectBroken` 断链分支，并在 `Translate` 重叠时补充 `collectAffectedEdges` 以输出冲突边。
+  - UI C++ 层：[Color.h](src/ui/include/ui/Color.h) / [Color.cpp](src/ui/Color.cpp) 恢复 `NodeInputLine`（`#FF8800`）并删除 `NodeGhostValidFill`、`NodeGhostWarningFill`、`WireDragValid`、`WireDragWarning`（复用 `QuiColor.Highlight` 与 `VisionRTColor.NodeRed`）；[AppController.h](src/ui/include/ui/AppController.h) / [AppController.cpp](src/ui/AppController.cpp) 精简 `moveNodes`；[WireRouter.cpp](src/ui/WireRouter.cpp) 新增 `alignOutgoingRowBends`，在满足避障与异源 `>= 6px` 分离守卫下将同源出线水平弯折段统一对齐标准行缝中线（`source.bottom + 20px`）。
+  - UI QML 层：[NodeDelegate.qml](src/ui/qml/NodeDelegate.qml)、[ToolTreeDelegate.qml](src/ui/qml/ToolTreeDelegate.qml)、[FlowDragOverlay.qml](src/ui/qml/FlowDragOverlay.qml)、[FlowCanvas.qml](src/ui/qml/FlowCanvas.qml) 接入 `pointerCanceled` / `backgroundMouse.onCanceled` / `Window.active` 统一手势取消与失焦清理；重做拖拽预览为纯矢量 `DashedBorder` 空心框；修复 `edgeInList` 对 C++ `QStringList` 失效问题；移除 `flowMoveConfirmDialog`，违例松手直接回弹原位。
+  - 测试与文档：更新 [project_editor_contract.cpp](tests/project_editor_contract.cpp)、[wire_router_contract.cpp](tests/wire_router_contract.cpp)、[flow_canvas_scenarios.cpp](tests/flow_canvas_scenarios.cpp) 与 [library_and_canvas.md](docs/manual/workbench/library_and_canvas.md)。
+- 未完成：无（收尾后执行本轮增量 AOCI 维护对齐）。
+
+**验证证据**
+- `tools\build.cmd cmake --build build --config Release --target VisionRT project_editor_contract edge_hierarchy_contract wire_router_contract node_display_debounce_contract workbench_contract workbench_clipboard_contract` → 退出码 `0`。
+- `project_editor_contract.exe`、`edge_hierarchy_contract.exe`、`wire_router_contract.exe`（覆盖正下方与侧边 `y = 84` 对齐及 `>= 6px` 交叉分离）、`node_display_debounce_contract.exe`、`workbench_contract.exe --canvas-child`、`workbench_clipboard_contract.exe` → 6/6 全部退出码 `0`。
+- `VisionRT.exe --project examples/综合示例/多分支视觉检测/多分支视觉检测.vrtapp --select-node 3` 与 `--select-node 5` → 退出码 `0`，截图目检确认橙色入边 `#FF8800`、亮蓝出边 `#0078D4` 与行缝中线 `y = 84` 对齐正常。
+
+**下一步**
+- 按需重新部署至 `F:\tmp\VisionRT` 并进行实机交互体验。
+
 ### 2026-12-09 — 优化流程图视觉语义、间隙插入顺移、蓝橙拖拽预判与统一右键菜单
 
 **目标**

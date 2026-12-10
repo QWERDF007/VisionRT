@@ -11,6 +11,7 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QScopeGuard>
@@ -64,6 +65,15 @@ try
         });
         const std::string scenario = argv[2];
         const bool showLog = scenario == "log-visible" || scenario == "menu-log-visible";
+        const auto dialogButton = [](QObject *dialog, const char *name) -> QObject * {
+            if (!dialog)
+                return nullptr;
+            if (auto *direct = dialog->findChild<QObject *>(name))
+                return direct;
+            if (auto *content = dialog->property("contentItem").value<QObject *>())
+                return content->findChild<QObject *>(name);
+            return nullptr;
+        };
         QTimer::singleShot(0, window, [&] {
             if (showLog)
             {
@@ -78,9 +88,43 @@ try
             }
             std::cout << "REQUEST_WINDOW_CLOSE log=" << showLog << std::endl;
             if (scenario == "menu-log-visible")
+            {
                 controller.requestClose();
+            }
             else
+            {
                 window->close();
+                auto *confirmDialog = window->findChild<QObject *>("confirmExitDialog");
+                require(confirmDialog && QTest::qWaitFor([&] { return confirmDialog->property("opened").toBool(); }, 2000),
+                        "clean close did not open confirmExitDialog");
+                require(!window->property("closingApproved").toBool() && !controller.isClosing(),
+                        "clean close bypassed confirmExitDialog");
+                if (scenario == "log-hidden" || scenario == "log-visible")
+                {
+                    auto *cancelBtn = qobject_cast<QQuickItem *>(dialogButton(confirmDialog, "negative_btn"));
+                    require(cancelBtn != nullptr && QTest::qWaitFor([&] { return cancelBtn->isVisible(); }, 1000),
+                            "confirmExitDialog negative_btn is missing");
+                    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                                      cancelBtn->mapToScene(cancelBtn->boundingRect().center()).toPoint());
+                    require(QTest::qWaitFor([&] { return !confirmDialog->property("opened").toBool(); }, 2000),
+                            "canceling exit confirmation did not dismiss dialog");
+                    require(window->isVisible() && !window->property("closingApproved").toBool()
+                                && !controller.isClosing(),
+                            "canceling exit confirmation still closed main window");
+                    window->close();
+                    require(QTest::qWaitFor([&] { return confirmDialog->property("opened").toBool(); }, 2000),
+                            "second close did not reopen confirmExitDialog");
+                }
+                auto *confirmBtn = qobject_cast<QQuickItem *>(dialogButton(confirmDialog, "positive_btn"));
+                require(confirmBtn != nullptr && QTest::qWaitFor([&] { return confirmBtn->isVisible(); }, 1000),
+                        "confirmExitDialog positive_btn is missing");
+                if (scenario == "log-hidden" || scenario == "log-visible")
+                    QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
+                                      confirmBtn->mapToScene(confirmBtn->boundingRect().center()).toPoint());
+                else
+                    require(QMetaObject::invokeMethod(confirmBtn, "clicked"),
+                            "failed to invoke positive_btn clicked");
+            }
             QTimer::singleShot(500, &application, [&] {
                 std::cout << "AFTER_CLOSE main_visible=" << window->isVisible()
                           << " approved=" << window->property("closingApproved").toBool()

@@ -5,12 +5,29 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <limits>
 #include <map>
 #include <tuple>
 
 namespace visionrt {
 
 namespace {
+constexpr double kShapeBuffer      = 8.0;
+constexpr double kMaxPreferredStub = 20.0;
+constexpr double kEps              = 1e-6;
+
+bool segmentIntersectsRect(const QPointF &start, const QPointF &finish, const QRectF &rectangle, double margin)
+{
+    const auto bounds = rectangle.adjusted(-margin + 0.001, -margin + 0.001, margin - 0.001, margin - 0.001);
+    if (bounds.isEmpty())
+        return false;
+    if (std::abs(start.x() - finish.x()) <= kEps && start.x() > bounds.left() && start.x() < bounds.right())
+        return std::min(start.y(), finish.y()) < bounds.bottom() && std::max(start.y(), finish.y()) > bounds.top();
+    if (std::abs(start.y() - finish.y()) <= kEps && start.y() > bounds.top() && start.y() < bounds.bottom())
+        return std::min(start.x(), finish.x()) < bounds.right() && std::max(start.x(), finish.x()) > bounds.left();
+    return false;
+}
+
 bool validOrthogonalRoute(const Avoid::Polygon &path, const std::map<NodeId, QRectF> &rectangles)
 {
     if (path.size() < 2)
@@ -22,27 +39,179 @@ bool validOrthogonalRoute(const Avoid::Polygon &path, const std::map<NodeId, QRe
         if (!std::isfinite(start.x()) || !std::isfinite(start.y()) || !std::isfinite(finish.x())
             || !std::isfinite(finish.y()))
             return false;
-        const bool vertical   = std::abs(start.x() - finish.x()) <= 1e-6;
-        const bool horizontal = std::abs(start.y() - finish.y()) <= 1e-6;
+        const bool vertical   = std::abs(start.x() - finish.x()) <= kEps;
+        const bool horizontal = std::abs(start.y() - finish.y()) <= kEps;
         if (!vertical && !horizontal)
             return false;
         for (const auto &[id, rectangle] : rectangles)
         {
             (void)id;
-            const auto inner = rectangle.adjusted(0.001, 0.001, -0.001, -0.001);
-            if (inner.isEmpty())
-                continue;
-            if (vertical && start.x() > inner.left() && start.x() < inner.right()
-                && std::min(start.y(), finish.y()) < inner.bottom()
-                && std::max(start.y(), finish.y()) > inner.top())
-                return false;
-            if (horizontal && start.y() > inner.top() && start.y() < inner.bottom()
-                && std::min(start.x(), finish.x()) < inner.right()
-                && std::max(start.x(), finish.x()) > inner.left())
+            if (segmentIntersectsRect(start, finish, rectangle, 0.0))
                 return false;
         }
     }
     return true;
+}
+
+bool isBendClear(const QPointF &p0, const QPointF &p1, const QPointF &p2, const QPointF &p3,
+                 const std::map<NodeId, QRectF> &rectangles)
+{
+    for (const auto &[id, rect] : rectangles)
+    {
+        (void)id;
+        if (segmentIntersectsRect(p0, p1, rect, 0.0)
+            || segmentIntersectsRect(p1, p2, rect, kShapeBuffer)
+            || segmentIntersectsRect(p2, p3, rect, 0.0))
+            return false;
+    }
+    return true;
+}
+
+bool isDownwardHorizontalBend(const RoutedWire &wire)
+{
+    if (!wire.error.empty() || wire.points.size() < 4)
+        return false;
+    const auto &p0 = wire.points[0];
+    const auto &p1 = wire.points[1];
+    const auto &p2 = wire.points[2];
+    const auto &p3 = wire.points[3];
+    return std::abs(p0.x() - p1.x()) <= kEps && p1.y() > p0.y() + kEps
+        && std::abs(p1.y() - p2.y()) <= kEps && std::abs(p2.x() - p1.x()) > kEps
+        && std::abs(p2.x() - p3.x()) <= kEps;
+}
+
+bool hasIncomingHorizontalBend(const RoutedWire &wire)
+{
+    if (!wire.error.empty() || wire.points.size() < 6)
+        return false;
+    const auto  n  = wire.points.size();
+    const auto &p0 = wire.points[n - 4];
+    const auto &p1 = wire.points[n - 3];
+    const auto &p2 = wire.points[n - 2];
+    const auto &p3 = wire.points[n - 1];
+    return std::abs(p0.x() - p1.x()) <= kEps && std::abs(p1.y() - p0.y()) > kEps
+        && std::abs(p1.y() - p2.y()) <= kEps && std::abs(p2.x() - p1.x()) > kEps
+        && std::abs(p2.x() - p3.x()) <= kEps && p3.y() > p2.y() + kEps;
+}
+
+void alignOutgoingRowBends(std::vector<RoutedWire> &routes, const std::map<NodeId, QRectF> &rectangles)
+{
+    std::map<NodeId, std::vector<std::size_t>> groups;
+    for (std::size_t i = 0; i < routes.size(); ++i)
+    {
+        if (isDownwardHorizontalBend(routes[i]))
+            groups[routes[i].source].push_back(i);
+    }
+    for (const auto &[sourceId, indices] : groups)
+    {
+        const auto srcIt = rectangles.find(sourceId);
+        if (srcIt == rectangles.end())
+            continue;
+        const double sourceBottom = srcIt->second.bottom();
+        double       nextRowTop   = std::numeric_limits<double>::infinity();
+        for (const auto &[id, rect] : rectangles)
+        {
+            (void)id;
+            if (rect.top() > sourceBottom + kEps)
+                nextRowTop = std::min(nextRowTop, rect.top());
+        }
+        if (!std::isfinite(nextRowTop) || nextRowTop - sourceBottom < 2.0 * kShapeBuffer)
+            continue;
+        const double idealY = sourceBottom + std::min((nextRowTop - sourceBottom) * 0.5, kMaxPreferredStub);
+
+        bool canAlign = true;
+        for (const auto idx : indices)
+        {
+            const auto &pts = routes[idx].points;
+            if (idealY < pts[0].y() + kShapeBuffer - kEps)
+            {
+                canAlign = false;
+                break;
+            }
+            const bool thirdDown = pts[3].y() > pts[2].y() + kEps;
+            if (thirdDown ? (idealY > pts[3].y() - kShapeBuffer + kEps)
+                          : (idealY < pts[3].y() + kShapeBuffer - kEps))
+            {
+                canAlign = false;
+                break;
+            }
+            const QPointF p1(pts[1].x(), idealY);
+            const QPointF p2(pts[2].x(), idealY);
+            if (!isBendClear(pts[0], p1, p2, pts[3], rectangles))
+            {
+                canAlign = false;
+                break;
+            }
+        }
+        if (!canAlign)
+            continue;
+        for (const auto idx : indices)
+        {
+            routes[idx].points[1].setY(idealY);
+            routes[idx].points[2].setY(idealY);
+        }
+    }
+}
+
+void alignIncomingRowBends(std::vector<RoutedWire> &routes, const std::map<NodeId, QRectF> &rectangles)
+{
+    std::map<NodeId, std::vector<std::size_t>> groups;
+    for (std::size_t i = 0; i < routes.size(); ++i)
+    {
+        if (hasIncomingHorizontalBend(routes[i]))
+            groups[routes[i].target].push_back(i);
+    }
+    for (const auto &[targetId, indices] : groups)
+    {
+        const auto tgtIt = rectangles.find(targetId);
+        if (tgtIt == rectangles.end())
+            continue;
+        const double targetTop     = tgtIt->second.top();
+        double       prevRowBottom = -std::numeric_limits<double>::infinity();
+        for (const auto &[id, rect] : rectangles)
+        {
+            (void)id;
+            if (rect.bottom() < targetTop - kEps)
+                prevRowBottom = std::max(prevRowBottom, rect.bottom());
+        }
+        if (!std::isfinite(prevRowBottom) || targetTop - prevRowBottom < 2.0 * kShapeBuffer)
+            continue;
+        const double idealY = targetTop - std::min((targetTop - prevRowBottom) * 0.5, kMaxPreferredStub);
+
+        bool canAlign = true;
+        for (const auto idx : indices)
+        {
+            const auto &pts = routes[idx].points;
+            const auto  n   = pts.size();
+            if (idealY > pts[n - 1].y() - kShapeBuffer + kEps)
+            {
+                canAlign = false;
+                break;
+            }
+            const bool prevDown = pts[n - 4].y() < pts[n - 3].y() - kEps;
+            if (prevDown ? (idealY < pts[n - 4].y() + kShapeBuffer - kEps)
+                         : (idealY > pts[n - 4].y() - kShapeBuffer + kEps))
+            {
+                canAlign = false;
+                break;
+            }
+            const QPointF p1(pts[n - 3].x(), idealY);
+            const QPointF p2(pts[n - 2].x(), idealY);
+            if (!isBendClear(pts[n - 4], p1, p2, pts[n - 1], rectangles))
+            {
+                canAlign = false;
+                break;
+            }
+        }
+        if (!canAlign)
+            continue;
+        for (const auto idx : indices)
+        {
+            const auto n = routes[idx].points.size();
+            routes[idx].points[n - 3].setY(idealY);
+            routes[idx].points[n - 2].setY(idealY);
+        }
+    }
 }
 
 bool isControlOnlyEdge(const std::vector<PortRelation> &ports)
@@ -74,7 +243,7 @@ const std::vector<RoutedWire> &WireRouter::route(std::span<const NodeBounds> nod
     Avoid::Router router(Avoid::OrthogonalRouting);
     router.setRoutingParameter(Avoid::shapeBufferDistance, 8);
     router.setRoutingParameter(Avoid::segmentPenalty, 10.0);
-    router.setRoutingParameter(Avoid::idealNudgingDistance, 6.0);
+    router.setRoutingParameter(Avoid::idealNudgingDistance, 0.0);
     router.setRoutingOption(Avoid::performUnifyingNudgingPreprocessingStep, true);
     router.setRoutingOption(Avoid::nudgeSharedPathsWithCommonEndPoint, false);
     std::map<NodeId, Avoid::ShapeRef *> shapes;
@@ -141,6 +310,8 @@ const std::vector<RoutedWire> &WireRouter::route(std::span<const NodeBounds> nod
         routes.push_back(std::move(wire));
     }
     routes.insert(routes.end(), std::make_move_iterator(failed.begin()), std::make_move_iterator(failed.end()));
+    alignOutgoingRowBends(routes, rectangles);
+    alignIncomingRowBends(routes, rectangles);
     std::sort(routes.begin(), routes.end(), [](const auto &left, const auto &right)
     { return std::tie(left.source, left.target) < std::tie(right.source, right.target); });
     impl_->nodes.assign(nodes.begin(), nodes.end());

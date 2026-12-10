@@ -36,13 +36,9 @@ VisionRTColor::VisionRTColor(QObject *parent)
     NodeGreen(QColor(0x1a, 0x7f, 0x37));
     NodeMissing(QColor(0x96, 0x96, 0x96));
     NodeFocusedFill(QColor("#E6F4FC"));
-    NodeGhostValidFill(QColor("#D6F0FD"));
-    NodeGhostWarningFill(QColor("#FFF0DC"));
     NodeLine(QColor("#5A626A"));
-    NodeInputLine(QColor("#009688"));
+    NodeInputLine(QColor(0xff, 0x88, 0x00));
     NodeOutputLine(QColor("#0078D4"));
-    WireDragValid(QColor("#00A2E8"));
-    WireDragWarning(QColor("#F57C00"));
 }
 
 } // namespace visionrt

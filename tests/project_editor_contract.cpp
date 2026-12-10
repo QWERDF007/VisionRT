@@ -699,7 +699,7 @@ void stageBindingsAndImageUpstreamOnlyContract()
     assert(node(editor, dst).initParams.at(2).mode == BindingMode::Upstream && !node(editor, dst).initParams.at(2).source);
 }
 
-void moveInspectionInsertShiftAndAtomicDisconnectContract()
+void moveInspectionAndInsertShiftContract()
 {
     ProjectEditor editor;
     auto          tool   = integerTool();
@@ -717,9 +717,11 @@ void moveInspectionInsertShiftAndAtomicDisconnectContract()
     assert(editor.bindFreeInput("flow_1", {n1, 2}, {n2, 1, PortStage::Train}));
     assert(editor.bindFreeInput("flow_1", {n0, 2}, {n3, 1, PortStage::Inputs}));
 
-    // 1. Translate overlap check reports hasOverlap=true, valid=false
+    // 1. Translate overlap check reports hasOverlap=true, valid=false, targetPositions & brokenEdges
     const auto overlap = editor.inspectMoveNodes("flow_1", std::array{n2}, {0, -1}, GridPlacementMode::Translate);
     assert(!overlap.valid && overlap.hasOverlap && !overlap.error.empty());
+    assert((overlap.targetPositions.at(n2) == GridPoint{0, 1}));
+    assert((overlap.brokenEdges == std::vector<DependencyEdge>{{n1, n2}}));
 
     // 2. Translate valid move preserves bindings and reports affectedEdges
     const auto validShift = editor.inspectMoveNodes("flow_1", std::array{n3}, {1, 0}, GridPlacementMode::Translate);
@@ -728,7 +730,7 @@ void moveInspectionInsertShiftAndAtomicDisconnectContract()
     assert((validShift.affectedEdges == std::vector<DependencyEdge>{{n0, n3}}));
     assert((validShift.targetPositions.at(n3) == GridPoint{2, 1}));
 
-    // 3. InsertRow shifts all non-moving nodes with y >= insertStartY downward, zero overlap
+    // 3. InsertRow shifts all non-moving nodes with y >= insertStartY downward; hierarchy violation throws & rolls back
     const auto rowInsert = editor.inspectMoveNodes("flow_1", std::array{n2}, {0, -1}, GridPlacementMode::InsertRow);
     assert(rowInsert.valid && !rowInsert.hasOverlap && rowInsert.changed);
     assert((rowInsert.targetPositions.at(n2) == GridPoint{0, 1}));
@@ -741,52 +743,39 @@ void moveInspectionInsertShiftAndAtomicDisconnectContract()
     assert((rowInsert.brokenEdges == std::vector<DependencyEdge>{{n1, n2}}));
     assert((rowInsert.affectedEdges == std::vector<DependencyEdge>{{n1, n2}}));
 
-    // Moving without disconnectBroken throws and leaves project untouched.
     editor.markSaved();
-    rejects([&] { editor.moveNodes("flow_1", std::array{n2}, {0, -1}, GridPlacementMode::InsertRow, false); });
+    rejects([&] { editor.moveNodes("flow_1", std::array{n2}, {0, -1}, GridPlacementMode::InsertRow); });
     assert(!editor.project().dirty);
     assert((node(editor, n1).position == GridPoint{0, 1}));
     assert((node(editor, n2).position == GridPoint{0, 2}));
-
-    // Moving with disconnectBroken atomically shifts nodes, disconnects only brokenRelations, and bumps revisions.
-    const auto prevStructRev = editor.project().flows.front().structureRevision;
-    const auto prevN2ExecRev = node(editor, n2).executionRevision;
-    const auto prevN1ExecRev = node(editor, n1).executionRevision;
-    assert(editor.moveNodes("flow_1", std::array{n2}, {0, -1}, GridPlacementMode::InsertRow, true));
-    assert((node(editor, n2).position == GridPoint{0, 1}));
-    assert((node(editor, n1).position == GridPoint{0, 2}));
-    assert((node(editor, n3).position == GridPoint{1, 2}));
-    assert(!node(editor, n2).trainParams.at(1).source);
-    assert((node(editor, n1).initParams.at(1).source == SourcePort{n0, 2}));
-    assert((node(editor, n1).inputs.at(3).source == SourcePort{n0, 3}));
-    assert(node(editor, n2).executionRevision == prevN2ExecRev + 1);
-    assert(node(editor, n1).executionRevision == prevN1ExecRev);
-    assert(editor.project().flows.front().structureRevision == prevStructRev + 1);
+    assert((node(editor, n2).trainParams.at(1).source == SourcePort{n1, 2}));
 
     // 4. InsertColumn shifts non-moving nodes with x >= insertStartX rightward and preserves valid bindings.
     const auto colInsert = editor.inspectMoveNodes("flow_1", std::array{n2}, {1, 0}, GridPlacementMode::InsertColumn);
     assert(colInsert.valid && colInsert.changed && colInsert.brokenRelations.empty());
-    assert((colInsert.targetPositions.at(n2) == GridPoint{1, 1}));
-    assert((colInsert.targetPositions.at(n3) == GridPoint{2, 2}));
-    assert(editor.moveNodes("flow_1", std::array{n2}, {1, 0}, GridPlacementMode::InsertColumn, false));
-    assert((node(editor, n2).position == GridPoint{1, 1}));
-    assert((node(editor, n3).position == GridPoint{2, 2}));
+    assert((colInsert.targetPositions.at(n2) == GridPoint{1, 2}));
+    assert((colInsert.targetPositions.at(n3) == GridPoint{2, 1}));
+    assert(editor.moveNodes("flow_1", std::array{n2}, {1, 0}, GridPlacementMode::InsertColumn));
+    assert((node(editor, n2).position == GridPoint{1, 2}));
+    assert((node(editor, n3).position == GridPoint{2, 1}));
 
     // 5. addNode with InsertRow / InsertColumn shifts existing nodes without breaking existing wires.
-    const auto insertedRowNode = editor.addNode("flow_1", tool, {0, 2}, GridPlacementMode::InsertRow);
-    assert((node(editor, insertedRowNode).position == GridPoint{0, 2}));
-    assert((node(editor, n1).position == GridPoint{0, 3}));
-    assert((node(editor, n3).position == GridPoint{2, 3}));
+    const auto insertedRowNode = editor.addNode("flow_1", tool, {0, 1}, GridPlacementMode::InsertRow);
+    assert((node(editor, insertedRowNode).position == GridPoint{0, 1}));
+    assert((node(editor, n1).position == GridPoint{0, 2}));
+    assert((node(editor, n3).position == GridPoint{2, 2}));
+    assert((node(editor, n2).position == GridPoint{1, 3}));
     assert((node(editor, n1).initParams.at(1).source == SourcePort{n0, 2}));
 
     const auto insertedColNode = editor.addNode("flow_1", tool, {2, 0}, GridPlacementMode::InsertColumn);
     assert((node(editor, insertedColNode).position == GridPoint{2, 0}));
-    assert((node(editor, n3).position == GridPoint{3, 3}));
+    assert((node(editor, n3).position == GridPoint{3, 2}));
 
     // 6. Inspect detects multi-stage violation (Init + Inputs) when moving n1 to row of n0 without overlap.
-    const auto aboveSource = editor.inspectMoveNodes("flow_1", std::array{n1}, {1, -3}, GridPlacementMode::Translate);
+    const auto aboveSource = editor.inspectMoveNodes("flow_1", std::array{n1}, {1, -2}, GridPlacementMode::Translate);
     assert(aboveSource.valid && aboveSource.brokenRelations.size() == 2);
     assert((aboveSource.brokenEdges == std::vector<DependencyEdge>{{n0, n1}}));
+    rejects([&] { editor.moveNodes("flow_1", std::array{n1}, {1, -2}, GridPlacementMode::Translate); });
 }
 
 int main()
@@ -806,7 +795,7 @@ int main()
         compatibilityAndRelationshipMenusUseEffectiveInputs();
         bindingEffectiveSourceDraftsAndOccupiedContract();
         stageBindingsAndImageUpstreamOnlyContract();
-        moveInspectionInsertShiftAndAtomicDisconnectContract();
+        moveInspectionAndInsertShiftContract();
     }
     catch (const std::exception &error)
     {

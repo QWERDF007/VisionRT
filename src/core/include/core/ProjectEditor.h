@@ -153,8 +153,7 @@ public:
                                               GridPlacementMode mode = GridPlacementMode::Translate) const;
     bool                     canMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta) const noexcept;
     bool                     moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta,
-                                       GridPlacementMode mode = GridPlacementMode::Translate,
-                                       bool disconnectBroken = false);
+                                       GridPlacementMode mode = GridPlacementMode::Translate);
     CopiedSelection          copySelection(std::string_view flowId, std::span<const NodeId> nodes) const;
     std::map<NodeId, NodeId> pasteSelection(std::string_view targetFlow, const CopiedSelection &selection,
                                             GridPoint preferredOffset);

@@ -41,7 +41,7 @@ QuiMenuItem {
                 visible: control.shortcutText.length > 0
                 text: control.shortcutText
                 font: QuiFont.Caption
-                color: control.enabled ? QuiColor.FontCaption : control.disabledColor
+                color: control.enabled ? control.textColor : control.disabledColor
                 Layout.alignment: Qt.AlignVCenter
             }
         }
