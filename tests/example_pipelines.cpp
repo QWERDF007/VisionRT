@@ -3,6 +3,7 @@
 #include "RuntimeTestSupport.h"
 #include "TestPythonEnvironment.h"
 #include "ToolResultAssertions.h"
+#include "core/ProjectEditor.h"
 #include "core/ProjectStorage.h"
 #include "core/ToolRegistry.h"
 #include "plugins/PluginLoader.h"
@@ -181,12 +182,27 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
         return update;
     };
 
-    const auto branch = run(root / u8"综合示例" / u8"多分支视觉检测" / u8"多分支视觉检测.vrtapp", 5);
+    const auto branchPath = root / u8"综合示例" / u8"多分支视觉检测" / u8"多分支视觉检测.vrtapp";
+    const auto branch = run(branchPath, 5);
     const auto &branchRois = std::get<visionrt::Rectangle>(snapshot(branch, 2)->outputs.at(2)).get();
     assert((branchRois.size() == 1 && branchRois[0].size() == 1));
     const auto &branchCrop = std::get<DataRef<Image>>(snapshot(branch, 3)->outputs.at(2)).get();
     assert((branchCrop.size() == 1 && branchCrop[0].rows == 300 && branchCrop[0].cols == 60));
-    assert((!std::get<DataRef<Image>>(snapshot(branch, 4)->outputs.at(2)).get().empty()));
+    const auto &bounds = std::get<visionrt::Rectangle>(snapshot(branch, 3)->outputs.at(3));
+    assert(bounds.get() == branchRois);
+    assert(std::get<DataRef<Image>>(snapshot(branch, 4)->outputs.at(2)).get().at(0).size() == cv::Size(60, 300));
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    ProjectEditor edit(storage.load(branchPath).project);
+    assert(edit.setLiteral("flow_1", 3, 5, std::int32_t{5}));
+    auto adjustedProject = edit.project();
+    const auto adjustedPath = std::filesystem::path(directory.path().toStdWString()) / "crop.vrtapp";
+    storage.save(adjustedProject, adjustedPath);
+    const auto adjusted = run(adjustedPath, 5);
+    const auto adjustedBounds = std::get<visionrt::Rectangle>(snapshot(adjusted, 3)->outputs.at(3)).at(0, 0);
+    assert(adjustedBounds.left() == bounds.at(0, 0).left() - 5 && adjustedBounds.width() == 65);
+    for (const auto node : {3, 4})
+        assert(std::get<DataRef<Image>>(snapshot(adjusted, node)->outputs.at(2)).get().at(0).size() == cv::Size(65, 300));
     const auto branchRadius
         = nestedOf<std::vector<std::vector<double>>>(std::get<Array>(snapshot(branch, 5)->outputs.at(8)));
     assert((branchRadius.size() == 1 && branchRadius[0].size() == 1));

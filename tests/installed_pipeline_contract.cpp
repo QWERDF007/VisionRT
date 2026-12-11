@@ -332,6 +332,7 @@ def execute(inputs):
         ownership.bindFreeInput(ownershipFlow, {parent, 2}, {child, 1});
         ownership.setLiteral(ownershipFlow, child, 2, Rectangle::fromEncoded(ROI{{{2., 1., 2., 4., 3., 0.}}}));
         ownership.setMode(ownershipFlow, child, 2, BindingMode::Literal);
+        require(ownership.setLiteral(ownershipFlow, child, 7, false), "Cannot select the shared crop view");
         RuntimeEngine ownerRuntime(2);
         require(ownerRuntime.start(ownership.project(), registry, RunMode::Once).code == 0,
                 "Python allocation pipeline start failed");

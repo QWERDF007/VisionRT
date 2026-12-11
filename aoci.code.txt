@@ -386,7 +386,7 @@ bent_pin_inspection.md[SB4T]: F:拆解弯曲引脚检测示例的9帧匹配对�
 cable_color_recognition.md[SB4T]: F:拆解识别线缆颜色示例的直边对齐补偿、五芯颜色识别链路与安全重训演练 | R:code:examples/综合示例/识别线缆颜色/README.md,code:docs/manual/examples/index.md | A:- | S:-
 distorted_ruler_rectification.md[SB4T]: F:拆解畸变标尺校正测量示例的强畸变标定、图像去畸变校正与60组行距统计链路 | R:code:examples/综合示例/畸变标尺校正测量/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境
 index.md[SB4T]: F:以能力矩阵导览五个随包综合示例并说明示例只读保护、相对路径与重训约定 | R:code:examples/README.md | A:- | S:五个示例子页由本页toctree组织
-multi_branch_inspection.md[SB4T]: F:拆解多分支视觉检测示例的投影裁剪二值化与圆拟合并行支路和调参练习 | R:code:examples/综合示例/多分支视觉检测/README.md,code:docs/manual/examples/index.md | A:- | S:-
+multi_branch_inspection.md[SB4T]: F:引导运行投影裁剪与圆拟合双分支示例，验证四边偏移如何改变原图外框与下游二值图 | R:code:examples/综合示例/多分支视觉检测/多分支视觉检测.vrtapp,code:tests/example_pipelines.cpp | A:- | S:裁剪节点显示原图及实际外框，局部图像送入二值化节点
 ruler_calibration_measurement.md[SB4T]: F:拆解变距尺子标定测量示例的平面标定直接毫米测量与表达式统计链路 | R:code:examples/综合示例/变距尺子标定测量/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境
 
 ===/<repository>/docs/manual/getting_started/===

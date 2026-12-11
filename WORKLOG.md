@@ -28,6 +28,14 @@
 - ...
 -->
 
+### 2026-12-11 — 图像裁剪外框、四边偏移与独立像素
+
+**目标 / 当前状态**：`CropImage` 在原图显示实际裁剪外框，支持局部四边偏移，默认深拷贝。随包多分支示例和两份测试工程已保存 3.0.0 参数；[操作说明](docs/manual/examples/multi_branch_inspection.md)、[宿主契约](tests/cpu_tools_contract.cpp)、[示例验收](tests/example_pipelines.cpp)。
+
+**验证证据**：工具侧 `test_preprocess_contract`、`test_writable_tools_contract`、`test_installation_consumer` 3/3；宿主 `cpu_tools_contract`、`installed_pipeline_contract`、`example_pipelines_contract`、`presentation_visibility_contract` 4/4。真实默认裁剪和二值图均为 60×300，左扩 5 后均为 65×300。下游写入未改变源像素，显式关闭深拷贝仍保留共享步长和所有权。
+
+**下一步**：从 `F:/tmp/VisionRT/VisionRT.exe` 打开多分支示例复验。本机安装 751 个文件校验通过；安装态运行截图为 `build/evidence/crop-final-installed.png`。
+
 ### 2026-12-10 — 逻辑流程按本批图像数量分支
 
 **目标**
