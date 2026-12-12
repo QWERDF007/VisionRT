@@ -4,7 +4,7 @@
 .clang-format[FC4S]: F:规定C++排版、限定符顺序和头文件分组 | R:- | A:- | S:-
 .gitattributes[FV4T]: F:强制CMD脚本以CRLF检出 | R:code:tools/build.cmd | A:- | S:-
 .gitignore[FV5T]: F:排除构建、缓存、本机宿主配置、临时压缩包和本地方案 | R:code:.aoci/.gitignore | A:- | S:AOCI认知资产与examples/**/assets/*.zip训练资源包保持可追踪，只有宿主配置按机器忽略
-.gitmodules[FV7T]: F:声明六个依赖子模块的来源与跟踪分支 | R:code:CMakeLists.txt | A:- | S:adaptagrams使用用户派生仓库的visionrt分支；实际检出版本由父仓gitlink固定
+.gitmodules[FV7T]: F:声明五个第三方子模块的仓库地址与跟踪分支 | R:code:CMakeLists.txt | A:- | S:实际检出提交由父仓gitlink固定
 AGENTS.md[SG8S]: F:定义项目工程纪律、任务账本规则及AOCI认知使用边界 | R:code:WORKLOG.md,code:aoci.meta.txt | A:- | S:索引语义须依据真实证据由模型创作，专项流程以实时Guide和机器契约为准
 CMakeLists.txt[FV9S]: F:编排宿主模块、校验器、桌面、示例、离线手册和分组测试的根构建 | R:code:cmake/AddModule.cmake,code:tools/export_ui_enums.cpp,code:config/doc_contract.json,code:src/ui/CMakeLists.txt,code:tools/build_docs.py,code:tests/CMakeLists.txt | A:VisionRT,visionrt_enum_export,visionrt_validate_tool,visionrt_examples,visionrt_docs,deploy | S:版本只由project声明；桥接仅作构建依赖不进启动链接；CTest先于Contracts启用；文档路径契约变更触发重新配置；构建手册默认关闭，启用时必须指定工具文档来源
 CMakePresets.json[FV5T]: F:定义宿主的 Ninja Release 配置及同名构建与测试入口 | R:code:CMakeLists.txt | A:release | S:-
@@ -19,7 +19,7 @@ Config3rdparty.cmake[FV4T]: F:为Taskflow头文件库提供接口目标 | R:code
 ConfigBuildTree.cmake[FV5T]: F:统一构建树bin、lib输出路径与Debug名称后缀 | R:code:CMakeLists.txt | A:CMAKE_RUNTIME_OUTPUT_DIRECTORY,CMAKE_DEBUG_POSTFIX | S:MSVC各配置输出到同层目录，构建树相互隔离
 ConfigCompiler.cmake[FV6T]: F:设置编译警告、标准预处理器和MSVC动态运行库 | R:code:cmake/VersionDef.h.in | A:CMAKE_MSVC_RUNTIME_LIBRARY | S:MSVC必须启用/Zc:preprocessor以正确展开变参版本宏
 ConfigDependencyDefaults.cmake[FV7T]: F:从统一依赖清单与显式配置解析本机依赖目录 | R:code:tools/dependencies.json | A:visionrt_dependency_default,visionrt_resolve_path | S:优先级为CMake变量、环境变量、候选路径、平台清单默认值；仅返回存在且满足所需文件的路径
-ConfigLibavoid.cmake[FV5T]: F:从adaptagrams子模块源码构建静态连线避障库 | R:code:.gitmodules | A:visionrt_avoid | S:公开LIBAVOID_NO_DLL，避免消费者按动态库导入
+ConfigLibavoid.cmake[FV5T]: F:从仓库内libavoid源码清单构建供画布连线使用的静态库 | R:code:3rdparty/libavoid/README.md,code:src/ui/WireRouter.cpp | A:visionrt_avoid | S:公开第三方头文件根与LIBAVOID_NO_DLL以维持原包含路径和静态链接
 ConfigOpenCV.cmake[FV7T]: F:定位OpenCV组件并从导入目标生成运行库清单 | R:code:cmake/ConfigDependencyDefaults.cmake | A:VISIONRT_OPENCV_RUNTIME_DLLS,VISIONRT_OPENCV_BIN | S:运行DLL通过目标生成表达式匹配实际构建配置，不能猜测Release或Debug文件名
 ConfigPython.cmake[FV7T]: F:解析CPython嵌入开发资源、pybind11头、测试解释器路径及运行DLL | R:code:cmake/ConfigDependencyDefaults.cmake,code:src/python_bridge/CMakeLists.txt | A:VISIONRT_TEST_PYTHON_EXECUTABLE,VISIONRT_PYTHON_BIN,PYTHON_DLLS | S:只查找Development.Embed并启用PYBIND11_NOPYTHON，配置不执行解释器；测试路径仅供开发测试，应用运行环境仍由用户选择
 ConfigQT.cmake[FV6T]: F:解析Qt依赖、启用自动代码生成并定位部署工具 | R:code:cmake/ConfigDependencyDefaults.cmake | A:VISIONRT_QT_BIN,VISIONRT_WINDEPLOYQT | S:Qt最低要求6.5，QTP0004仅在6.8及以上启用
@@ -38,7 +38,7 @@ VersionUtils.h.in[FV4T]: F:生成宿主Git提交与分支内部宏 | R:code:cmak
 check_git_workspace.py[XV6T]: F:为Python打包代码适配共享CMake的Git工作区查询 | R:code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake,code:tools/package_app.py | A:check_git_workspace | S:Git状态策略只在共享CMake实现；失败保留unknown，不把查询失败判成干净
 
 ===/<repository>/docs/===
-README.md[SG7T]: F:索引用户手册、宿主与共享契约、工作台交互、验证及构建发布入口 | R:code:docs/manual/index.md,code:config/doc_contract.json,code:tools/README.md,code:WORKLOG.md | A:- | S:实际验证证据归根目录任务账本
+README.md[SG7T]: F:索引用户手册、宿主及共享契约、工作台交互、布线依赖来源与构建验证入口 | R:code:docs/manual/index.md,code:3rdparty/libavoid/README.md,code:tools/README.md,code:WORKLOG.md | A:- | S:实际验证证据归根目录任务账本
 implementation_plan.md[SU6L]: F:描述智能点选在共享契约、原生工具与工作台之间的设计、算法及实施顺序 | R:code:src/ui/AppControllerAssist.cpp,code:src/plugins/PluginLoader.cpp | A:- | S:训练点选与正式训练、运行分离，宿主和工具使用同一ABI
 requirements.txt[FV5T]: F:锁定离线手册构建所用Sphinx、MyST解析器、Furo主题及结巴分词器版本 | R:code:docs/manual/conf.py,code:tools/docs_runtime.py | A:- | S:用于文档解释器，不是工具运行时依赖
 
@@ -409,4 +409,58 @@ parameters_and_outputs.md[SU4T]: F:说明四阶段参数页签、Request-Echo校
 settings_and_logs.md[SU4T]: F:说明平台设置三项配置、底部三种计时口径及右下角说明文档与运行日志窗口用法 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/SettingsWindow.qml | A:- | S:损坏或未知schema的ui-preferences.json不以默认覆盖；流程耗时按执行区间并集统计
 shortcuts.md[SU4T]: F:按工程文件、执行控制、流程画布、图像视口与EasyTouch五类汇总快捷键与鼠标手势 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/FlowCanvas.qml,code:src/ui/ImageViewportRoi.cpp | A:- | S:画布支持Shift/Ctrl多选、方向键跨格与F2；Ctrl追加依赖点选能力
 viewport_and_roi.md[SU4T]: F:说明处理与训练竖排模式页签、批次缩略图、Alt实时像素探测及五种ROI手柄交互与只读保护 | R:code:src/ui/ImageViewport.cpp,code:src/ui/ImageViewportRoi.cpp | A:- | S:上游ROI仅只读叠加需复制解绑才可编辑；循环停后单次运行恢复展示
+
+===/<repository>/3rdparty/libavoid/===
+README.md[SV5T]: F:记录布线库上游基点、分支补丁与源码升级验证入口 | R:code:cmake/ConfigLibavoid.cmake | A:- | S:MSVC调试断言改用标准库以免依赖MFC
+actioninfo.cpp[DW4S]: F:构造路由事务的变更记录并比较动作与目标对象 | R:code:3rdparty/libavoid/actioninfo.h | A:ActionInfo | S:-
+actioninfo.h[DW4T]: F:定义场景事务动作类型及障碍物位置和连线端点更新载荷 | R:code:3rdparty/libavoid/router.cpp | A:ActionInfo,ActionType | S:-
+assertions.h[CR5T]: F:按构建模式提供内部断言及未使用参数标记 | R:code:3rdparty/libavoid/README.md | A:COLA_ASSERT,COLA_UNUSED | S:NDEBUG关闭断言；MSVC不依赖MFC
+connectionpin.cpp[KU5L]: F:从障碍物边界偏移计算连接针位置并随几何变化更新图顶点 | R:code:3rdparty/libavoid/connectionpin.h | A:ShapeConnectionPin | S:-
+connectionpin.h[LU5M]: F:公开形状和接点的连接针位置、可见方向、代价与独占设置 | R:code:3rdparty/libavoid/connend.h | A:ShapeConnectionPin | S:-
+connector.cpp[KU6L]: F:维护连线端点并生成途经检查点或直达目标的避障路径与显示折线 | R:code:3rdparty/libavoid/makepath.cpp | A:ConnRef | S:-
+connector.h[LU6L]: F:公开连线端点、路由模式、检查点、固定路径及重绘回调接口 | R:code:3rdparty/libavoid/connector.cpp | A:ConnRef,Checkpoint,ConnType | S:原始路径与显示路径分别访问
+connend.cpp[DU5L]: F:解析端点对应的针位集合并管理活动针的连接与释放 | R:code:3rdparty/libavoid/connectionpin.cpp | A:ConnEnd | S:-
+connend.h[LU5M]: F:定义方向受限的自由点及附着于形状或接点的连线端点 | R:code:3rdparty/libavoid/connector.h | A:ConnEnd,ConnDirFlags | S:-
+debug.h[CO3S]: F:按调试配置选择诊断输出并设置SVG坐标输出精度 | R:- | A:db_printf,PREC | S:-
+debughandler.h[LO3S]: F:提供可选的搜索路径、障碍物及超边生成树调试回调 | R:code:3rdparty/libavoid/router.h | A:DebugHandler | S:-
+dllexport.h[FV4T]: F:按编译器及静动态链接模式选择公开符号修饰 | R:code:cmake/ConfigLibavoid.cmake | A:AVOID_EXPORT | S:LIBAVOID_NO_DLL使MSVC导出标记为空
+geometry.cpp[KG5L]: F:计算路由长度、旋转角与线段交点等平面几何量 | R:code:3rdparty/libavoid/geometry.h | A:segmentIntersectPoint,rotationalAngle | S:-
+geometry.h[LG4S]: F:声明相对转向、距离、点包含与线段射线求交原语 | R:code:3rdparty/libavoid/geomtypes.h | A:segmentIntersectPoint,rayIntersectPoint | S:-
+geomtypes.cpp[KG5L]: F:实现点与多边形运算、矩形构造与折线简化 | R:code:3rdparty/libavoid/geomtypes.h | A:Point,Polygon,Rectangle | S:-
+geomtypes.h[LG5M]: F:定义平面点、边界框、多边形接口及折线和矩形表示 | R:code:3rdparty/libavoid/geomtypes.cpp | A:Point,Box,Polygon,PolyLine,Rectangle | S:-
+graph.cpp[KU5L]: F:检查图边的可见性与阻挡对象并维护图边链表 | R:code:3rdparty/libavoid/vertices.h | A:EdgeInf,EdgeList | S:-
+graph.h[LU4S]: F:定义可见图边及其端点、阻挡状态、超边标志和集合接口 | R:code:3rdparty/libavoid/graph.cpp | A:EdgeInf,EdgeList | S:-
+hyperedge.cpp[KU5M]: F:收集超边终端与原有连接并管理重布线的图对象和临时顶点 | R:code:3rdparty/libavoid/mtst.cpp | A:HyperedgeRerouter | S:-
+hyperedge.h[LU4M]: F:声明超边重布线登记及新建删除对象清单 | R:code:3rdparty/libavoid/hyperedge.cpp | A:HyperedgeRerouter,HyperedgeNewAndDeletedObjectLists | S:下次处理路由事务时才执行重布线
+hyperedgeimprover.cpp[KU4L]: F:按方向调整超边树的线段并分两遍向组成连线写回路径 | R:code:3rdparty/libavoid/hyperedgetree.h | A:HyperedgeImprover | S:-
+hyperedgeimprover.h[LU4S]: F:定义超边线段合并、位移优化及连接变更跟踪接口 | R:code:3rdparty/libavoid/hyperedgeimprover.cpp | A:HyperedgeImprover | S:-
+hyperedgetree.cpp[KU4L]: F:实现超边树的节点拼接、边遍历及向连接路径的转换 | R:code:3rdparty/libavoid/hyperedgetree.h | A:HyperedgeTreeNode,HyperedgeTreeEdge | S:-
+hyperedgetree.h[LU4S]: F:描述超边树节点和边与路由接点和连接对象间的映射及操作 | R:code:3rdparty/libavoid/hyperedgeimprover.cpp | A:HyperedgeTreeNode,HyperedgeTreeEdge | S:-
+junction.cpp[DU4M]: F:维护分支接点的位置并将二度接点的两条连接合并 | R:code:3rdparty/libavoid/junction.h | A:JunctionRef | S:-
+junction.h[LU4S]: F:声明固定或可移动分支接点的位置、推荐位置及合并操作 | R:code:3rdparty/libavoid/junction.cpp | A:JunctionRef | S:-
+libavoid.h[LU6T]: F:汇集避障路由场景、连线、形状和连接针的库头文件 | R:code:src/ui/WireRouter.cpp,code:3rdparty/libavoid/router.h | A:Avoid | S:-
+makepath.cpp[KU6L]: F:以估价代价在可见图上执行A星搜索并清理顶点搜索状态 | R:code:3rdparty/libavoid/connector.cpp | A:AStarPath::search | S:-
+makepath.h[LU4T]: F:声明针对连线源点目标及指定起步顶点的搜索入口 | R:code:3rdparty/libavoid/makepath.cpp | A:AStarPath::search | S:-
+mtst.cpp[KU5L]: F:扩展最短路径树并通过跨树桥边构造连接多个终端的生成树 | R:code:3rdparty/libavoid/hyperedge.cpp | A:MinimumTerminalSpanningTree | S:-
+mtst.h[LU4S]: F:定义由终端集合构造超边生成树的搜索状态与接口 | R:code:3rdparty/libavoid/mtst.cpp | A:MinimumTerminalSpanningTree | S:-
+obstacle.cpp[DU5M]: F:管理障碍物边界及其连接针和端点关联，断开跟随的连线 | R:code:3rdparty/libavoid/obstacle.h | A:Obstacle | S:-
+obstacle.h[LU5S]: F:公开形状与接点共享的障碍物身份、几何和连接管理基类 | R:code:3rdparty/libavoid/shape.h,code:3rdparty/libavoid/junction.h | A:Obstacle | S:-
+orthogonal.cpp[KU6L]: F:构建正交可见图并调整平行路径段的位置与顺序 | R:code:3rdparty/libavoid/scanline.h,code:3rdparty/libavoid/vpsc.h | A:generateStaticOrthogonalVisGraph,improveOrthogonalRoutes | S:-
+orthogonal.h[LU4T]: F:声明场景正交可见图生成与路由后处理入口 | R:code:3rdparty/libavoid/orthogonal.cpp | A:generateStaticOrthogonalVisGraph,improveOrthogonalRoutes | S:-
+router.cpp[AU7L]: F:处理场景事务、维护可见图并调度受障碍变化影响的连线重算与优化 | R:code:3rdparty/libavoid/connector.cpp,code:3rdparty/libavoid/orthogonal.cpp | A:Router::processTransaction | S:-
+router.h[LU7L]: F:定义避障路由场景的事务、障碍移动删除、算法参数及调试导出接口 | R:code:3rdparty/libavoid/router.cpp,code:src/ui/WireRouter.cpp | A:Router,RoutingParameter,RoutingOption | S:默认合并动作至事务处理时再重布线
+scanline.cpp[KU5L]: F:扫描障碍与路径线段以计算正交平移通道并缓存路径检查点 | R:code:3rdparty/libavoid/orthogonal.cpp | A:buildOrthogonalChannelInfo,buildConnectorRouteCheckpointCache | S:-
+scanline.h[LU4S]: F:声明有序扫描节点、事件与位移线段的通道计算接口 | R:code:3rdparty/libavoid/scanline.cpp | A:Event,NodeSet,buildOrthogonalChannelInfo | S:-
+shape.cpp[DU5M]: F:维护场景多边形障碍并在旋转或翻转后变换其连接针 | R:code:3rdparty/libavoid/connectionpin.cpp | A:ShapeRef | S:-
+shape.h[LU5S]: F:定义加入场景的形状障碍与旋转翻转的变换类型 | R:code:3rdparty/libavoid/shape.cpp | A:ShapeRef,ShapeTransformationType | S:-
+timer.cpp[CO3S]: F:按路由阶段累加耗时、运行次数和最大观测值 | R:code:3rdparty/libavoid/timer.h | A:Timer | S:-
+timer.h[LO3S]: F:定义路由性能计时的阶段索引和记录状态 | R:code:3rdparty/libavoid/timer.cpp | A:Timer,TimerIndex | S:-
+vertices.cpp[DU5L]: F:管理可见图顶点、路径回溯与场景顶点链表 | R:code:3rdparty/libavoid/graph.h | A:VertInf,VertInfList | S:-
+vertices.h[LU5M]: F:定义可见图顶点身份、位置、搜索状态与顶点所属形状映射 | R:code:3rdparty/libavoid/vertices.cpp | A:VertID,VertInf,VertInfList,ContainsMap | S:-
+viscluster.cpp[DU4S]: F:登记和撤销路由场景中的聚类区域并维护其边界 | R:code:3rdparty/libavoid/router.h | A:ClusterRef | S:-
+viscluster.h[LU4S]: F:公开聚类区域的多边形与矩形边界、身份及场景查询接口 | R:code:3rdparty/libavoid/viscluster.cpp | A:ClusterRef | S:-
+visibility.cpp[KU5L]: F:依据形状遮挡关系扫描候选顶点以维护可见连边 | R:code:3rdparty/libavoid/graph.cpp | A:vertexVisibility | S:-
+visibility.h[LU4T]: F:声明顶点可见边更新与可选包含关系生成入口 | R:code:3rdparty/libavoid/visibility.cpp | A:vertexVisibility | S:-
+vpsc.cpp[KG5L]: F:通过变量块及间距约束求解线段位置并清理冗余等式 | R:code:3rdparty/libavoid/vpsc.h | A:constraintsRemovingRedundantEqualities | S:-
+vpsc.h[LG5M]: F:声明受间距约束的位置变量、变量块和求解器 | R:code:3rdparty/libavoid/vpsc.cpp | A:Variable,Constraint,Block | S:-
 

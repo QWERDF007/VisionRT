@@ -13,6 +13,7 @@
 
 | 主题 | 唯一实现入口 |
 | --- | --- |
+| 画布连线避障 | [libavoid 源码来源与更新](../3rdparty/libavoid/README.md)、[路由实现](../src/ui/WireRouter.cpp) |
 | SDK 类型、状态与模块 ABI | [Contracts 文档](../3rdparty/VisionRTContracts/docs/README.md) |
 | 工具声明、JSON 读写及名称 | [声明接口](../3rdparty/VisionRTContracts/include/visionrt/contracts/Declaration.h)、[编解码](../3rdparty/VisionRTContracts/include/visionrt/contracts/DeclarationJson.h)、[语义名称](../3rdparty/VisionRTContracts/include/visionrt/contracts/DeclarationNames.def) |
 | 公共枚举与 QML/Python 导出 | [枚举源](../3rdparty/VisionRTContracts/include/visionrt/contracts/ProtocolEnums.def)、[原生生成器](../3rdparty/VisionRTContracts/tools/EnumExport.cpp)、[宿主枚举目录](../tools/export_ui_enums.cpp)、[Qt 注册](../src/ui/UiTypes.cpp) |

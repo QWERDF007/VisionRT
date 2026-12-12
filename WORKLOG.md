@@ -28,6 +28,14 @@
 - ...
 -->
 
+### 2026-12-11 — 独立引入 libavoid 源码
+
+**目标 / 当前状态**：已移除完整 adaptagrams 子模块，`visionrt_avoid` 从仓库内源码构建，WireRouter 调用保持不变。[来源和本地修改](3rdparty/libavoid/README.md)。
+
+**验证证据**：51 个源码和头文件的 Git blob 与原子模块锁定提交一致。全新 MSVC Debug 构建通过 `visionrt_avoid`，Release 构建通过 `visionrt_ui`；`ctest --test-dir build/avoid-source-release -R '^(libavoid_contract|wire_router_contract)$' --output-on-failure` 通过 2/2。
+
+**下一步**：后续升级按来源说明核对源码并复跑路由契约。
+
 ### 2026-12-11 — 图像裁剪外框、四边偏移与独立像素
 
 **目标 / 当前状态**：`CropImage` 在原图显示实际裁剪外框，支持局部四边偏移，默认深拷贝。随包多分支示例和两份测试工程已保存 3.0.0 参数；[操作说明](docs/manual/examples/multi_branch_inspection.md)、[宿主契约](tests/cpu_tools_contract.cpp)、[示例验收](tests/example_pipelines.cpp)。

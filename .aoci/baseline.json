@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-20T13:34:27Z",
-  "updated_at": "2026-12-11T06:48:47Z",
+  "updated_at": "2026-12-11T17:35:14Z",
   "files": {
     ".clang-format": {
       "role": "index",
@@ -23,9 +23,321 @@
     },
     ".gitmodules": {
       "role": "index",
-      "sha256": "79dcd1377cde50d53a194a0b69a38d246220678d1a493bec24714204fbc3c779",
-      "size": 760,
-      "normalized_sha256": "79dcd1377cde50d53a194a0b69a38d246220678d1a493bec24714204fbc3c779"
+      "sha256": "9f301c33a2801b1ff329ed92e6f0b4ecc9b54c169a94ba65ff3f3082551d3762",
+      "size": 624,
+      "normalized_sha256": "9f301c33a2801b1ff329ed92e6f0b4ecc9b54c169a94ba65ff3f3082551d3762"
+    },
+    "3rdparty/libavoid/README.md": {
+      "role": "index",
+      "sha256": "ba73a69ffbc50d1792d420e1bf3b4aa3f9cc20c0cf28e419802ef22296cc9504",
+      "size": 749,
+      "normalized_sha256": "ba73a69ffbc50d1792d420e1bf3b4aa3f9cc20c0cf28e419802ef22296cc9504"
+    },
+    "3rdparty/libavoid/actioninfo.cpp": {
+      "role": "index",
+      "sha256": "f71ccda2f805cdec08e0ffa11033f5b82e1801a5a2ec5c868add8f6b72a25e16",
+      "size": 4514,
+      "normalized_sha256": "f71ccda2f805cdec08e0ffa11033f5b82e1801a5a2ec5c868add8f6b72a25e16"
+    },
+    "3rdparty/libavoid/actioninfo.h": {
+      "role": "index",
+      "sha256": "f16dc1b87f8b754bb290376c732dec06dd90df1f47820edfd9eeffe5591f4e4b",
+      "size": 2460,
+      "normalized_sha256": "f16dc1b87f8b754bb290376c732dec06dd90df1f47820edfd9eeffe5591f4e4b"
+    },
+    "3rdparty/libavoid/assertions.h": {
+      "role": "index",
+      "sha256": "90539a548acbacf73e8cd7f3f3e35178ca8b13d5846a71a1519278f12436fc3e",
+      "size": 1254,
+      "normalized_sha256": "90539a548acbacf73e8cd7f3f3e35178ca8b13d5846a71a1519278f12436fc3e"
+    },
+    "3rdparty/libavoid/connectionpin.cpp": {
+      "role": "index",
+      "sha256": "adbbb34f96519369fb3191f51a028fcc94eb4139924e143aa80915f65dea89b1",
+      "size": 13148,
+      "normalized_sha256": "adbbb34f96519369fb3191f51a028fcc94eb4139924e143aa80915f65dea89b1"
+    },
+    "3rdparty/libavoid/connectionpin.h": {
+      "role": "index",
+      "sha256": "945dde008d454cc0102f9396c84505a7172f4131573e052df5e7cbbd9c536011",
+      "size": 13127,
+      "normalized_sha256": "945dde008d454cc0102f9396c84505a7172f4131573e052df5e7cbbd9c536011"
+    },
+    "3rdparty/libavoid/connector.cpp": {
+      "role": "index",
+      "sha256": "61ffe70f19a04684e49693b9cbe5831055aff5f2c39b6d53c099dcfeaad94d77",
+      "size": 79043,
+      "normalized_sha256": "61ffe70f19a04684e49693b9cbe5831055aff5f2c39b6d53c099dcfeaad94d77"
+    },
+    "3rdparty/libavoid/connector.h": {
+      "role": "index",
+      "sha256": "18b176e4784e48e576ca42ee4cd8fe1da622bbd74f05e99edd7e99c3ca0e8c27",
+      "size": 22545,
+      "normalized_sha256": "18b176e4784e48e576ca42ee4cd8fe1da622bbd74f05e99edd7e99c3ca0e8c27"
+    },
+    "3rdparty/libavoid/connend.cpp": {
+      "role": "index",
+      "sha256": "1ef5393752503ba4563ed927784b4daa57acf446a9ee3ebd76a4631618f3cf5d",
+      "size": 11777,
+      "normalized_sha256": "1ef5393752503ba4563ed927784b4daa57acf446a9ee3ebd76a4631618f3cf5d"
+    },
+    "3rdparty/libavoid/connend.h": {
+      "role": "index",
+      "sha256": "855fa027c013dbc69df38763f0ebf1453edbbb40f02aee616d3b5acf634d8712",
+      "size": 9722,
+      "normalized_sha256": "855fa027c013dbc69df38763f0ebf1453edbbb40f02aee616d3b5acf634d8712"
+    },
+    "3rdparty/libavoid/debug.h": {
+      "role": "index",
+      "sha256": "28eaa768fed12d765a67e66b3c6ec56faaab166468c5ed9bac74fc60f1ddd82c",
+      "size": 2309,
+      "normalized_sha256": "28eaa768fed12d765a67e66b3c6ec56faaab166468c5ed9bac74fc60f1ddd82c"
+    },
+    "3rdparty/libavoid/debughandler.h": {
+      "role": "index",
+      "sha256": "f410a99a3c8ef7e5ab0e7118ed458c2e55b0cd13e6578bfcd01913ed79eb1ad7",
+      "size": 4225,
+      "normalized_sha256": "f410a99a3c8ef7e5ab0e7118ed458c2e55b0cd13e6578bfcd01913ed79eb1ad7"
+    },
+    "3rdparty/libavoid/dllexport.h": {
+      "role": "index",
+      "sha256": "fa32cc589208d6666190f6ff14d9f8e82bd7594f9fd479ba557e9e288c310b7d",
+      "size": 1154,
+      "normalized_sha256": "fa32cc589208d6666190f6ff14d9f8e82bd7594f9fd479ba557e9e288c310b7d"
+    },
+    "3rdparty/libavoid/geometry.cpp": {
+      "role": "index",
+      "sha256": "d3a8a95cbced03f7c7c020dd39cb1d82d5a663a9d4122506c446012c819e019c",
+      "size": 15473,
+      "normalized_sha256": "d3a8a95cbced03f7c7c020dd39cb1d82d5a663a9d4122506c446012c819e019c"
+    },
+    "3rdparty/libavoid/geometry.h": {
+      "role": "index",
+      "sha256": "812baab8d6fa50acd83f219a9199dd4d9655b8009e2d87605db5a2daa74096a4",
+      "size": 4507,
+      "normalized_sha256": "812baab8d6fa50acd83f219a9199dd4d9655b8009e2d87605db5a2daa74096a4"
+    },
+    "3rdparty/libavoid/geomtypes.cpp": {
+      "role": "index",
+      "sha256": "af734983f4a67b715b75032ba73b024063fc09919f5913a51ce48b8829d939bd",
+      "size": 18163,
+      "normalized_sha256": "af734983f4a67b715b75032ba73b024063fc09919f5913a51ce48b8829d939bd"
+    },
+    "3rdparty/libavoid/geomtypes.h": {
+      "role": "index",
+      "sha256": "f14dd70712a3d6baea80ee7accf62d887bbe2254b59ea2da6fbad306990ff65c",
+      "size": 14423,
+      "normalized_sha256": "f14dd70712a3d6baea80ee7accf62d887bbe2254b59ea2da6fbad306990ff65c"
+    },
+    "3rdparty/libavoid/graph.cpp": {
+      "role": "index",
+      "sha256": "2b9d88728ee5bce268f5f1b9dd31e3f202d14f1ddbe8c368e110db957d651bf5",
+      "size": 18623,
+      "normalized_sha256": "2b9d88728ee5bce268f5f1b9dd31e3f202d14f1ddbe8c368e110db957d651bf5"
+    },
+    "3rdparty/libavoid/graph.h": {
+      "role": "index",
+      "sha256": "a1036a76bcc0532680b00c02328b184d83e9eeaca19be8731e7d0f73a677fc5b",
+      "size": 3523,
+      "normalized_sha256": "a1036a76bcc0532680b00c02328b184d83e9eeaca19be8731e7d0f73a677fc5b"
+    },
+    "3rdparty/libavoid/hyperedge.cpp": {
+      "role": "index",
+      "sha256": "bfead51e11b033ce42fca946b62185914bff4855ce0a67339a17447b14680608",
+      "size": 12826,
+      "normalized_sha256": "bfead51e11b033ce42fca946b62185914bff4855ce0a67339a17447b14680608"
+    },
+    "3rdparty/libavoid/hyperedge.h": {
+      "role": "index",
+      "sha256": "aa5ab7c31fa3839fed6b21c29086775d182b5f96284966b7f0b6b33d7074d7f0",
+      "size": 8833,
+      "normalized_sha256": "aa5ab7c31fa3839fed6b21c29086775d182b5f96284966b7f0b6b33d7074d7f0"
+    },
+    "3rdparty/libavoid/hyperedgeimprover.cpp": {
+      "role": "index",
+      "sha256": "86945c39011feb21d0da3087dab8e925f79c99351c09162b5bf6a620d22ad2bb",
+      "size": 42480,
+      "normalized_sha256": "86945c39011feb21d0da3087dab8e925f79c99351c09162b5bf6a620d22ad2bb"
+    },
+    "3rdparty/libavoid/hyperedgeimprover.h": {
+      "role": "index",
+      "sha256": "b489d674f527a85ca5d5e54b0c3be106215d669d287292a0c96d1f18dd464932",
+      "size": 6061,
+      "normalized_sha256": "b489d674f527a85ca5d5e54b0c3be106215d669d287292a0c96d1f18dd464932"
+    },
+    "3rdparty/libavoid/hyperedgetree.cpp": {
+      "role": "index",
+      "sha256": "b620e0de39f8077947e5d670abd357485699f2b94d87c4ebb335de62e4bac778",
+      "size": 24624,
+      "normalized_sha256": "b620e0de39f8077947e5d670abd357485699f2b94d87c4ebb335de62e4bac778"
+    },
+    "3rdparty/libavoid/hyperedgetree.h": {
+      "role": "index",
+      "sha256": "b260cb4f7fe2d10a8b777bc52949d929db1bd179af72898193c39afe180b89df",
+      "size": 4597,
+      "normalized_sha256": "b260cb4f7fe2d10a8b777bc52949d929db1bd179af72898193c39afe180b89df"
+    },
+    "3rdparty/libavoid/junction.cpp": {
+      "role": "index",
+      "sha256": "00135a89a458b1d60901546d038cdc5689d198a2059dd0a40802486beea89618",
+      "size": 6410,
+      "normalized_sha256": "00135a89a458b1d60901546d038cdc5689d198a2059dd0a40802486beea89618"
+    },
+    "3rdparty/libavoid/junction.h": {
+      "role": "index",
+      "sha256": "c79af6a77dc0d05c85e8faa76d40924ebb1c46b2b8fef3b847f9c588bdd71c9c",
+      "size": 8382,
+      "normalized_sha256": "c79af6a77dc0d05c85e8faa76d40924ebb1c46b2b8fef3b847f9c588bdd71c9c"
+    },
+    "3rdparty/libavoid/libavoid.h": {
+      "role": "index",
+      "sha256": "02b377ce079a8c4e7de5b684f0dcb90e03ca35b53da157af4202ab62ac189d7b",
+      "size": 1629,
+      "normalized_sha256": "02b377ce079a8c4e7de5b684f0dcb90e03ca35b53da157af4202ab62ac189d7b"
+    },
+    "3rdparty/libavoid/makepath.cpp": {
+      "role": "index",
+      "sha256": "edd34f774a65e149cfac26e1d2ee0a78436a5329a86a0d37a4a64d8adb585350",
+      "size": 51891,
+      "normalized_sha256": "edd34f774a65e149cfac26e1d2ee0a78436a5329a86a0d37a4a64d8adb585350"
+    },
+    "3rdparty/libavoid/makepath.h": {
+      "role": "index",
+      "sha256": "a8dcee286f964e7f92096a478b2618b6e2d61060abc4490d05a6504d8da08668",
+      "size": 1244,
+      "normalized_sha256": "a8dcee286f964e7f92096a478b2618b6e2d61060abc4490d05a6504d8da08668"
+    },
+    "3rdparty/libavoid/mtst.cpp": {
+      "role": "index",
+      "sha256": "e34c10b8c204ce7afb34ab7d5b09b37252e18490f7904936c47e25cd6f7268de",
+      "size": 36472,
+      "normalized_sha256": "e34c10b8c204ce7afb34ab7d5b09b37252e18490f7904936c47e25cd6f7268de"
+    },
+    "3rdparty/libavoid/mtst.h": {
+      "role": "index",
+      "sha256": "c4c676637f7af2355e190d99bbbb82135510b17567ec51a6f44f9dc1558358b1",
+      "size": 4404,
+      "normalized_sha256": "c4c676637f7af2355e190d99bbbb82135510b17567ec51a6f44f9dc1558358b1"
+    },
+    "3rdparty/libavoid/obstacle.cpp": {
+      "role": "index",
+      "sha256": "e5a273d4e087733cbca50985892f16b6128080717bdde932e676be26c9d9fdf1",
+      "size": 7918,
+      "normalized_sha256": "e5a273d4e087733cbca50985892f16b6128080717bdde932e676be26c9d9fdf1"
+    },
+    "3rdparty/libavoid/obstacle.h": {
+      "role": "index",
+      "sha256": "c0db3c42826d114ccb5004a8afd4ff56162e196fb11efa1f466f642087852bdb",
+      "size": 4945,
+      "normalized_sha256": "c0db3c42826d114ccb5004a8afd4ff56162e196fb11efa1f466f642087852bdb"
+    },
+    "3rdparty/libavoid/orthogonal.cpp": {
+      "role": "index",
+      "sha256": "6147216f01318f681b7d130b8ed8968c7e7732fee9585a4cd1466414b4a95859",
+      "size": 118396,
+      "normalized_sha256": "6147216f01318f681b7d130b8ed8968c7e7732fee9585a4cd1466414b4a95859"
+    },
+    "3rdparty/libavoid/orthogonal.h": {
+      "role": "index",
+      "sha256": "9991b74be8ad015ff02bba400e71ae5fa4496bdb5abc80f59c44f3bfed772380",
+      "size": 1074,
+      "normalized_sha256": "9991b74be8ad015ff02bba400e71ae5fa4496bdb5abc80f59c44f3bfed772380"
+    },
+    "3rdparty/libavoid/router.cpp": {
+      "role": "index",
+      "sha256": "fc37e255ce02b77bb5d9b4ff7629d273a49fc7f77be1f4b4ee7d8556ed0bebc0",
+      "size": 99206,
+      "normalized_sha256": "fc37e255ce02b77bb5d9b4ff7629d273a49fc7f77be1f4b4ee7d8556ed0bebc0"
+    },
+    "3rdparty/libavoid/router.h": {
+      "role": "index",
+      "sha256": "9333c35b25f0135be858c8e531c6f02c1597eb6499cb65e5c5b1795dabac298b",
+      "size": 38034,
+      "normalized_sha256": "9333c35b25f0135be858c8e531c6f02c1597eb6499cb65e5c5b1795dabac298b"
+    },
+    "3rdparty/libavoid/scanline.cpp": {
+      "role": "index",
+      "sha256": "5535d1bade3b2427dfc50f4eb8d452ffa595032143b92097c4824f317c7ce321",
+      "size": 16985,
+      "normalized_sha256": "5535d1bade3b2427dfc50f4eb8d452ffa595032143b92097c4824f317c7ce321"
+    },
+    "3rdparty/libavoid/scanline.h": {
+      "role": "index",
+      "sha256": "48cff8bdb2aaefbc8ecbc54381f046f6cd0fe719588105ccda8441a6cb4452b3",
+      "size": 3315,
+      "normalized_sha256": "48cff8bdb2aaefbc8ecbc54381f046f6cd0fe719588105ccda8441a6cb4452b3"
+    },
+    "3rdparty/libavoid/shape.cpp": {
+      "role": "index",
+      "sha256": "30db151482a34c320438aac8a4de912670dd4393feea2dba514ad87f73261e06",
+      "size": 8968,
+      "normalized_sha256": "30db151482a34c320438aac8a4de912670dd4393feea2dba514ad87f73261e06"
+    },
+    "3rdparty/libavoid/shape.h": {
+      "role": "index",
+      "sha256": "1e03acf9eca763ae83deb15ff12f07f39b8405135426f839fa9c32c361a6f2b7",
+      "size": 6172,
+      "normalized_sha256": "1e03acf9eca763ae83deb15ff12f07f39b8405135426f839fa9c32c361a6f2b7"
+    },
+    "3rdparty/libavoid/timer.cpp": {
+      "role": "index",
+      "sha256": "2e6dfe0591da016d9ad1f834da0942fe99e0944bdc01fdb1d805f37d04168cd5",
+      "size": 4230,
+      "normalized_sha256": "2e6dfe0591da016d9ad1f834da0942fe99e0944bdc01fdb1d805f37d04168cd5"
+    },
+    "3rdparty/libavoid/timer.h": {
+      "role": "index",
+      "sha256": "0fc246ca587903edc73805707c625dda1023cbe793c75adae932dc592d34aff7",
+      "size": 2546,
+      "normalized_sha256": "0fc246ca587903edc73805707c625dda1023cbe793c75adae932dc592d34aff7"
+    },
+    "3rdparty/libavoid/vertices.cpp": {
+      "role": "index",
+      "sha256": "bb778eb40b41be8e3f3caf842343bee5d16bedccc05ee5435c8797d4b9419614",
+      "size": 17126,
+      "normalized_sha256": "bb778eb40b41be8e3f3caf842343bee5d16bedccc05ee5435c8797d4b9419614"
+    },
+    "3rdparty/libavoid/vertices.h": {
+      "role": "index",
+      "sha256": "b09a09cbe063b07e7fe6d194c96efd7bafb3be927e8892111050fd70aa444ba7",
+      "size": 7015,
+      "normalized_sha256": "b09a09cbe063b07e7fe6d194c96efd7bafb3be927e8892111050fd70aa444ba7"
+    },
+    "3rdparty/libavoid/viscluster.cpp": {
+      "role": "index",
+      "sha256": "8f40d1c39cca19eb22526bc08e02e176501e929a9d59cc49b57bdd8cce3cd89d",
+      "size": 2538,
+      "normalized_sha256": "8f40d1c39cca19eb22526bc08e02e176501e929a9d59cc49b57bdd8cce3cd89d"
+    },
+    "3rdparty/libavoid/viscluster.h": {
+      "role": "index",
+      "sha256": "3b03dbc9548d86ba8a656ab40f415c8478f305a9b1d7c93c905a88bac56e7eb9",
+      "size": 5241,
+      "normalized_sha256": "3b03dbc9548d86ba8a656ab40f415c8478f305a9b1d7c93c905a88bac56e7eb9"
+    },
+    "3rdparty/libavoid/visibility.cpp": {
+      "role": "index",
+      "sha256": "3a08d5a7077bcfc1ed9619017a3ff4e1aef0f79d0d995cbd961adeada8d2aac0",
+      "size": 20123,
+      "normalized_sha256": "3a08d5a7077bcfc1ed9619017a3ff4e1aef0f79d0d995cbd961adeada8d2aac0"
+    },
+    "3rdparty/libavoid/visibility.h": {
+      "role": "index",
+      "sha256": "073efd4f28cb446a254a962716f984eb1632858a6916ae9e08590b27d1f59bf3",
+      "size": 1086,
+      "normalized_sha256": "073efd4f28cb446a254a962716f984eb1632858a6916ae9e08590b27d1f59bf3"
+    },
+    "3rdparty/libavoid/vpsc.cpp": {
+      "role": "index",
+      "sha256": "3ceb583b313a798644a9cbb4f69773d2cf4d134facd3ae6d27e89db5e1e5a795",
+      "size": 43450,
+      "normalized_sha256": "3ceb583b313a798644a9cbb4f69773d2cf4d134facd3ae6d27e89db5e1e5a795"
+    },
+    "3rdparty/libavoid/vpsc.h": {
+      "role": "index",
+      "sha256": "a916cd91cd3d797422adfeadd81969fe9fdaf9d55e8055ef31cb55b98802cd3b",
+      "size": 9715,
+      "normalized_sha256": "a916cd91cd3d797422adfeadd81969fe9fdaf9d55e8055ef31cb55b98802cd3b"
     },
     "AGENTS.md": {
       "role": "index",
@@ -59,15 +371,15 @@
     },
     "WORKLOG.md": {
       "role": "index",
-      "sha256": "ce889be4890968ca927f14a6612a7f50356addcfe27afa41d956485ac73b81bd",
-      "size": 655293,
-      "normalized_sha256": "ce889be4890968ca927f14a6612a7f50356addcfe27afa41d956485ac73b81bd"
+      "sha256": "d73caf22e1e0de8d04ed1300cc6f7ba3c14fd939c6767d43b54f141e1cdef5a9",
+      "size": 655932,
+      "normalized_sha256": "d73caf22e1e0de8d04ed1300cc6f7ba3c14fd939c6767d43b54f141e1cdef5a9"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "e558d50c6c58f483e0bd417f19e74e7a3c6830445b02343b7ac064c2204f4ee3",
-      "size": 107234,
-      "normalized_sha256": "e558d50c6c58f483e0bd417f19e74e7a3c6830445b02343b7ac064c2204f4ee3"
+      "sha256": "5278b395bc27844bc1bf0d270d952b4e8dc73138f59ce2f3096cda51f028e677",
+      "size": 116233,
+      "normalized_sha256": "5278b395bc27844bc1bf0d270d952b4e8dc73138f59ce2f3096cda51f028e677"
     },
     "aoci.meta.txt": {
       "role": "index",
@@ -119,9 +431,9 @@
     },
     "cmake/ConfigLibavoid.cmake": {
       "role": "index",
-      "sha256": "0c6f78fc1201e7d5a7ed623c5c921352c649b9506a26c1afeedd5d1349cd2645",
-      "size": 812,
-      "normalized_sha256": "0c6f78fc1201e7d5a7ed623c5c921352c649b9506a26c1afeedd5d1349cd2645"
+      "sha256": "a534cedc610aad03a5b3f44df2129bf68b012b30947118a700b6b9e8628877b8",
+      "size": 778,
+      "normalized_sha256": "a534cedc610aad03a5b3f44df2129bf68b012b30947118a700b6b9e8628877b8"
     },
     "cmake/ConfigOpenCV.cmake": {
       "role": "index",
@@ -227,9 +539,9 @@
     },
     "docs/README.md": {
       "role": "index",
-      "sha256": "a2615f8cd18a6f9340f246668a73935c5f215dc8ea6536058e82644995e695b6",
-      "size": 10125,
-      "normalized_sha256": "a2615f8cd18a6f9340f246668a73935c5f215dc8ea6536058e82644995e695b6"
+      "sha256": "ab5da71a8ee62b1cd38fa2d7111c122271aad7ee13855a96f11559441fc8777f",
+      "size": 10258,
+      "normalized_sha256": "ab5da71a8ee62b1cd38fa2d7111c122271aad7ee13855a96f11559441fc8777f"
     },
     "docs/implementation_plan.md": {
       "role": "index",
