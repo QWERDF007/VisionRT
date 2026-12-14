@@ -12,7 +12,7 @@ VisionRT 安装包自带五个贴近真实产线的综合示例工程，全部�
 | {doc}`cable_color_recognition` | 工件直边定位补偿与多工位颜色判别 | 是 | 否 | {ref}`tool-ReadImage`、{ref}`tool-DetermineAlignmentWithStraightBorder`、{ref}`tool-RecognizeColor` |
 | {doc}`ruler_calibration_measurement` | 平面相机标定与物理毫米级周期行距测量 | 是 | 是 | {ref}`tool-ReadImage`、{ref}`tool-CalibrateCamera`、{ref}`tool-MeasureRowSpacing`、{ref}`tool-EvaluateExpression` |
 | {doc}`distorted_ruler_rectification` | 强畸变镜头标定、去畸变图像校正与精密统计 | 是 | 是 | {ref}`tool-ReadImage`、{ref}`tool-CalibrateCamera`、{ref}`tool-RectifyImage`、{ref}`tool-MeasureRowSpacing`、{ref}`tool-EvaluateExpression` |
-| {doc}`bent_pin_inspection` | 多帧批量匹配对齐、表达式门控与双数据集引脚存在性检测 | 是 | 是 | {ref}`tool-ReadImage`、{ref}`tool-DetermineAlignmentWithMatching`、{ref}`tool-EvaluateExpression`、{ref}`tool-CheckPresenceWithMatching` |
+| {doc}`bent_pin_inspection` | 逐张匹配对齐、表达式公差与双数据集引脚存在性检测 | 是 | 是 | {ref}`tool-ReadImage`、{ref}`tool-DetermineAlignmentWithMatching`、{ref}`tool-EvaluateExpression`、{ref}`tool-CheckPresenceWithMatching` |
 
 ## 使用随包示例的三条约定
 

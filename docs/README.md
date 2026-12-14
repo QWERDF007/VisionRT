@@ -2,6 +2,10 @@
 
 [用户手册](manual/index.md) ｜ [离线路径契约](../config/doc_contract.json) ｜ [文档构建依赖](requirements.txt) ｜ [构建与发布入口](../tools/README.md)
 
+## 架构设计
+
+- [现状架构](architecture.md) ｜ [VisionRT Next 目标架构、测试审计、迁移与三仓 Agent 规则](architecture-next.md)
+
 ## 验证与进度
 
 - [任务账本](../WORKLOG.md)：实际进度、运行证据与后续入口。

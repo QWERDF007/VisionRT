@@ -10,7 +10,8 @@ CMakeLists.txt[FV9S]: F:编排宿主模块、校验器、桌面、示例、离�
 CMakePresets.json[FV5T]: F:定义宿主的 Ninja Release 配置及同名构建与测试入口 | R:code:CMakeLists.txt | A:release | S:-
 LICENSE[SG3M]: F:提供项目Apache 2.0许可正文 | R:- | A:- | S:-
 README.md[SG4T]: F:介绍工业视觉低代码平台并指向工程文档与常用构建入口 | R:code:docs/README.md,code:tools/build.cmd | A:- | S:-
-WORKLOG.md[SG6L]: F:记录项目唯一的任务进展、实测证据与恢复入口 | R:code:AGENTS.md | A:- | S:真实日志从固定示例后最新在前排列；只有需要用户决策的阻塞进入待裁决区
+WORKLOG.md[SG6L]: F:汇集任务状态、验证证据和后续恢复入口 | R:code:AGENTS.md | A:- | S:保留示例，真实日志最新在前，待裁决区仅放用户决策
+启动mcp.bat[XG4T]: F:调用本机PowerShell脚本启动项目MCP | R:- | A:- | S:启动脚本和项目目录使用固定本机绝对路径
 
 ===/<repository>/cmake/===
 AddModule.cmake[FV8T]: F:统一创建模块DLL、导出头、日志接入与安装规则 | R:code:cmake/ModuleLogging.cpp.in | A:visionrt_add_module,visionrt_module_logging | S:include目录输入仅作头文件，定义表不得交给DLL链接器；模块默认隐藏符号
@@ -38,8 +39,9 @@ VersionUtils.h.in[FV4T]: F:生成宿主Git提交与分支内部宏 | R:code:cmak
 check_git_workspace.py[XV6T]: F:为Python打包代码适配共享CMake的Git工作区查询 | R:code:3rdparty/VisionRTContracts/cmake/GitWorkspace.cmake,code:tools/package_app.py | A:check_git_workspace | S:Git状态策略只在共享CMake实现；失败保留unknown，不把查询失败判成干净
 
 ===/<repository>/docs/===
-README.md[SG7T]: F:索引用户手册、宿主与共享契约、工作台交互、验证及构建发布入口 | R:code:docs/manual/index.md,code:config/doc_contract.json,code:tools/README.md,code:WORKLOG.md | A:- | S:实际验证证据归根目录任务账本
-implementation_plan.md[SU6L]: F:描述智能点选在共享契约、原生工具与工作台之间的设计、算法及实施顺序 | R:code:src/ui/AppControllerAssist.cpp,code:src/plugins/PluginLoader.cpp | A:- | S:训练点选与正式训练、运行分离，宿主和工具使用同一ABI
+README.md[SG7T]: F:索引现状与目标架构、手册、核心模块、工作台与构建验证入口 | R:code:docs/architecture.md,code:docs/architecture-next.md,code:docs/manual/index.md,code:WORKLOG.md | A:- | S:实际进度只记在任务账本
+architecture-next.md[SG8M]: F:规划图像工作台、样本验证、五模块内核、工具契约、测试及三仓迁移与Agent规则 | R:code:docs/architecture.md,code:tests/merlic_examples_contract.cpp,code:tests/CMakeLists.txt | A:- | S:M0先验证统一候选，接口与命令为目标设计，失败参考位不可直接索引压缩后的距离数组
+architecture.md[SG7S]: F:梳理宿主、Contracts和VisionTools的现状分层、数据流与发布链路 | R:code:CMakeLists.txt,code:src/runtime/RuntimeEngine.cpp,code:src/ui/ToolEditorController.cpp | A:- | S:计时取首尾跨度，点选依赖实现注册，多草稿保存仅保证单份声明原子替换
 requirements.txt[FV5T]: F:锁定离线手册构建所用Sphinx、MyST解析器、Furo主题及结巴分词器版本 | R:code:docs/manual/conf.py,code:tools/docs_runtime.py | A:- | S:用于文档解释器，不是工具运行时依赖
 
 ===/<repository>/examples/===
@@ -177,7 +179,7 @@ SelectTool.h[LW4T]: F:声明合流宿主绑定的注册入口 | R:code:src/tools
 
 ===/<repository>/src/ui/===
 AboutReport.cpp[IU5T]: F:生成宿主、工具包与Contracts版本及构建时间的关于文本 | R:code:src/ui/include/ui/AboutReport.h | A:aboutReportText | S:组件构建时间缺失显示未知，不能借用其他组件时间；本地时间附UTC偏移
-AppController.cpp[AU9L]: F:装配工作台，协调工程编辑、运行读回、训练交互及本地手册打开请求 | R:code:src/ui/AppController_p.h,code:src/ui/AppControllerTraining.cpp,code:src/ui/ResultPresentation.cpp,code:src/runtime/RuntimeEngine.cpp,code:src/ui/DocumentationLauncher.cpp | A:AppController,selectNode,save,applySettings,registerImageProviders,openDocumentation | S:选中节点只切换已有草稿，不加载训练集；运行使用已建立的草稿，析构先排空后台及运行时再释放Python；手册按控制器的安装目录定位，错误通过信号交给窗口
+AppController.cpp[AU9L]: F:装配工作台并协调工程编辑、运行调度、设置、目录和结果读回 | R:code:src/ui/AppController_p.h,code:src/runtime/RuntimeEngine.cpp,code:src/ui/ResultPresentation.cpp | A:AppController,runOnce,runNode,selectNode,save,applySettings | S:启动排空前同步活动训练草稿的非上游模型路径，单节点目标在排空后读取；关闭等待读者和运行资源释放
 AppControllerAssist.cpp[AU7L]: F:按工具能力构造当前图像的点选上下文，派发悬停和点击，并事务写入处理态区域与参数 | R:code:src/ui/AssistPreview.cpp,code:src/core/ProjectEditor.cpp,code:src/ui/AppControllerTraining.cpp | A:assistHover,assistClick,assistCancel,setEasyTouchEnabled,applyAssistOutcome | S:无形状目标仍可投影HUD或只写参数；单组广播在逐图编辑前展开，追加规则由工具决定；点击不自动运行
 AppControllerBindings.cpp[IU6M]: F:以捕获的端口上下文跨三阶段生成连接候选并提交绑定与定向断开 | R:code:src/core/ProjectEditor.cpp,code:src/ui/AppController.cpp,code:src/ui/OutputModel.cpp | A:portDeclarationContext,portResultContext,cascadeOutputCandidates,bindInput,bindOutputTo,unbindOutputFrom | S:声明上下文绑工程、节点、结构与交互身份，结果另绑publication且图像与Missing不可复制；操作覆盖Init/Train/Inputs；菜单只列空闲输入，定向断开须匹配当前源
 AppControllerDiagnostics.cpp[IO6S]: F:统一发布应用诊断、工具更新提示和日志窗口操作 | R:code:src/ui/Diagnostics.cpp,code:src/log/LogService.cpp | A:diagnosticsJson,copyAllLogs,publishToolUpdates | S:诊断同时写日志且内存历史限制100条；RegistryError保留其原始状态
@@ -202,7 +204,7 @@ DurationText.cpp[IO6T]: F:格式化节点总耗时及API与固定零值预处理
 ImageViewport.cpp[IU8L]: F:管理图像帧与纹理、视图变换、像素探测、叠加图层和窗口修饰键状态 | R:code:src/ui/include/ui/ImageViewport.h,code:src/ui/RoiOverlay.cpp | A:setDisplayFrame,setHostFrame,setAssistCapabilities,setAssistPreview,pixelTextAt,imageTransform | S:静止指针在图像内且没有绘制或活动手势时，窗口Ctrl状态变化重发悬停；未启用Alt不发无关像素通知；宿主帧不占结果身份
 ImageViewportRoi.cpp[IU7L]: F:实现ROI绘制、选择和手柄编辑，按悬停与点击能力分发智能点选和拖动手势 | R:code:src/ui/include/ui/ImageViewport.h,code:src/ui/RoiGeometry.h,code:src/ui/RoiOverlay.cpp | A:beginRoiEdit,changeDraft,commitDraft,cancelDraft,deleteSelectedRoi,keyPressEvent | S:点击与悬停独立启用；可编辑ROI保留普通选择，Ctrl点击表达追加意图，拖动超过阈值平移而不提交
 LogHighlighter.cpp[IU4T]: F:按日志等级标记为警告与错误行着色 | R:code:src/log/LogService.cpp | A:LogHighlighter::highlightBlock | S:只识别格式器等级栏，不搜索正文关键词
-NodeListModel.cpp[IU6L]: F:按节点身份增量同步卡片行与变化角色，并维护150ms运行绿态防抖显示状态 | R:code:src/ui/include/ui/NodeListModel.h | A:NodeListModel::sync,NodeListModel::update,NodeListModel::rowMap,NodeListModel::setRunningHoldMs | S:增删移行后重建ID索引，只发布变化角色保留QML委托；进入Running立即切绿并保持至少150ms，Failed、Canceled与缺失插件零延迟切出，StateRole保持实时真值
+NodeListModel.cpp[IU6L]: F:增量同步节点列表、行索引和运行状态的延时展示 | R:code:src/ui/include/ui/NodeListModel.h | A:NodeListModel::sync,NodeListModel::update,NodeListModel::rowMap | S:状态与显示状态分离，失败和取消立即结束运行显示保持
 OutputModel.cpp[IU7L]: F:将节点输出、系统状态诊断及下游连接投影为四列表格模型，提供按行增量刷新、值捕获、文本估算与完整文本导出 | R:code:src/ui/include/ui/OutputModel.h,code:src/ui/ValueDisplay.cpp,code:src/ui/Diagnostics.cpp,code:src/core/ValueJson.cpp | A:OutputModel::setResult,OutputModel::capture,OutputModel::fullText,OutputModel::diagnosticText,OutputModel::estimatedTextBytes,OutputModel::get | S:id/system/resolved拓扑未变时逐行发dataChanged不重置；未解析typeFrom行标未绑定且不可capture；图像与训练集预览非显示型数据，Missing为空；fullText走Display模式且图像为空
 ParameterListModel.cpp[IU6S]: F:按复合键维护参数列表增量模型、O(1)键索引与按页签过滤的参数分组投影 | R:code:src/ui/include/ui/ParameterListModel.h | A:ParameterListModel::sync,ParameterListModel::updateRowByKey,ParameterListModel::rowByKey,ParameterListModel::groupsForTab | S:拓扑与分组未变时仅对变化行发dataChanged保留编辑器焦点；拓扑变化重置模型并发groupsChanged
 ProjectOperations.cpp[AU6T]: F:维护新建、打开、重置、删除与关闭操作的单一待办状态机 | R:code:src/ui/include/ui/ProjectOperations.h | A:ProjectOperations::begin,ProjectOperations::complete,ProjectOperations::markReady | S:一次只接受一个操作；关闭分重置、等待Owner和就绪阶段，就绪只通知一次
@@ -213,7 +215,7 @@ RoiEditSession.cpp[DU7S]: F:维护带阶段和形状类型的画布草稿、冻�
 RoiGeometry.h[CU6S]: F:共用ROI几何、逆序命中及中心手柄和矩形旋转图标布局 | R:code:src/ui/ImageViewportRoi.cpp,code:src/ui/RoiOverlay.cpp | A:view,center,contour,hit,centerHandleBounds,rectangleRotationHandles | S:只消费边界已校验几何；通用命中容差用图像单位，中心及旋转图标的绘制和命中用视口逻辑单位
 RoiOverlay.cpp[IU6M]: F:在图像上绘制ROI句柄与尺寸、方向和坐标系，以及工具返回的多层点选几何 | R:code:src/ui/include/ui/ImageViewport.h,code:src/ui/include/ui/Color.h,code:src/ui/include/ui/Size.h | A:RoiOverlay::paint,RoiOverlay::fade,RoiOverlay::clear | S:点选图层已处于当前图像坐标；方向与正式结果共享绘制路径，区域可半透明填充；尺寸提示仅在中心手柄悬停时显示
 RoiOverlay.h[IU5T]: F:声明归视口所有的ROI绘制子项及退选动画接口 | R:code:src/ui/RoiOverlay.cpp | A:RoiOverlay,paint,fade,clear | S:只负责绘制，不接管鼠标或悬停
-Size.cpp[CU4T]: F:初始化控件及对齐MERLIC规格的ROI描边、句柄、箭头、坐标系、旋转图标与标签留白默认逻辑尺寸 | R:code:src/ui/include/ui/Size.h | A:VisionRTSize::getInstance,VisionRTSize::create | S:单例由C++拥有，QML不得回收；描边2.5px、角柄10px(描边2px)、中心柄18px、旋转柄20px、轴线2.5px与箭簇12/14px
+Size.cpp[CU4T]: F:初始化工作台节点、控件、ROI手柄与图层逻辑尺寸 | R:code:src/ui/include/ui/Size.h | A:VisionRTSize::getInstance,VisionRTSize::create | S:节点高度为64逻辑像素
 ThumbnailImageProvider.cpp[IU6T]: F:按命名空间异步从ThumbnailStore读取缩略图并按请求尺寸平滑缩放 | R:code:src/ui/include/ui/ThumbnailImageProvider.h,code:src/ui/include/ui/ThumbnailStore.h | A:ThumbnailImageProvider::requestImage | S:剥离URL版本查询串再查键；键缺失时返回1x1透明占位图以免触发Qt Quick加载警告；始终启用异步加载标志
 ToolEditorController.cpp[AU7L]: F:管理工具声明草稿、分类目录与克隆删除保存，并提供具体类型目录 | R:code:src/core/CustomToolStore.cpp,code:src/ui/ToolPortListModel.cpp,code:src/core/ValueJson.cpp | A:ToolEditorController::saveAll,ToolEditorController::cloneTool,ToolEditorController::supportedTypes | S:先对全部脏草稿执行normalize与validate再删存;资源复制延迟到saveAll以免取消污染磁盘;未改动的已保存草稿不重复写盘
 ToolPortListModel.cpp[IU6L]: F:投影四阶段声明端口列表，支持固定宿主行只读展示、属性编辑、改型影响与关系候选 | R:code:src/ui/include/ui/ToolPortListModel.h,code:src/core/ToolDefinition.cpp,code:src/core/ValueJson.cpp | A:ToolPortListModel::addPort,ToolPortListModel::removePort,ToolPortListModel::updatePort,ToolPortListModel::typeChangeImpact,ToolPortListModel::changeType,ToolPortListModel::relationCandidates | S:inputs和outputs固定宿主行不可编删;函数工具禁Init且Train禁Image;addPort先校验再取ID;改型走changeType且由retypePort清依赖字段
@@ -240,7 +242,7 @@ DocumentationLauncher.h[LU5T]: F:公开手册首页与指定工具页的打开�
 DurationText.h[LO5T]: F:定义节点计时文本投影和耗时格式化接口 | R:code:src/ui/DurationText.cpp | A:NodeTimingText,NodeTimingPhase,nodeTimingText | S:未测量阶段用空文本，与有效零值不同；仅依赖已完成快照不随运行中清空
 ImageViewport.h[LU7M]: F:公开图像视口、ROI交互、几何预览、像素探测与智能点选信号 | R:code:src/ui/ImageViewport.cpp,code:src/ui/ImageViewportRoi.cpp | A:ImageViewport,GeometryOverlay,RoiEditTarget,setAssistCapabilities,setAssistPreview | S:悬停与点击都传图像坐标和Ctrl意图，启用状态与两种手势能力可分别设置；宿主图像不推进结果请求编号
 LogHighlighter.h[LU4T]: F:声明日志文本等级着色器 | R:code:src/ui/LogHighlighter.cpp | A:LogHighlighter | S:-
-NodeListModel.h[LU6S]: F:定义节点卡片实时状态与防抖显示状态角色、稳定身份及增量列表同步接口 | R:code:src/ui/NodeListModel.cpp | A:NodeListModel,NodeListModel::Row,StateRole,DisplayStateRole | S:StateRole反映实时执行状态，DisplayStateRole用于防抖视觉渲染；运行、业务状态、生命周期诊断和耗时为独立角色
+NodeListModel.h[LU6S]: F:定义节点卡片数据、实时与显示状态角色和增量更新接口 | R:code:src/ui/NodeListModel.cpp | A:NodeListModel,NodeListModel::Row,StateRole,DisplayStateRole | S:运行显示默认保持150毫秒，不改变实际状态
 OutputModel.h[LU6T]: F:声明四列输出表格模型、带阶段信息的下游关系结构、值捕获结构及类型与值文本辅助接口 | R:code:src/ui/OutputModel.cpp | A:OutputRelation,OutputModel,OutputModel::Captured,typeText,valueText | S:OutputRelation含目标节点、阶段、端口与标签；Captured持有publication与诊断且脱离模型行生命周期；connectable须由绑定菜单同源校验提供以防误高亮
 ParameterListModel.h[LU6T]: F:公开复合键增量参数列表模型、O(1)键查询与页签分组投影接口 | R:code:src/ui/ParameterListModel.cpp | A:ParameterListModel,ParameterListModel::Row,makeKey,rowByKey,groupsForTab | S:行键由节点、阶段、记录域、数据集、记录与端口编号组成，保证跨页签与训练记录身份唯一
 ProjectOperations.h[LU6T]: F:定义工程切换与关闭状态机的待办、审批和资源排空状态 | R:code:src/ui/ProjectOperations.cpp | A:ProjectOperations,ProjectOperations::Action,ProjectOperations::ClosePhase | S:关闭等待资源Owner释放后才就绪
@@ -263,22 +265,22 @@ ValueDisplay.h[LU6T]: F:公开统一显示精度常量及类型化值文本格�
 WireRouter.h[LU5T]: F:定义节点几何、路由结果及正交连线计算接口 | R:code:src/ui/WireRouter.cpp | A:NodeBounds,RoutedWire,WireRouter | S:失败路径携带错误，不返回替代路线
 
 ===/<repository>/src/ui/qml/===
-AboutVisionRTDialog.qml[IU4T]: F:显示可选择复制的组件版本、构建与环境文本对话框 | R:code:src/ui/AboutReport.cpp,code:src/ui/qml/BoundedScrollView.qml | A:- | S:只绑定app.aboutText，不自行推导组件事实
+AboutVisionRTDialog.qml[IU4T]: F:展示可选择复制的关于信息和文本菜单 | R:code:src/ui/AboutReport.cpp,code:src/ui/qml/WorkbenchMenu.qml | A:- | S:直接消费app.aboutText
 BoundedScrollView.qml[CU4T]: F:统一滚动视图边界、工作台滚动条和内容留白 | R:code:src/ui/qml/WorkbenchScrollBar.qml | A:BoundedScrollView | S:contentItem更换后重新应用边界设置
 CustomToolWindow.qml[IU5S]: F:组合工具目录、声明信息和端口编辑区的独立工具窗口 | R:code:src/ui/ToolEditorController.cpp,code:src/ui/qml/WorkbenchWindow.qml | A:openDialog | S:窗口持有未保存草稿时关闭先显示丢弃确认
 ExpressionEditor.qml[IU6M]: F:编辑节点变量、结果公式和四类标量及数组类型并提交表达式配置 | R:code:src/ui/AppControllerExpression.cpp | A:openNode,openNodeWithDraft | S:数组元素仅允许int/double/bool/string且维数1到4;已分配端口ID不复用;选择变化或运行开始关闭
 FloatParameterEditor.qml[IU6S]: F:基于QuiStepperField实现浮点双层校验、Request-Echo回滚与聚焦高精度切换编辑器 | R:code:src/ui/qml/ParameterEditor.qml,code:src/ui/AppControllerMetadata.cpp | A:sync,rejected | S:键入层正则拦截非法字符，提交层做有限值与范围强校验并在拒绝时立即回滚后端真值；聚焦展开高精度editText并10ms全选，失焦无编辑零提交恢复6位displayText
-FlowCanvas.qml[IU7L]: F:显示流程节点及路由连线，管理运行期只读选择、编辑期拖动、缩放和跟随指针的阶段提示 | R:code:src/ui/qml/NodeDelegate.qml,code:src/ui/qml/WireItem.qml,code:src/ui/AppControllerRouting.cpp | A:updateRoutes | S:运行期非关闭仍允许选点、框选、平移和缩放，节点拖动与右键菜单仅workspaceEnabled开启；连线由C++路由；悬浮读取当前模型，坐标先映射到surface
+FlowCanvas.qml[IU7L]: F:组织节点选择拖放、缩放定位、连线路由和流程上下文菜单 | R:code:src/ui/qml/NodeDelegate.qml,code:src/ui/qml/WireItem.qml,code:src/ui/AppControllerRouting.cpp | A:updateRoutes,focusSearch,fit | S:运行时保留画布导航和选择，修改由工作台可编辑状态限制
 FlowTabs.qml[IU4S]: F:显示可滚动流程页签并发出选择、新增、删除和上下文请求 | R:code:src/ui/qml/FlowCanvas.qml | A:addRequested,selectRequested,deleteRequested | S:-
 FlowToolbar.qml[IU5M]: F:提供节点搜索定位、执行流程选择和画布适应入口 | R:code:src/ui/AppController.cpp,code:src/ui/qml/WorkbenchScrollBar.qml | A:focusSearch,locateRequested,flowSelectionRequested | S:运行流程选择由控制器持有，工具栏仅发出请求
 InitializationParameterPage.qml[IU4T]: F:将公共参数页特化为初始化参数页 | R:code:src/ui/qml/ParameterPage.qml | A:InitializationParameterPage | S:阶段身份使用ParameterTab.Initialization枚举
 InputParameterPage.qml[IU4T]: F:复用公共参数页呈现普通输入的各业务页签 | R:code:src/ui/qml/ParameterPage.qml | A:InputParameterPage | S:具体页签由父参数面板传入
 IntegerParameterEditor.qml[IU5S]: F:基于QuiStepperField实现int32双层校验、精确字符串边界检查、C++步进与拒绝回滚 | R:code:src/ui/AppControllerParameters.cpp | A:sync,rejected | S:键入正则限制10位数字,提交与步进前按字符串精确比较int32上下界不经JS Number,拒绝立即回滚valueText
 LogDialog.qml[IU5S]: F:展示可选择复制的日志文本与清空操作 | R:code:src/log/LogModel.cpp,code:src/ui/LogHighlighter.cpp,code:src/ui/qml/BoundedScrollView.qml | A:- | S:文本为PlainText，日志可见性驱动服务的窗口批量投递
-Main.qml[AU7L]: F:装配工作台、工程和设置对话框以及状态栏手册与日志入口 | R:code:src/ui/qml/MainToolbar.qml,code:src/ui/qml/FlowCanvas.qml,code:src/ui/qml/ParameterPanel.qml,code:src/ui/AppController.cpp | A:saveProject | S:工程对话框筛选并补全.vrtapp；说明文档位于日志左侧，帮助菜单只留关于；打开动作委托控制器，失败时弹出其消息
+Main.qml[AU7L]: F:装配工作台窗口、文件菜单、布局、工程保存与关闭交互 | R:code:src/ui/qml/FlowCanvas.qml,code:src/ui/qml/WorkbenchMenu.qml,code:src/ui/AppController.cpp | A:saveProject,toggleLeft,focusSearch | S:关闭等待控制器就绪通知，手册打开失败由窗口提示
 MainToolbar.qml[IU4S]: F:显示文件、设置、工具、帮助菜单、运行控制及复位入口 | R:code:src/ui/qml/Main.qml | A:openFileMenu,openToolsMenu,resetRequested | S:-
-NodeDelegate.qml[IU5S]: F:渲染节点卡片防抖状态、缺失工具暗色样式与选中态单层虚线边框，传递指针交互及局部悬停位置 | R:code:src/ui/NodeListModel.cpp,code:src/ui/DashedBorderItem.cpp,code:src/ui/qml/FlowCanvas.qml | A:executeRequested,pointerPressed,pointerMoved,pointerReleased,hoverEntered,hoverExited | S:视觉状态读nodeDisplayStatus防抖角色；缺失节点保持正常卡片文案与图标结构仅以NodeMissing着色且允许双击执行；仅选中态经Loader挂载单层DashedBorder
-OutputPanel.qml[IU6L]: F:呈现输出数据与下游关系双视图表格，复用PortBindingMenu提供下游连接菜单、延迟复制菜单与按阶段端口的逐项断开 | R:code:src/ui/OutputModel.cpp,code:src/ui/AppControllerBindings.cpp,code:src/ui/qml/PortBindingMenu.qml,code:src/ui/qml/WorkbenchScrollBar.qml | A:showNameMenu,showDataMenu,invalidateMenu,validateMenu | S:运行期禁用或无候选不弹连接菜单，无值仍弹禁用复制菜单；复制在onClosed复核上下文后执行；连断均带stage；关系态dataChanged调forceLayout
+NodeDelegate.qml[IU5S]: F:显示节点标题、耗时、选中边框并转发鼠标与执行手势 | R:code:src/ui/NodeListModel.cpp,code:src/ui/Size.cpp | A:executeRequested,pointerPressed,pointerMoved,pointerReleased | S:卡片颜色消费显示状态，缺失工具仍可发起执行
+OutputPanel.qml[IU6L]: F:显示输出数据与下游关系并协调复制菜单及端口连断 | R:code:src/ui/OutputModel.cpp,code:src/ui/qml/PortBindingMenu.qml | A:showNameMenu,showDataMenu,invalidateMenu,validateMenu | S:菜单关闭后复核捕获上下文再复制，关系变化刷新布局
 ParameterActionButton.qml[CU3T]: F:统一参数行操作按钮尺寸与焦点策略 | R:code:src/ui/qml/WorkbenchActionButton.qml | A:ParameterActionButton | S:-
 ParameterComboBox.qml[CU3T]: F:将参数下拉框高度及通用箭头尺寸属性绑定到工作台尺寸，统一内容留白 | R:code:src/ui/include/ui/Size.h | A:ParameterComboBox | S:-
 ParameterDialogField.qml[CU4S]: F:提供文本字段与对话编辑入口的参数行外壳 | R:code:src/ui/qml/ParameterActionButton.qml | A:commitRequested,cancelRequested,actionRequested | S:-
@@ -287,12 +289,12 @@ ParameterFieldFrame.qml[CU3T]: F:统一参数字段正常、聚焦与非法状�
 ParameterPage.qml[CU6S]: F:按ParameterListModel分组与O(1)键监听统一各参数页折叠、贴边滚动和编辑器加载 | R:code:src/ui/ParameterListModel.cpp,code:src/ui/qml/ParameterEditor.qml,code:src/ui/qml/WorkbenchScrollBar.qml | A:ParameterPage,refreshGroups | S:行身份由模型复合键确定；通过dataChanged按行范围更新currentParameter避免全量扫描，分组结构不变时复用委托以保留编辑焦点
 ParameterPanel.qml[IU5M]: F:组合声明驱动的初始化、训练和普通参数页及共享输出面板 | R:code:src/ui/qml/ParameterPage.qml,code:src/ui/qml/OutputPanel.qml | A:openExpressionEditor,openSelectTypeEditor | S:页签使用枚举且不可用时回到基本输入；各页复用公共分组，执行按钮沿用已有入口
 ParameterTextField.qml[CU4S]: F:组合可编辑文本及前后操作按钮，统一提交取消、完整悬浮文本和未聚焦时的起始位置 | R:code:src/ui/qml/ParameterFieldFrame.qml | A:commitRequested,actionRequested,secondaryActionRequested | S:输入法组合期间不提交；聚焦编辑时保留光标位置
-PortBindingMenu.qml[CU5S]: F:提供输入与输出端口共用的可搜索级联绑定菜单，支持顶部普通无选项与按节点分组的子菜单 | R:code:src/ui/qml/WorkbenchTextField.qml,code:src/ui/include/ui/Size.h | A:PortBindingMenu,noneTriggered,itemTriggered | S:无选项为无二级菜单且非checkable的普通项；打开和关闭时重置搜索框；触发项后主动关闭菜单；过滤同时匹配节点名、端口标签与端口编号
+PortBindingMenu.qml[CU5S]: F:为端口连线提供可搜索的分组级联菜单和解绑入口 | R:code:src/ui/qml/WorkbenchMenu.qml | A:PortBindingMenu,noneTriggered,itemTriggered | S:菜单关闭清空搜索，解绑无需二级菜单
 PortBindingSelector.qml[CU5S]: F:封装参数行上游输入下拉触发器并内嵌PortBindingMenu提供搜索级联绑定与解绑 | R:code:src/ui/qml/PortBindingMenu.qml,code:src/ui/include/ui/Size.h | A:PortBindingSelector,openMenu,aboutToOpen,noneSelected,portSelected | S:未绑定且无兼容候选时不弹出空菜单；开启菜单前触发aboutToOpen刷新候选与上下文；兼容键盘和鼠标唤起并悬浮显示完整绑定文本
 ResultsImageToolbar.qml[IU4T]: F:提供图像缩放、适应与智能点选开关，按工具能力提示追加操作 | R:code:src/ui/AppControllerAssist.cpp | A:fitRequested,zoomRequested,oneToOneRequested | S:当前工具不可用不改变持久化的开关偏好
 ResultsImageView.qml[IU5T]: F:承载图像视口，转发点选坐标和修饰键，并在指针附近展示像素读数或工具提示 | R:code:src/ui/include/ui/ImageViewport.h,code:src/ui/AppControllerAssist.cpp | A:fitContain,zoomBy,fitOneToOne | S:像素读数优先于点选提示；共用无焦点浮层，在右边或底边翻转位置
 ResultsModeTabs.qml[IU4T]: F:按工具训练能力呈现竖排处理与训练模式切换 | R:code:src/ui/qml/WorkbenchTabButton.qml | A:- | S:选中线位于文字右侧；模式与可编辑性均由控制器决定
-ResultsPanel.qml[IU5T]: F:组合结果模式页签、缩略图与训练记录侧栏、图像工具栏及主视口，负责图像提供者就绪与加入训练右键菜单 | R:code:src/ui/qml/ResultsImageView.qml,code:src/ui/qml/ResultsThumbnails.qml,code:src/ui/qml/ResultsTrainingRecords.qml,code:src/ui/qml/ResultsImageToolbar.qml,code:src/ui/qml/ResultsModeTabs.qml | A:- | S:借_providersReady属性绑定ensureImageProviders在子组件解析image://前注册提供者；无训练能力时侧栏补宽BarSize保持总宽；选择、训练或运行态变化自动关闭trainingMenu
+ResultsPanel.qml[IU5T]: F:组合训练与处理视图、缩略图侧栏和图像加入训练菜单 | R:code:src/ui/qml/ResultsImageView.qml,code:src/ui/qml/WorkbenchMenu.qml | A:- | S:确保图片提供者就绪，选择、训练或运行变化时关闭菜单
 ResultsThumbnailCard.qml[CU4T]: F:统一缩略图边框与留白，可选加载记录详情并在下方显示序号 | R:code:src/ui/include/ui/Size.h | A:ResultsThumbnailCard,imageContent,details | S:-
 ResultsThumbnails.qml[IU4S]: F:通过image://visionrt_results异步显示批次缩略图、图像端口与索引选择及加入训练入口 | R:code:src/ui/ResultPresentation.cpp,code:src/ui/qml/ResultsThumbnailCard.qml | A:trainingMenuRequested | S:绑定_providersReady与resultThumbnailVersion驱动异步Image加载，不再为缩略图创建ImageViewport
 ResultsTrainingRecords.qml[IU5S]: F:绑定trainingRecordModel显示多数据集切换栏、训练异步缩略图、记录字段及应用操作 | R:code:src/ui/TrainingRecordModel.cpp,code:src/ui/qml/TrainingValueEditor.qml | A:- | S:仅当trainingDatasets数量大于1时显示QuiComboBox切换栏;通过_providersReady与image://visionrt_training加载缩略图;提交返回布尔驱动回滚
@@ -300,7 +302,7 @@ SelectTypeEditor.qml[IU5S]: F:编辑合流输入输出共用类型、四元素�
 SettingsContent.qml[IU4S]: F:呈现工具权限、Python选择与日志等级的设置草稿控件 | R:code:src/ui/qml/SettingsWindow.qml | A:builtinsEdited,levelEdited,pythonEdited | S:只修改外层草稿，控件不直接写设置文件
 SettingsFieldRow.qml[CU3T]: F:统一设置页标签宽度及编辑内容插槽 | R:- | A:SettingsFieldRow | S:-
 SettingsWindow.qml[IU5S]: F:持有平台设置草稿，处理异步解释器校验与提交结果 | R:code:src/ui/qml/SettingsContent.qml,code:src/ui/AppController.cpp | A:openDialog,load,apply,settle | S:提交检查期间禁用关闭和重复应用，避免隐藏进行中的写入
-ToolCatalogPane.qml[IU5M]: F:显示可搜索工具草稿目录并提供文件夹与工具操作菜单 | R:code:src/ui/ToolEditorController.cpp | A:rebuildTree,toggleFolder | S:删除提示使用当前工程引用计数，实际磁盘删除延迟到保存
+ToolCatalogPane.qml[IU5M]: F:组织工具目录树、搜索、文件夹管理及工具克隆与删除确认 | R:code:src/ui/ToolEditorController.cpp,code:src/ui/qml/WorkbenchMenu.qml | A:rebuildTree,toggleFolder,selectKey | S:删除动作交由草稿控制器管理
 ToolFormLayout.qml[CU3T]: F:递归计算可见工具表单行的统一标签宽度 | R:code:src/ui/qml/ToolFormRow.qml | A:implicitLabelWidth | S:-
 ToolFormRow.qml[CU3T]: F:提供右对齐标签与可伸展编辑器的工具表单行 | R:- | A:labelWidth,editorContent | S:-
 ToolInformationPane.qml[IU4S]: F:编辑工具名称、标识、脚本入口和版本信息 | R:code:src/ui/ToolEditorController.cpp | A:- | S:是否可编辑以控制器裁决为准
@@ -310,9 +312,10 @@ ToolPortsPane.qml[IU4T]: F:组合端口卡片列表与新增业务端口按钮 |
 ToolTreeDelegate.qml[CU4S]: F:复用工具库和编辑器树行的选择、展开、拖动及上下文交互 | R:code:src/ui/qml/ToolLibrary.qml | A:selected,chosen,contextMenuRequested | S:行复用与位置变化时清除hover，避免虚拟列表残留提示
 TrainingParameterPage.qml[IU4T]: F:在可编辑节点进入训练参数页时打开其草稿并复用参数页展示 | R:code:src/ui/qml/ParameterPage.qml,code:src/ui/AppControllerTraining.cpp | A:TrainingParameterPage | S:不切换图像视图模式
 TrainingValueEditor.qml[IU5S]: F:提供训练记录字段的int32或有限浮点双层校验文本与Request-Echo布尔编辑控件 | R:code:src/ui/qml/WorkbenchTextField.qml | A:field,font,commitValue,commitRequested,rejected | S:整数键入正则限10位且按int32字符串边界校验,拒绝或后端返回false立即回滚;聚焦不覆写草稿
-WireItem.qml[IU4T]: F:渲染路由折线、箭头、多连接计数及点击命中区 | R:code:src/ui/WireRouter.cpp | A:activated | S:只画传入route，不自行回退生成直线
+WireItem.qml[IU4T]: F:绘制路由路径及终点箭头并报告连线点击 | R:code:src/ui/qml/FlowCanvas.qml | A:activated | S:使用外部路由点，不推算连接关系
 WorkbenchActionButton.qml[CU3T]: F:统一工作台图标按钮的尺寸属性绑定、内边距及圆角 | R:code:src/ui/include/ui/Size.h | A:WorkbenchActionButton | S:-
 WorkbenchDialog.qml[CU4T]: F:统一内容对话框标题、Escape关闭和按钮键盘焦点策略 | R:- | A:WorkbenchDialog | S:打开后递归设置按钮TabFocus
+WorkbenchMenu.qml[CU4T]: F:统一工作台弹出菜单的菜单项悬浮色 | R:code:src/ui/qml/Main.qml | A:WorkbenchMenu | S:继承QuiMenu并绑定QuiColor.Highlight
 WorkbenchScrollBar.qml[CU3T]: F:复用QuickUI滚动条并统一尺寸属性绑定、方向留白和边缘对齐 | R:code:src/ui/include/ui/Size.h | A:WorkbenchScrollBar | S:-
 WorkbenchSeparator.qml[CU3T]: F:提供跟随工作台尺寸的横向或纵向分隔条 | R:- | A:WorkbenchSeparator | S:-
 WorkbenchTabButton.qml[CU4T]: F:统一横竖页签的颜色、选中线和中性分隔线 | R:code:src/ui/qml/ParameterPanel.qml,code:src/ui/qml/ResultsModeTabs.qml | A:orientation | S:边线直接归按钮所有，不随内部内容和留白布局
@@ -365,7 +368,7 @@ chinese_search.js[IL6T]: F:按离线搜索索引的正文和标题词表拆分�
 custom.css[IU4S]: F:定义离线手册门户卡片、工具元信息徽章、截图边框、SVG居中、表格及定义列表样式 | R:code:docs/manual/index.md,code:docs/manual/conf.py | A:.portal-grid,.tool-meta-bar | S:纯本地样式不得包含远程导入或外部URL
 
 ===/<repository>/docs/manual/concepts/===
-execution_and_status.md[SW4T]: F:解释冻结配置、Taskflow并发调度、三种执行模式、跨流程接收等待、业务状态码与耗时口径 | R:code:src/runtime/RuntimeEngine.cpp,code:src/runtime/Receiver.cpp | A:- | S:工具非零业务码属成功完成而非框架异常；流程耗时按执行区间并集统计
+execution_and_status.md[SW4T]: F:解释冻结配置、调度模式、跨流程等待、执行状态与计时 | R:code:src/runtime/RuntimeEngine.cpp,code:src/runtime/Receiver.cpp | A:- | S:非零业务码区别于框架失败，流程计时包含间隙，循环不逐轮等待读回
 ports_and_dataflow.md[SD5T]: F:说明.vrtapp容器边界、四阶段独立端口编号、三阶段统一绑定、强类型体系与Missing语义 | R:code:src/core/include/core/Project.h,code:src/core/NodeContracts.cpp | A:- | S:图像端口仅允许上游绑定，Missing与空数组不同且不回退默认值
 python_environment.md[SE4T]: F:说明外部Python零捆绑原则、版本架构与NumPy要求、隔离子进程探测及切换生效时机 | R:code:src/python/PythonProbe.cpp,code:src/ui/qml/SettingsWindow.qml | A:- | S:发行包不自带解释器，仅接受匹配宿主主次版本的64位非调试非自由线程CPython
 training_and_easytouch.md[SU5T]: F:说明训练草稿隔离、.zip资源包与多数据集管理及EasyTouch四色预览与点选约定 | R:code:src/ui/AppControllerAssist.cpp,code:src/ui/AppControllerTraining.cpp | A:- | S:点选和草稿编辑不自动运行或更新模型，保留原模型须先修改目标模型路径
@@ -375,12 +378,12 @@ conf.py[FV6T]: F:配置离线中文MyST手册的Furo亮暗品牌主题、扩展�
 index.md[SU6T]: F:提供离线手册2x2门户卡片、推荐阅读路径及六大隐藏toctree分组入口 | R:code:tools/build_docs.py,code:docs/manual/_static/custom.css,code:docs/manual/conf.py | A:- | S:工具参考由构建期展开AUTO_TOOL_REFERENCE_TOCTREE标记注入，首页目录隐藏避免正文重复
 
 ===/<repository>/docs/manual/examples/===
-bent_pin_inspection.md[SB4T]: F:拆解弯曲引脚检测示例的9帧匹配对齐、表达式公差与双数据集存在性检测链路和调参练习 | R:code:examples/综合示例/弯曲引脚检测/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境，工具交叉引用绑定工具源包标签
+bent_pin_inspection.md[SB4T]: F:指导逐张运行引脚对齐、常量公差与双数据集存在性检测 | R:code:examples/综合示例/弯曲引脚检测/README.md,code:docs/manual/concepts/python_environment.md | A:- | S:每次读取一张，表达式依赖Python，忽略模式的距离数组不含未匹配项
 cable_color_recognition.md[SB4T]: F:拆解识别线缆颜色示例的直边对齐补偿、五芯颜色识别链路与安全重训演练 | R:code:examples/综合示例/识别线缆颜色/README.md,code:docs/manual/examples/index.md | A:- | S:-
 distorted_ruler_rectification.md[SB4T]: F:拆解畸变标尺校正测量示例的强畸变标定、图像去畸变校正与60组行距统计链路 | R:code:examples/综合示例/畸变标尺校正测量/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境
-index.md[SB4T]: F:以能力矩阵导览五个随包综合示例并说明示例只读保护、相对路径与重训约定 | R:code:examples/README.md | A:- | S:五个示例子页由本页toctree组织
+index.md[SB4T]: F:按能力与环境要求索引五个随包示例及训练练习 | R:code:examples/README.md,code:docs/manual/examples/bent_pin_inspection.md | A:- | S:随包工程需另存，修改训练目标避免覆盖原模型
 multi_branch_inspection.md[SB4T]: F:拆解多分支视觉检测示例的投影裁剪二值化与圆拟合并行支路和调参练习 | R:code:examples/综合示例/多分支视觉检测/README.md,code:docs/manual/examples/index.md | A:- | S:-
-ruler_calibration_measurement.md[SB4T]: F:拆解变距尺子标定测量示例的平面标定直接毫米测量与表达式统计链路 | R:code:examples/综合示例/变距尺子标定测量/README.md,code:docs/manual/examples/index.md | A:- | S:含表达式节点须先配置外部Python环境
+ruler_calibration_measurement.md[SB4T]: F:演示变距尺子平面标定、物理中心距测量和表达式统计 | R:code:examples/综合示例/变距尺子标定测量/README.md,code:docs/manual/examples/index.md | A:- | S:统计取pitches[0][0]序列，需外部Python环境
 
 ===/<repository>/docs/manual/getting_started/===
 first_project_walkthrough.md[SU5S]: F:依托多分支视觉检测示例分步演示工作台分区、拖拽工具、连接端口、查看结果与调参另存 | R:code:docs/manual/getting_started/quickstart.md,code:docs/manual/workbench/overview.md | A:- | S:-
@@ -393,13 +396,13 @@ troubleshooting.md[SR4T]: F:提供三步通用诊断法与九类高频现场故�
 
 ===/<repository>/docs/manual/tool_development/===
 python_tools.md[SE5T]: F:详述Python函数与类工具生命周期、model_path注入、精确类型与NumPy零拷贝视图、返回字典契约及热刷新 | R:code:src/python_bridge/PythonRuntime.cpp,code:src/python_bridge/PythonInterop.cpp | A:- | S:outputs键须为整型端口号；None表示Missing，严格拒绝bool隐式转数值；引用HelloFunction与HelloClass示例
-tool_editor.md[SE4T]: F:指导使用自定义工具编辑器管理目录草稿、基本信息、四阶段端口、改型影响预览及多草稿事务保存 | R:code:src/ui/ToolEditorController.cpp,code:src/ui/ToolPortListModel.cpp | A:- | S:宿主保留端口不可编删，函数工具禁Init且Train禁Image，取消或关闭丢弃不写盘
+tool_editor.md[SE4T]: F:说明工具目录草稿、四阶段端口配置、改型预览与批量校验保存 | R:code:src/ui/ToolEditorController.cpp,code:src/ui/ToolPortListModel.cpp | A:- | S:保存前统一校验，分项写入中途失败不会回滚已完成项
 
 ===/<repository>/docs/manual/workbench/===
 library_and_canvas.md[SU4T]: F:说明工具库搜索与刷新、多流程页签与运行选择、节点卡片防抖与缺失态、正交连线及运行期只读导航 | R:code:src/ui/qml/ToolLibrary.qml,code:src/ui/qml/FlowCanvas.qml | A:- | S:运行期允许选择与缩放平移，拓扑修改与节点拖动需先停止
 overview.md[SU4T]: F:按七大功能区解剖工作台布局、顶部四大菜单与执行复位按钮及工作区伸缩和自动复位行为 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/MainToolbar.qml | A:- | S:-
 parameters_and_outputs.md[SU4T]: F:说明四阶段参数页签、Request-Echo校验回滚、级联上游绑定菜单及输出面板数据与关系双视图操作 | R:code:src/ui/qml/ParameterPanel.qml,code:src/ui/qml/OutputPanel.qml | A:- | S:上游绑定锁字面量，输出复制经关闭复核且图像与Missing不可复制
-settings_and_logs.md[SU4T]: F:说明平台设置三项配置、底部三种计时口径及右下角说明文档与运行日志窗口用法 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/SettingsWindow.qml | A:- | S:损坏或未知schema的ui-preferences.json不以默认覆盖；流程耗时按执行区间并集统计
+settings_and_logs.md[SU4T]: F:介绍平台设置、状态栏计时、帮助及日志窗口 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/SettingsWindow.qml,code:src/ui/DurationText.cpp | A:- | S:损坏或未知设置不得覆盖，流程显示首尾跨度，节点预处理与后处理固定零值并非实测
 shortcuts.md[SU4T]: F:按工程文件、执行控制、流程画布、图像视口与EasyTouch五类汇总全部快捷键与鼠标手势 | R:code:src/ui/qml/Main.qml,code:src/ui/qml/FlowCanvas.qml,code:src/ui/ImageViewportRoi.cpp | A:- | S:Ctrl点击追加依赖工具点选能力，静止指针切换Ctrl会重发悬停预览
-viewport_and_roi.md[SU4T]: F:说明处理与训练竖排模式页签、批次缩略图、Alt实时像素探测及五种ROI手柄交互与只读保护 | R:code:src/ui/ImageViewport.cpp,code:src/ui/ImageViewportRoi.cpp | A:- | S:上游ROI仅只读叠加需复制解绑才可编辑；循环停止后若受图像抑制可单次执行恢复
+viewport_and_roi.md[SU4T]: F:说明处理与训练视图、批次缩略图、像素探测和ROI编辑 | R:code:src/ui/ImageViewport.cpp,code:src/ui/ImageViewportRoi.cpp | A:- | S:多帧浏览依赖实际输出批次，上游ROI只读，循环停止后可单次执行恢复显示
 

@@ -22,7 +22,7 @@
   <rect class="n1" x="18" y="54" width="166" height="82"/>
   <text class="t" x="30" y="80">1. 图像读取</text>
   <text class="d" x="30" y="100">ReadImage</text>
-  <text class="d" x="30" y="120">遍历 9 张连接器图像</text>
+  <text class="d" x="30" y="120">每次读取一张，共 9 张</text>
 
   <path class="line" d="M 184 95 L 214 95"/>
 
@@ -36,7 +36,7 @@
   <rect class="n3" x="466" y="54" width="176" height="82"/>
   <text class="t" x="478" y="80">3. 最大允许距离</text>
   <text class="d" x="478" y="100">EvaluateExpression</text>
-  <text class="d" x="478" y="120">动态计算引脚偏移上限</text>
+  <text class="d" x="478" y="120">常量公差 3.0 px</text>
 
   <path class="line" d="M 642 95 L 672 95"/>
 
