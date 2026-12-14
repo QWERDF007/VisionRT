@@ -19,10 +19,20 @@ Item {
     property int secondaryActionIcon: 0
     property string secondaryActionText: ""
     property int leadingActionIcon: 0
+    property int leadingShape: RoiDrawShape.DrawNone
     property string leadingActionText: ""
     property color leadingActionColor: QuiColor.FontPrimary
     property bool leadingActionActive: false
     property color backgroundColor: QuiColor.Transparent
+
+    Component {
+        id: leadingShapeIconComponent
+        RoiShapeIcon {
+            shape: root.leadingShape
+            strokeColor: leadingBtn.iconColor
+            iconSize: leadingBtn.iconSize
+        }
+    }
 
     signal commitRequested
     signal cancelRequested
@@ -65,19 +75,24 @@ Item {
 
             ParameterActionButton {
                 id: leadingBtn
-                visible: root.leadingActionIcon > 0
+                objectName: "parameterLeadingAction"
+                visible: root.leadingActionIcon > 0 || root.leadingShape > RoiDrawShape.DrawNone
                 Layout.preferredWidth: implicitWidth
                 Layout.fillHeight: true
                 iconSource: root.leadingActionIcon
-                iconColor: root.leadingActionActive ? QuiColor.Highlight : root.leadingActionColor
+                iconColor: enabled ? (root.leadingActionActive ? QuiColor.Highlight : root.leadingActionColor) : QuiColor.FontDark
                 normalColor: root.leadingActionActive ? QuiColor.Button : "transparent"
                 hoverColor: QuiColor.ItemHover
                 focusPolicy: Qt.NoFocus
                 text: root.leadingActionText
                 enabled: root.enabled && !root.readOnly
                 onClicked: root.leadingActionRequested()
-                ToolTip.visible: hovered && text.length > 0
-                ToolTip.text: text
+                Binding {
+                    target: leadingBtn
+                    property: "iconDelegate"
+                    value: leadingShapeIconComponent
+                    when: root.leadingShape > RoiDrawShape.DrawNone
+                }
             }
 
             Rectangle {
@@ -150,8 +165,6 @@ Item {
                 text: root.secondaryActionText
                 enabled: root.enabled && !root.readOnly
                 onClicked: root.secondaryActionRequested()
-                ToolTip.visible: hovered && text.length > 0
-                ToolTip.text: text
             }
 
             Rectangle {
@@ -173,8 +186,6 @@ Item {
                 text: root.actionText
                 enabled: root.enabled && !root.readOnly
                 onClicked: root.actionRequested()
-                ToolTip.visible: hovered && text.length > 0
-                ToolTip.text: text
             }
         }
     }

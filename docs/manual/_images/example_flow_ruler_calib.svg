@@ -1,19 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 185" width="100%" height="auto" role="img" aria-label="变距尺子标定测量节点拓扑图">
   <defs>
     <marker id="rcArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#009688"/>
     </marker>
     <style>
       .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
       .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 14.5px; font-weight: 700; fill: #0F172A; }
-      .n1 { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .n1 { fill: #E6F4F1; stroke: #009688; stroke-width: 1.5; rx: 8px; }
       .n2 { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
       .n3 { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
       .n4 { fill: #F5F3FF; stroke: #6D28D9; stroke-width: 1.5; rx: 8px; }
       .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #0F172A; }
       .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #475569; }
-      .lbl { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 600; fill: #0F6CBD; }
-      .line { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#rcArrow); }
+      .lbl { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: 600; fill: #009688; }
+      .line { stroke: #009688; stroke-width: 1.8; fill: none; marker-end: url(#rcArrow); }
     </style>
   </defs>
   <rect class="bg" x="1" y="1" width="918" height="183"/>

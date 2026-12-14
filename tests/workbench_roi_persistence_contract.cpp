@@ -324,6 +324,134 @@ try
             "whole-valued float inputs must omit trailing decimal zeros");
     require(window->grabWindow().save(QStringLiteral(VISIONRT_BINARY_DIR "/evidence/parameter-six-decimals.png")),
             "six-decimal parameter evidence could not be saved");
+
+    // Verify image toolbar uses Touchscreen icon and removes the 1:1 button.
+    auto *imageToolbar = window->findChild<QQuickItem *>("imageToolbar");
+    auto *easyTouchToggle = window->findChild<QQuickItem *>("easyTouchToggle");
+    require(imageToolbar != nullptr && easyTouchToggle != nullptr, "image toolbar controls are missing");
+    require(easyTouchToggle->property("iconSource").toInt() == 0xeda4,
+            "easyTouchToggle must use QuiFontIcon.Touchscreen (0xeda4)");
+    {
+        QList<QQuickItem *> pending{imageToolbar};
+        while (!pending.isEmpty())
+        {
+            auto *item = pending.takeLast();
+            require(item->property("text").toString() != QStringLiteral("1:1 像素显示"),
+                    "1:1 pixel display button must be removed from ResultsImageToolbar");
+            pending.append(item->childItems());
+        }
+    }
+
+    // Verify ROI parameter row uses Canvas RoiShapeIcon and no duplicate Qt Basic attached ToolTip.
+    app.selectNode(creator);
+    settle();
+    int creatorCircleTab = -1;
+    for (const auto &value : app.parameters())
+    {
+        const auto row = value.toMap();
+        if (!row.value("init").toBool() && row.value("id").toUInt() == 1)
+            creatorCircleTab = row.value("tab").toInt();
+    }
+    require(creatorCircleTab >= 0 && panel->setProperty("currentTab", creatorCircleTab),
+            "could not switch to CreateCircle parameter tab");
+    QQuickItem *circleLeadBtn = nullptr;
+    require(QTest::qWaitFor([&]
+    {
+        QList<QQuickItem *> queue{window->contentItem()};
+        while (!queue.isEmpty())
+        {
+            auto *item = queue.takeLast();
+            if (item->objectName() == QStringLiteral("parameter_1") && item->isVisible())
+            {
+                QList<QQuickItem *> sub{item};
+                while (!sub.isEmpty())
+                {
+                    auto *child = sub.takeLast();
+                    if (child->objectName() == QStringLiteral("parameterLeadingAction") && child->isVisible())
+                    {
+                        circleLeadBtn = child;
+                        return true;
+                    }
+                    sub.append(child->childItems());
+                }
+            }
+            queue.append(item->childItems());
+        }
+        return false;
+    }, 3000), "circle parameter leading action button was not found");
+    QQuickItem *shapeIcon = nullptr;
+    require(QTest::qWaitFor([&]
+    {
+        QList<QQuickItem *> queue{circleLeadBtn};
+        while (!queue.isEmpty())
+        {
+            auto *item = queue.takeLast();
+            if (item->objectName() == QStringLiteral("roiShapeIcon"))
+            {
+                shapeIcon = item;
+                return true;
+            }
+            queue.append(item->childItems());
+        }
+        return false;
+    }, 2000), "RoiShapeIcon Canvas delegate was not loaded on circle parameter button");
+    require(shapeIcon->property("shape").toInt() == ImageViewport::DrawCircle
+                && shapeIcon->width() > 0 && shapeIcon->height() > 0,
+            "RoiShapeIcon metadata or geometry is invalid");
+    for (auto *obj : circleLeadBtn->children())
+        require(!QByteArray(obj->metaObject()->className()).contains("ToolTipAttached"),
+                "parameterLeadingAction must not attach Qt Basic ToolTip on top of QuiToolTip");
+
+    // Verify all 5 ROI Canvas icons render distinct non-empty glyphs.
+    {
+        QQmlComponent previewComp(&engine);
+        previewComp.setData(QByteArrayLiteral(
+            "import QtQuick\n"
+            "import quickui\n"
+            "import VisionRT\n"
+            "import VisionRT.Ui 1.0\n"
+            "Window {\n"
+            "    width: 140; height: 40; visible: true; color: QuiColor.Primary\n"
+            "    Row {\n"
+            "        anchors.centerIn: parent; spacing: 5\n"
+            "        RoiShapeIcon { shape: RoiDrawShape.DrawPoint; iconSize: 20 }\n"
+            "        RoiShapeIcon { shape: RoiDrawShape.DrawLine; iconSize: 20 }\n"
+            "        RoiShapeIcon { shape: RoiDrawShape.DrawRectangle; iconSize: 20 }\n"
+            "        RoiShapeIcon { shape: RoiDrawShape.DrawCircle; iconSize: 20 }\n"
+            "        RoiShapeIcon { shape: RoiDrawShape.DrawPolygon; iconSize: 20 }\n"
+            "    }\n"
+            "}\n"), QUrl(QStringLiteral("qrc:/qt/qml/VisionRT/TestRoiIcons.qml")));
+        std::unique_ptr<QObject> previewObj(previewComp.create());
+        if (!previewObj)
+            throw std::runtime_error(previewComp.errorString().toStdString());
+        auto *previewWin = qobject_cast<QQuickWindow *>(previewObj.get());
+        require(previewWin && QTest::qWaitForWindowExposed(previewWin), "ROI shape preview window did not expose");
+        QTest::qWait(100);
+        const QImage previewImg = previewWin->grabWindow();
+        require(previewImg.save(QStringLiteral(VISIONRT_BINARY_DIR "/evidence/roi-shape-icons-preview.png")),
+                "cannot save roi-shape-icons-preview.png");
+        const qreal dpr = previewImg.devicePixelRatio();
+        const int cellW = qRound(20 * dpr);
+        const int stepW = qRound(25 * dpr);
+        const int startX = (previewImg.width() - qRound((5 * 20 + 4 * 5) * dpr)) / 2;
+        const int startY = (previewImg.height() - cellW) / 2;
+        const QColor bgColor = previewImg.pixelColor(2, 2);
+        std::vector<QImage> slices;
+        for (int idx = 0; idx < 5; ++idx)
+        {
+            const QImage slice = previewImg.copy(startX + idx * stepW, startY, cellW, cellW);
+            bool hasInk = false;
+            for (int y = 0; y < slice.height(); ++y)
+                for (int x = 0; x < slice.width(); ++x)
+                    if (slice.pixelColor(x, y) != bgColor)
+                        hasInk = true;
+            require(hasInk, "one of the 5 ROI shape Canvas icons rendered blank");
+            for (const auto &prev : slices)
+                require(prev != slice, "two ROI shape Canvas icons rendered identical pixels");
+            slices.push_back(slice);
+        }
+    }
+
     std::cout << "Drawn circle remains visible after release and leaving the editor.\n";
     return 0;
 }

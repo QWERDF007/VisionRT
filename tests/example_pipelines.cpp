@@ -3,6 +3,7 @@
 #include "RuntimeTestSupport.h"
 #include "TestPythonEnvironment.h"
 #include "ToolResultAssertions.h"
+#include "core/ProjectEditor.h"
 #include "core/ProjectStorage.h"
 #include "core/ToolRegistry.h"
 #include "plugins/PluginLoader.h"
@@ -181,12 +182,27 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
         return update;
     };
 
-    const auto branch = run(root / u8"综合示例" / u8"多分支视觉检测" / u8"多分支视觉检测.vrtapp", 5);
+    const auto branchPath = root / u8"综合示例" / u8"多分支视觉检测" / u8"多分支视觉检测.vrtapp";
+    const auto branch = run(branchPath, 5);
     const auto &branchRois = std::get<visionrt::Rectangle>(snapshot(branch, 2)->outputs.at(2)).get();
     assert((branchRois.size() == 1 && branchRois[0].size() == 1));
     const auto &branchCrop = std::get<DataRef<Image>>(snapshot(branch, 3)->outputs.at(2)).get();
     assert((branchCrop.size() == 1 && branchCrop[0].rows == 300 && branchCrop[0].cols == 60));
-    assert((!std::get<DataRef<Image>>(snapshot(branch, 4)->outputs.at(2)).get().empty()));
+    const auto &bounds = std::get<visionrt::Rectangle>(snapshot(branch, 3)->outputs.at(3));
+    assert(bounds.get() == branchRois);
+    assert(std::get<DataRef<Image>>(snapshot(branch, 4)->outputs.at(2)).get().at(0).size() == cv::Size(60, 300));
+    QTemporaryDir directory;
+    assert(directory.isValid());
+    ProjectEditor edit(storage.load(branchPath).project);
+    assert(edit.setLiteral("flow_1", 3, 5, std::int32_t{5}));
+    auto adjustedProject = edit.project();
+    const auto adjustedPath = std::filesystem::path(directory.path().toStdWString()) / "crop.vrtapp";
+    storage.save(adjustedProject, adjustedPath);
+    const auto adjusted = run(adjustedPath, 5);
+    const auto adjustedBounds = std::get<visionrt::Rectangle>(snapshot(adjusted, 3)->outputs.at(3)).at(0, 0);
+    assert(adjustedBounds.left() == bounds.at(0, 0).left() - 5 && adjustedBounds.width() == 65);
+    for (const auto node : {3, 4})
+        assert(std::get<DataRef<Image>>(snapshot(adjusted, node)->outputs.at(2)).get().at(0).size() == cv::Size(65, 300));
     const auto branchRadius
         = nestedOf<std::vector<std::vector<double>>>(std::get<Array>(snapshot(branch, 5)->outputs.at(8)));
     assert((branchRadius.size() == 1 && branchRadius[0].size() == 1));
@@ -277,7 +293,7 @@ void testShippedExamples(const std::filesystem::path &toolsPkg)
 void testLogicExpressionPipeline(const std::filesystem::path &toolsPkg, const std::filesystem::path &repoRoot,
                                 PythonRuntime &python)
 {
-    // The Python fixture computes the mean before the expression and branch judge its value.
+    // This fixture branches on the number of files delivered in the current batch.
     QTemporaryDir tmpDir;
     assert((tmpDir.isValid()));
     const auto projectFile = std::filesystem::path(
@@ -306,7 +322,7 @@ void testLogicExpressionPipeline(const std::filesystem::path &toolsPkg, const st
     printExecutionEvidence(repoRoot / "tests/fixtures/projects" / u8"逻辑表达式与条件分支.vrtapp", loaded.project,
                            update);
 
-    // The first image averages 51.0, so the expression result is true and one unit away from 50.
+    // Two paths make a multi-image batch, one image above the threshold.
     const auto expression = snapshot(update, 3);
     assert((expression && expression->status.code == 0));
     assert((std::get<bool>(expression->outputs.at(3))));
@@ -319,6 +335,20 @@ void testLogicExpressionPipeline(const std::filesystem::path &toolsPkg, const st
     assert((!std::get<bool>(branch->outputs.at(3))));
     assert((std::get<std::int32_t>(branch->outputs.at(4)) == 0));
     assert((std::get<std::int32_t>(branch->outputs.at(5)) == 1));
+
+    auto single = loaded.project;
+    single.flows[0].nodes[0].inputs.at(5).literal = std::int32_t{1};
+    RuntimeEngine singleEngine(4);
+    assert((singleEngine.start(single, registry, RunMode::Once).code == 0));
+    const auto singleUpdate = finish(singleEngine);
+    const auto singleExpression = snapshot(singleUpdate, 3);
+    const auto singleBranch = snapshot(singleUpdate, 4);
+    assert((singleExpression && singleExpression->status.code == 0));
+    assert((!std::get<bool>(singleExpression->outputs.at(3))));
+    assert((std::get<double>(singleExpression->outputs.at(4)) == 0.0));
+    assert((singleBranch && singleBranch->status.code == 0));
+    assert((std::get<std::int32_t>(singleBranch->outputs.at(4)) == 1));
+    assert((std::get<std::int32_t>(singleBranch->outputs.at(5)) == 0));
 
     // The authored file must also be what the editor itself would write: saving it again and
     // reloading has to stay free of schema diagnostics.

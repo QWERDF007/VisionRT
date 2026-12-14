@@ -203,7 +203,8 @@ try
                 require(target != nullptr, "Dragged node is missing");
                 const auto initialX = target->x();
                 const auto start    = target->mapToScene(target->boundingRect().center()).toPoint();
-                const auto zoom     = canvas->property("zoom").toDouble();
+                const auto zoom        = canvas->property("zoom").toDouble();
+                const auto columnWidth = canvas->property("cellWidth").toDouble();
                 QTest::mousePress(&window, Qt::LeftButton, Qt::NoModifier, start, 0);
                 QSignalSpy changes(canvas, SIGNAL(routedWiresChanged()));
                 require(changes.isValid(), "Routing publication signal is missing");
@@ -212,13 +213,13 @@ try
                 const auto begin = Clock::now();
                 for (int offset : {1, 2, 3, 4, 1})
                 {
-                    const auto point = surface->mapFromScene(start + QPointF(180 * zoom * offset, 0));
+                    const auto point = surface->mapFromScene(start + QPointF(columnWidth * zoom * offset, 0));
                     require(QMetaObject::invokeMethod(canvas, "updateGesture", Q_ARG(QVariant, point)),
                             "Drag action is missing");
                 }
                 require(QTest::qWaitFor([&] { return !changes.isEmpty(); }, 10000), "Drag routing did not publish");
                 const auto routed       = Clock::now();
-                const auto releasePoint = start + QPoint(qRound(180 * zoom), 0);
+                const auto releasePoint = start + QPoint(qRound(columnWidth * zoom), 0);
                 std::cout << "ROUTING_RELEASE_BEGIN" << std::endl;
                 QTest::mouseRelease(&window, Qt::LeftButton, Qt::NoModifier, releasePoint, 0);
                 require(QTest::qWaitFor(
@@ -244,7 +245,7 @@ try
                                         return false;
                                     found = true;
                                 }
-                                return found && std::abs(current->x() - initialX - 180) < 0.01;
+                                return found && std::abs(current->x() - initialX - columnWidth) < 0.01;
                             },
                             10000),
                         "Final routes do not match the released node");

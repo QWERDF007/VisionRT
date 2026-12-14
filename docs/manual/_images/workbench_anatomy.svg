@@ -2,18 +2,18 @@
   <defs>
     <style>
       .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
-      .panel { fill: #EFF6FC; stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
+      .panel { fill: #E6F4F1; stroke: #009688; stroke-width: 1.5; rx: 8px; }
       .panel-alt { fill: #F0FDF4; stroke: #15803D; stroke-width: 1.5; rx: 8px; }
       .panel-warn { fill: #FFFBEB; stroke: #B45309; stroke-width: 1.5; rx: 8px; }
-      .badge { fill: #0F6CBD; }
+      .badge { fill: #009688; }
       .badge-g { fill: #15803D; }
       .badge-o { fill: #B45309; }
       .btxt { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: 700; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
       .h1 { font-family: "Microsoft YaHei", sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
       .t { font-family: "Microsoft YaHei", sans-serif; font-size: 13.5px; font-weight: 700; fill: #0F172A; }
       .d { font-family: "Microsoft YaHei", sans-serif; font-size: 11.5px; fill: #475569; }
-      .pill { fill: #FFFFFF; stroke: #93C5FD; stroke-width: 1; rx: 4px; }
-      .ptxt { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #1E3A8A; }
+      .pill { fill: #FFFFFF; stroke: #80CBC4; stroke-width: 1; rx: 4px; }
+      .ptxt { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #004D40; }
     </style>
   </defs>
   <rect class="bg" x="1" y="1" width="918" height="458"/>

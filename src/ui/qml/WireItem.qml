@@ -13,6 +13,7 @@ Item {
     readonly property real targetY: route.length ? route[route.length - 1].y : 0
     property color lineColor: VisionRTColor.NodeLine
     property real lineWidth: 1.5
+    property bool dashed: false
     property real viewScale: 1
     signal activated
     Repeater {
@@ -39,6 +40,8 @@ Item {
         ShapePath {
             strokeColor: root.lineColor
             strokeWidth: root.lineWidth
+            strokeStyle: root.dashed ? ShapePath.DashLine : ShapePath.SolidLine
+            dashPattern: [5, 4]
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
             joinStyle: ShapePath.RoundJoin

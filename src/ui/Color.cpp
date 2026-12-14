@@ -35,9 +35,10 @@ VisionRTColor::VisionRTColor(QObject *parent)
     NodeRed(QColor(0xed, 0x1c, 0x24));
     NodeGreen(QColor(0x1a, 0x7f, 0x37));
     NodeMissing(QColor(0x96, 0x96, 0x96));
-    NodeLine(QColor(0xcf, 0xcf, 0xcf));
+    NodeFocusedFill(QColor("#E6F4FC"));
+    NodeLine(QColor("#5A626A"));
     NodeInputLine(QColor(0xff, 0x88, 0x00));
-    NodeOutputLine(QColor(0x00, 0x66, 0xb4));
+    NodeOutputLine(QColor("#0078D4"));
 }
 
 } // namespace visionrt

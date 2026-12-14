@@ -1,6 +1,6 @@
 include_guard(GLOBAL)
 
-set(_libavoid_dir "${CMAKE_SOURCE_DIR}/3rdparty/adaptagrams/cola/libavoid")
+set(_libavoid_dir "${CMAKE_SOURCE_DIR}/3rdparty/libavoid")
 set(_libavoid_sources
     actioninfo.cpp
     connectionpin.cpp
@@ -27,5 +27,5 @@ set(_libavoid_sources
     vpsc.cpp)
 list(TRANSFORM _libavoid_sources PREPEND "${_libavoid_dir}/")
 add_library(visionrt_avoid STATIC ${_libavoid_sources})
-target_include_directories(visionrt_avoid SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/3rdparty/adaptagrams/cola")
+target_include_directories(visionrt_avoid SYSTEM PUBLIC "${CMAKE_SOURCE_DIR}/3rdparty")
 target_compile_definitions(visionrt_avoid PUBLIC LIBAVOID_NO_DLL)

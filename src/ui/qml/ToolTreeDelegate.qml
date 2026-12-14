@@ -121,6 +121,17 @@ Item {
         }
     }
 
+    Connections {
+        target: root.Window.window
+        function onActiveChanged() {
+            if (root.Window.window && !root.Window.window.active) {
+                root.isHovered = false;
+                if (dragPayload.Drag.active)
+                    dragPayload.Drag.cancel();
+            }
+        }
+    }
+
     Item {
         id: dragPayload
         parent: root.Window.window ? root.Window.window.contentItem : root
@@ -156,7 +167,11 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onEntered: root.isHovered = true
         onExited: root.isHovered = false
-        onCanceled: root.isHovered = false
+        onCanceled: {
+            root.isHovered = false;
+            if (dragPayload.Drag.active)
+                dragPayload.Drag.cancel();
+        }
         preventStealing: root.leaf && !root.isEditor
         drag.target: !root.isEditor && root.leaf && (typeof app !== "undefined" && app.workspaceEnabled) ? dragPayload : null
         drag.threshold: Qt.styleHints.startDragDistance

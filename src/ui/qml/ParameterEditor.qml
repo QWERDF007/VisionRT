@@ -549,7 +549,7 @@ ColumnLayout {
             readonly property bool hasRect: root.parameter.hasRect === true
             readonly property bool isDrawing: app.activeRoiParameter === root.parameter.id && app.activeRoiShape === RoiDrawShape.DrawRectangle
 
-            leadingActionIcon: QuiFontIcon.RectangularClipping
+            leadingShape: RoiDrawShape.DrawRectangle
             leadingActionText: isDrawing ? "正在绘制..." : "画矩形"
             leadingActionActive: isDrawing
 
@@ -627,7 +627,7 @@ ColumnLayout {
             readonly property bool hasRois: count > 0
             readonly property bool isDrawing: app.activeRoiParameter === root.parameter.id && app.activeRoiShape > 0
 
-            leadingActionIcon: QuiFontIcon.RectangularClipping
+            leadingShape: root.parameter.roiDrawShape
             leadingActionText: isDrawing ? "正在绘制..." : "画" + root.parameter.typeDisplay
             leadingActionActive: isDrawing
 

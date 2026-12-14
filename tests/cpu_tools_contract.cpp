@@ -298,6 +298,18 @@ void projection(ToolRegistry &registry)
 
 void crop(ToolRegistry &registry)
 {
+    const auto &tool = *registry.find("CropImage");
+    const auto outputImage = std::ranges::find(tool.outputs, PortId{2}, &PortDefinition::id);
+    const auto outputRect = std::ranges::find(tool.outputs, PortId{3}, &PortDefinition::id);
+    assert(outputImage != tool.outputs.end() && !outputImage->imageVisible);
+    assert((outputRect != tool.outputs.end() && outputRect->type.type == Type::Rectangle
+            && outputRect->image == PortRef{PortStage::Inputs, 1}));
+    for (PortId id = 3; id <= 6; ++id)
+    {
+        const auto port = std::ranges::find(tool.inputs, id, &PortDefinition::id);
+        assert(port != tool.inputs.end() && port->tab == ParameterTab::Detection && port->group == "偏移"
+               && std::get<std::int32_t>(port->defaultValue) == 0);
+    }
     const auto images = fixtureImages();
     auto       result = execute(registry, "CropImage",
                                 {
@@ -312,23 +324,19 @@ void crop(ToolRegistry &registry)
         const auto &image = crops.get()[index];
         assert((image.rows == 64 && image.cols == 20));
         assert((cv::countNonZero(image != (index == 0 ? 0 : 255)) == 0));
-        assert((image.data == images.get()[index].data + 10));
-        assert((image.u == images.get()[index].u));
-        assert((image.step == images.get()[index].step));
+        cv::Mat downstream = image;
+        downstream.setTo(73);
+        assert(cv::countNonZero(images.get()[index](cv::Rect(10, 0, 20, 64)) != (index == 0 ? 0 : 255)) == 0);
+        assert(image.isContinuous() && image.step[0] == image.cols * image.elemSize());
     }
     assert((!result.outputs.contains(99))); // 未声明的编号不会出现在结果里
-    const auto origins = nestedOf<NestedVector<double, 2>>(std::get<Array>(result.outputs.at(3)));
-    assert(((origins
-             == NestedVector<double, 2>{
-                 {10, 0},
-                 {10, 0}
-    })));
+    assert((std::get<Rectangle>(result.outputs.at(3)).get()
+            == ROI{{makeRectangle(10, 0, 20, 64)}, {makeRectangle(10, 0, 20, 64)}}));
     const DataRef<Image> mixed(
         Image{(cv::Mat(8, 10, CV_8UC1, cv::Scalar(11))), (cv::Mat(5, 6, CV_8UC1, cv::Scalar(29)))});
     result = execute(registry, "CropImage",
                      {
-                         {1,                                   mixed},
-                         {2, Rectangle::fromEncoded(ROI{{{2, 4, 3, 4, 4, 0}}})}
+                         {1, mixed}, {2, Rectangle::fromEncoded(ROI{{{2, 4, 3, 4, 4, 0}}})}, {7, false}
     });
     success(result);
     const auto &mixedCrops = std::get<DataRef<Image>>(result.outputs.at(2)).get();
@@ -340,12 +348,8 @@ void crop(ToolRegistry &registry)
         assert((mixedCrops[index].u == mixed.get()[index].u));
         assert((mixedCrops[index].step == mixed.get()[index].step));
     }
-    const auto mixedOrigins = nestedOf<NestedVector<double, 2>>(std::get<Array>(result.outputs.at(3)));
-    assert(((mixedOrigins
-             == NestedVector<double, 2>{
-                 {4, 3},
-                 {4, 3}
-    })));
+    assert((std::get<Rectangle>(result.outputs.at(3)).get()
+            == ROI{{makeRectangle(4, 3, 4, 4)}, {makeRectangle(4, 3, 2, 2)}}));
     failure(execute(registry, "CropImage",
                     {
                         {1,                                   mixed},
@@ -385,7 +389,7 @@ void crop(ToolRegistry &registry)
     });
     success(result);
     assert((std::get<DataRef<Image>>(result.outputs.at(2)).get().empty()));
-    assert(((nestedOf<NestedVector<double, 2>>(std::get<Array>(result.outputs.at(3))).empty())));
+    assert(std::get<Rectangle>(result.outputs.at(3)).get().empty());
 }
 
 void incompleteInstallation(ToolRegistry &completeRegistry)

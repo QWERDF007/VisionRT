@@ -14,9 +14,6 @@ Rectangle {
     function zoomBy(factor: real) {
         viewport.zoomBy(factor);
     }
-    function fitOneToOne() {
-        viewport.fitOneToOne();
-    }
 
     color: QuiColor.Background
     ImageViewport {

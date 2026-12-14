@@ -72,7 +72,6 @@ Rectangle {
             onZoomRequested: function (factor) {
                 imageView.zoomBy(factor);
             }
-            onOneToOneRequested: imageView.fitOneToOne()
         }
         ResultsImageView {
             id: imageView

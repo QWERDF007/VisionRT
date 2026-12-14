@@ -15,10 +15,13 @@ Rectangle {
     required property bool nodeMissing
     required property string nodeTimingText
     property bool selected: false
+    property bool focused: false
+    property bool dragging: false
     property real viewScale: 1
     signal pointerPressed(var mouse, var item)
     signal pointerMoved(var mouse, var item)
     signal pointerReleased(var mouse, var item)
+    signal pointerCanceled
     signal executeRequested
     signal hoverEntered(point position)
     signal hoverExited
@@ -26,7 +29,8 @@ Rectangle {
     height: VisionRTSize.NodeHeight
     radius: 2
     antialiasing: true
-    color: root.isMissing ? QuiColor.Background : QuiColor.Primary
+    opacity: root.dragging ? 0.45 : 1.0
+    color: root.isMissing ? QuiColor.Background : (root.selected && root.focused ? VisionRTColor.NodeFocusedFill : QuiColor.Primary)
     objectName: "flowNode_" + nodeId
 
     readonly property int nodeState: root.nodeDisplayStatus
@@ -159,6 +163,7 @@ Rectangle {
         onReleased: function (mouse) {
             root.pointerReleased(mouse, root);
         }
+        onCanceled: root.pointerCanceled()
         onDoubleClicked: function (mouse) {
             if (mouse.button === Qt.LeftButton && app.workspaceEnabled)
                 root.executeRequested();

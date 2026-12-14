@@ -1,20 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 200" width="100%" height="auto" role="img" aria-label="VisionRT 端到端视觉检测工作流">
   <defs>
     <linearGradient id="cardGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F6CBD" stop-opacity="0.12"/>
-      <stop offset="100%" stop-color="#0F6CBD" stop-opacity="0.03"/>
+      <stop offset="0%" stop-color="#009688" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#009688" stop-opacity="0.03"/>
     </linearGradient>
     <marker id="wfArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 9 5 L 0 9 z" fill="#0F6CBD"/>
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#009688"/>
     </marker>
     <style>
       .bg { fill: #F8FAFC; stroke: #CBD5E1; stroke-width: 1; rx: 12px; }
       .header { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 15px; font-weight: 700; fill: #0F172A; }
-      .box { fill: url(#cardGrad); stroke: #0F6CBD; stroke-width: 1.5; rx: 8px; }
-      .num { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #0F6CBD; }
+      .box { fill: url(#cardGrad); stroke: #009688; stroke-width: 1.5; rx: 8px; }
+      .num { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #009688; }
       .title { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 14px; font-weight: 700; fill: #0F172A; }
       .desc { font-family: "Microsoft YaHei", -apple-system, sans-serif; font-size: 11.5px; fill: #475569; }
-      .arrow { stroke: #0F6CBD; stroke-width: 1.8; fill: none; marker-end: url(#wfArrow); }
+      .arrow { stroke: #009688; stroke-width: 1.8; fill: none; marker-end: url(#wfArrow); }
     </style>
   </defs>
   <rect class="bg" x="1" y="1" width="958" height="198"/>

@@ -32,7 +32,7 @@ add_subdirectory(3rdparty/VisionRTContracts)
 include(3rdparty/VisionRTContracts/tools/EnumExport.cmake)
 visionrt_add_enum_exporter(visionrt_enum_export tools/export_ui_enums.cpp)
 target_include_directories(visionrt_enum_export PRIVATE
-    src/ui/include src/runtime/include src/python/include src/log/include)
+    src/core/include src/ui/include src/runtime/include src/python/include src/log/include)
 
 include(AddModule)
 add_subdirectory(src/common)

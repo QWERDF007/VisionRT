@@ -1,0 +1,5 @@
+VRT_ENUM_BEGIN(GridPlacementMode, int)
+VRT_ENUM_VALUE(Translate, 0)
+VRT_ENUM_VALUE(InsertRow, 1)
+VRT_ENUM_VALUE(InsertColumn, 2)
+VRT_ENUM_END(GridPlacementMode)

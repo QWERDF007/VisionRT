@@ -101,10 +101,19 @@ ApplicationWindow {
         running: typeof demoSettings !== "undefined" && demoSettings === true
         onTriggered: settingsWindow.openDialog()
     }
+    function requestExit() {
+        if (app.closing)
+            return;
+        if (app.dirty) {
+            app.requestClose();
+            return;
+        }
+        confirmExitDialog.open();
+    }
     onClosing: function (event) {
         if (!closingApproved) {
             event.accepted = false;
-            app.requestClose();
+            window.requestExit();
         }
     }
     Action {
@@ -229,7 +238,7 @@ ApplicationWindow {
         }
         QuiMenuItem {
             text: "退出"
-            onTriggered: app.requestClose()
+            onTriggered: window.requestExit()
         }
     }
     WorkbenchMenu {
@@ -484,9 +493,11 @@ ApplicationWindow {
                 HoverHandler {
                     id: timingHover
                 }
-                ToolTip.visible: timingHover.hovered
-                ToolTip.delay: 400
-                ToolTip.text: "流程：当前流程内各节点执行区间的并集\n" + "全流程：本轮所有流程执行区间的并集\n" + "已运行：本次会话从启动到结束的总时长（含准备与读回）"
+                QuiToolTip {
+                    visible: timingHover.hovered
+                    delay: 400
+                    text: "流程：当前流程内各节点执行区间的并集\n" + "全流程：本轮所有流程执行区间的并集\n" + "已运行：本次会话从启动到结束的总时长（含准备与读回）"
+                }
             }
 
             Item {
@@ -623,17 +634,26 @@ ApplicationWindow {
         positiveText: "复位"
         onPositiveClicked: app.resetRuntime()
     }
+    WorkbenchDialog {
+        id: confirmExitDialog
+        objectName: "confirmExitDialog"
+        title: "确认退出"
+        message: app.runState !== RuntimeState.Idle ? "当前流程正在运行，确定要停止并退出 VisionRT 吗？" : "确定要退出 VisionRT 吗？"
+        positiveText: "退出"
+        negativeText: "取消"
+        onPositiveClicked: app.requestClose()
+    }
     SettingsWindow {
         id: settingsWindow
         transientParent: window
-        applicationClosing: app.isClosing
+        applicationClosing: app.closing
     }
     AboutVisionRTDialog {
         id: about
     }
     CustomToolWindow {
         id: customToolWindow
-        applicationClosing: app.isClosing
+        applicationClosing: app.closing
         controller: app.toolEditor
         transientParent: window
     }

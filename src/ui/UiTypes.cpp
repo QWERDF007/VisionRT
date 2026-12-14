@@ -1,6 +1,7 @@
 #include "ui/UiTypes.h"
 
 #include "UiEnums.h"
+#include "core/ProjectEditor.h"
 #include "core/ToolDefinition.h"
 #include "log/LogLevel.h"
 #include "python/PythonEnvironment.h"
@@ -72,6 +73,8 @@ void registerUiTypes()
                                          "Enum values");
         qmlRegisterUncreatableMetaObject(qml::UnsavedDecision::staticMetaObject, "VisionRT.Ui", 1, 0, "UnsavedDecision",
                                          "Enum values");
+        qmlRegisterUncreatableMetaObject(qml::GridPlacementMode::staticMetaObject, "VisionRT.Ui", 1, 0,
+                                         "GridPlacementMode", "Enum values");
         return true;
     }();
     Q_UNUSED(registered);

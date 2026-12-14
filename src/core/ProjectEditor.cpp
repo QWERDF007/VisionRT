@@ -692,7 +692,8 @@ void ProjectEditor::commit(ProjectDefinition project)
     project_ = std::move(project);
 }
 
-NodeId ProjectEditor::addNode(std::string_view flowId, const ToolDefinition &tool, GridPoint preferred)
+NodeId ProjectEditor::addNode(std::string_view flowId, const ToolDefinition &tool, GridPoint preferred,
+                              GridPlacementMode mode)
 {
     requireIdle();
     ProjectEditor edit(project_);
@@ -751,9 +752,36 @@ NodeId ProjectEditor::addNode(std::string_view flowId, const ToolDefinition &too
         if (!node.signatures.outputs.emplace(output.id, output.type).second)
             throw ContractError("输出端口标识重复");
     }
-    const GridPoint origin{};
-    const auto [x, y] = nearestTranslation(std::span(&origin, 1), target, preferred);
-    node.position     = translated(origin, x, y);
+    if (mode == GridPlacementMode::Translate)
+    {
+        const GridPoint origin{};
+        const auto [x, y] = nearestTranslation(std::span(&origin, 1), target, preferred);
+        node.position     = translated(origin, x, y);
+    }
+    else if (mode == GridPlacementMode::InsertRow)
+    {
+        for (const auto &existing : target.nodes)
+            if (existing.position.y >= preferred.y)
+                (void)translated(existing.position, 0, 1);
+        for (auto &existing : target.nodes)
+            if (existing.position.y >= preferred.y)
+                existing.position = translated(existing.position, 0, 1);
+        node.position = preferred;
+    }
+    else if (mode == GridPlacementMode::InsertColumn)
+    {
+        for (const auto &existing : target.nodes)
+            if (existing.position.x >= preferred.x)
+                (void)translated(existing.position, 1, 0);
+        for (auto &existing : target.nodes)
+            if (existing.position.x >= preferred.x)
+                existing.position = translated(existing.position, 1, 0);
+        node.position = preferred;
+    }
+    else
+    {
+        throw ContractError("不支持的网格放置模式");
+    }
     setOutputDeclarations(node, definition);
     target.nodes.push_back(std::move(node));
     ++target.structureRevision;
@@ -1304,55 +1332,179 @@ bool ProjectEditor::removeNodes(std::string_view flowId, std::span<const NodeId>
     return true;
 }
 
-bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta)
+namespace {
+void appendUniqueEdge(std::vector<DependencyEdge> &edges, const DependencyEdge &edge)
 {
-    requireIdle();
-    auto      &target   = flow(flowId);
+    if (std::find(edges.begin(), edges.end(), edge) == edges.end())
+        edges.push_back(edge);
+}
+
+MoveInspection inspectMoveTargets(const FlowDefinition &target, std::span<const NodeId> nodes, GridPoint delta,
+                                  GridPlacementMode mode)
+{
+    MoveInspection result;
     const auto selected = selection(target, nodes);
-    if (selected.empty() || delta == GridPoint{})
-        return false;
-    std::set<NodeId> moving;
-    std::set<Cell>   destinations;
-    for (const auto *node : selected)
+    if (selected.empty())
     {
-        moving.insert(node->id);
-        const auto position = translated(node->position, delta.x, delta.y);
-        if (!destinations.emplace(position.x, position.y).second)
-            throw ContractError("移动后的节点相互重叠");
+        result.error = "选中的节点为空";
+        return result;
     }
-    for (const auto &node : target.nodes)
-        if (!moving.contains(node.id) && destinations.contains({node.position.x, node.position.y}))
-            throw ContractError("移动位置与已有节点重叠");
 
-    auto candidatePos = [&](NodeId id) -> std::optional<GridPoint> {
-        if (moving.contains(id))
-        {
-            const auto it = std::find_if(target.nodes.begin(), target.nodes.end(), [id](const auto &n) { return n.id == id; });
-            if (it != target.nodes.end())
-                return translated(it->position, delta.x, delta.y);
-        }
-        return std::nullopt;
-    };
+    std::set<NodeId> moving;
+    for (const auto *node : selected)
+        moving.insert(node->id);
 
-    for (const auto &node : target.nodes)
+    auto collectAffectedEdges = [&](const auto &candidatePos)
     {
-        for (const auto stage : kParameterStages)
+        for (const auto &node : target.nodes)
         {
-            for (const auto &[input, binding] : node.stageBindings(stage))
+            for (const auto stage : kParameterStages)
             {
-                if (binding.mode == BindingMode::Upstream && binding.source)
+                for (const auto &[input, binding] : node.stageBindings(stage))
                 {
-                    const auto check = validateBinding(target, binding.source->node, binding.source->port, node.id,
-                                                       input, candidatePos, stage);
-                    if (!check)
-                        throw ContractError("移动后连接不再满足上下层关系");
+                    if (binding.mode != BindingMode::Upstream || !binding.source)
+                        continue;
+                    const DependencyEdge edge{binding.source->node, node.id};
+                    if (moving.contains(edge.first) || moving.contains(edge.second))
+                        appendUniqueEdge(result.affectedEdges, edge);
+                    if (!validateBinding(target, binding.source->node, binding.source->port, node.id, input,
+                                         candidatePos, stage))
+                    {
+                        result.brokenRelations.push_back({*binding.source, {node.id, input, stage}});
+                        appendUniqueEdge(result.brokenEdges, edge);
+                    }
                 }
             }
         }
+    };
+
+    if (delta == GridPoint{})
+    {
+        result.valid   = true;
+        result.changed = false;
+        collectAffectedEdges(PositionLookup{});
+        return result;
     }
+
+    std::set<Cell> destinations;
+    int            minDestX = std::numeric_limits<int>::max();
+    int            maxDestX = std::numeric_limits<int>::min();
+    int            minDestY = std::numeric_limits<int>::max();
+    int            maxDestY = std::numeric_limits<int>::min();
+    for (const auto *node : selected)
+    {
+        const auto position = translated(node->position, delta.x, delta.y);
+        if (!destinations.emplace(position.x, position.y).second)
+            throw ContractError("移动后的节点相互重叠");
+        result.targetPositions.emplace(node->id, position);
+        minDestX = std::min(minDestX, position.x);
+        maxDestX = std::max(maxDestX, position.x);
+        minDestY = std::min(minDestY, position.y);
+        maxDestY = std::max(maxDestY, position.y);
+    }
+
+    auto candidatePos = [&](NodeId id) -> std::optional<GridPoint>
+    {
+        const auto it = result.targetPositions.find(id);
+        if (it != result.targetPositions.end())
+            return it->second;
+        return std::nullopt;
+    };
+
+    if (mode == GridPlacementMode::Translate)
+    {
+        for (const auto &node : target.nodes)
+        {
+            if (!moving.contains(node.id) && destinations.contains({node.position.x, node.position.y}))
+            {
+                result.hasOverlap = true;
+                result.error      = "移动位置与已有节点重叠";
+                collectAffectedEdges(candidatePos);
+                return result;
+            }
+        }
+    }
+    else if (mode == GridPlacementMode::InsertRow)
+    {
+        const auto span = static_cast<std::int64_t>(maxDestY) - static_cast<std::int64_t>(minDestY) + 1;
+        for (const auto &node : target.nodes)
+        {
+            if (!moving.contains(node.id) && node.position.y >= minDestY)
+                result.targetPositions.emplace(node.id, translated(node.position, 0, span));
+        }
+    }
+    else if (mode == GridPlacementMode::InsertColumn)
+    {
+        const auto span = static_cast<std::int64_t>(maxDestX) - static_cast<std::int64_t>(minDestX) + 1;
+        for (const auto &node : target.nodes)
+        {
+            if (!moving.contains(node.id) && node.position.x >= minDestX)
+                result.targetPositions.emplace(node.id, translated(node.position, span, 0));
+        }
+    }
+    else
+    {
+        throw ContractError("不支持的网格放置模式");
+    }
+
+    for (const auto &node : target.nodes)
+    {
+        const auto it = result.targetPositions.find(node.id);
+        if (it != result.targetPositions.end() && it->second != node.position)
+        {
+            result.changed = true;
+            break;
+        }
+    }
+
+    collectAffectedEdges(candidatePos);
+    result.valid = true;
+    return result;
+}
+} // namespace
+
+MoveInspection ProjectEditor::inspectMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta,
+                                               GridPlacementMode mode) const
+{
+    try
+    {
+        return inspectMoveTargets(flow(flowId), nodes, delta, mode);
+    }
+    catch (const std::exception &error)
+    {
+        MoveInspection failed;
+        failed.error = error.what();
+        return failed;
+    }
+}
+
+bool ProjectEditor::canMoveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta) const noexcept
+{
+    if (busy_)
+        return false;
+    const auto inspection = inspectMoveNodes(flowId, nodes, delta, GridPlacementMode::Translate);
+    return inspection.valid && inspection.brokenRelations.empty();
+}
+
+bool ProjectEditor::moveNodes(std::string_view flowId, std::span<const NodeId> nodes, GridPoint delta,
+                              GridPlacementMode mode)
+{
+    requireIdle();
+    const auto inspection = inspectMoveTargets(flow(flowId), nodes, delta, mode);
+    if (!inspection.valid)
+        throw ContractError(inspection.error);
+    if (!inspection.changed)
+        return false;
+    if (!inspection.brokenRelations.empty())
+        throw ContractError("移动后连接不再满足上下层关系");
+
+    auto &target = flow(flowId);
     for (auto &node : target.nodes)
-        if (moving.contains(node.id))
-            node.position = translated(node.position, delta.x, delta.y);
+    {
+        const auto it = inspection.targetPositions.find(node.id);
+        if (it != inspection.targetPositions.end())
+            node.position = it->second;
+    }
     project_.dirty = true;
     return true;
 }

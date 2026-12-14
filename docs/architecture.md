@@ -16,7 +16,7 @@
 
 ### 外部依赖与子模块治理
 
-- **固定子模块（`.gitmodules`）**：`VisionRTContracts`（`main`）、`QuickUI`（`main`，通用 Qt Quick 控件与 Light 主题）、`adaptagrams`（`visionrt`，静态编译为 `visionrt_avoid` 供正交避障布线）、`taskflow`（`master`，并发 DAG 调度）、`pybind11`（`master`，仅用于桥接 DLL 且启用 `PYBIND11_NOPYTHON`）、`spdlog`（`v1.15.3`，静态链接供内部模块使用）。
+- **固定子模块（`.gitmodules`）**：`VisionRTContracts`（`main`）、`QuickUI`（`main`，通用 Qt Quick 控件与 Light 主题）、`taskflow`（`master`，并发 DAG 调度）、`pybind11`（`master`，仅用于桥接 DLL 且启用 `PYBIND11_NOPYTHON`）、`spdlog`（`v1.15.3`，静态链接供内部模块使用）。正交布线由 `3rdparty/libavoid` 源码静态构建为 `visionrt_avoid`。
 - **统一本机依赖清单（`tools/dependencies.json`）**：集中声明 Qt 6、OpenCV 4.8 与构建期 CPython 开发资源路径，由 `cmake/ConfigDependencyDefaults.cmake` 与 `tools/dependency_utils.py` 共享读取，避免构建脚本与打包脚本各自维护路径。
 
 ## 2. 共享契约层（VisionRTContracts）
