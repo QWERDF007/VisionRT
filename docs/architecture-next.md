@@ -107,7 +107,7 @@ build/bin/example_metadata_contract.exe <工具包目录> examples
 | P1 | [耗时展示](../src/ui/DurationText.cpp#L38)把总耗时标为 API，未测阶段填零。[流程计时](../src/runtime/RuntimeEngine.cpp#L500)按首尾跨度计算 | 展示真实阶段及测量标记，Python 子阶段不重复累加。流程标明含间隙的跨度 |
 | P1 | VT src/preprocess/CreateRoiTool.h:31 用不存在的 CreateRoi 查参数名。common/InputValues.h:154 读取失败返回占位值，调用者需记得检查 | 按五个真实工具身份生成强类型读取和错误定位。保留合法空批次语义 |
 | P1 | VT src/common/ProductPaths.cpp 从可执行文件定位普通资源，模型由宿主解析。[示例夹具](../tests/WorkbenchFixtures.h#L24)还提前替换相对路径 | 资源解析统一归宿主，交付测试禁止预改工程 |
-| P1 | [模块入口](../3rdparty/VisionRTContracts/include/visionrt/contracts/Module.h)虽有 C 符号，内部仍交换 C++ 虚接口、STL 和 OpenCV 对象 | 当前按同工具链交付。M4 以真实插件贯通 C ABI，M5 同步切换全部模块 |
+| P1 | [模块入口](../3rdparty/VisionRTContracts/include/visionrt/contracts/Module.h)虽有 C 符号，内部仍交换 C++ 虚接口、STL 和 OpenCV 对象 | 当前按同工具链交付。M3 以真实插件贯通 C ABI，M4 同步切换全部模块 |
 | P2 | 两仓 docs_runtime.py 仅一行差异，VT tools/release_check.py 默认假设相邻 VisionRT 目录。VT docs/README.md 引用已不存在的 BrightnessTool.h、image_add/tool.py | 共享文档构建工具，显式传入宿主候选位置，检查文档断链。算法依赖只由实际使用的目标声明 |
 
 保留 C++20、Qt Quick、Taskflow、OpenCV、原生算法、外部 Python 探测、按需读取模型、增量列表、合并显示请求和安装文件所有权。保留 Missing 与空值、业务失败与框架失败的区分。节点执行成功不代表工件合格。
@@ -131,7 +131,7 @@ flowchart TD
     R -->|只读发布| W
 ```
 
-箭头表示数据或调用流。五个模块是代码职责，不要求五个 DLL。保持三仓独立构建。Contracts 管值和工具接口，VisionTools 管算法，VisionRT 管应用语义。工作台依赖应用层，编译器和运行引擎不得依赖工作台。Qt Core 可以继续服务存储与平台适配，无界面入口不加载 QML。
+箭头表示数据或调用流。五个模块是代码职责，不要求五个 DLL。保持三仓独立构建。Contracts 管值和工具接口，VisionTools 管算法，VisionRT 管应用语义。工作台依赖应用层，编译器和运行引擎不得依赖工作台。M0 到 M4 过渡期间允许 Qt Core 暂留存储与平台适配，无界面入口不加载 QML；M5 起核心存储与路径收敛至 Contracts 已内置的 RapidJSON、miniz 与标准库，核心模块与 `vrt.exe` 达成零 Qt 依赖。
 
 | 模块 | 唯一写入权 | 调用者不需要知道的细节 |
 |---|---|---|
@@ -179,16 +179,19 @@ Workspace 接收命令并维护草稿，Document 负责原子提交和历史。�
 | StatefulSequence | 会话拥有顺序和游标 | 使用独立会话或捕获的序列，禁止推进生产游标 |
 | WriteExternal | 明确授权的运行中执行 | 默认禁止写入，展示待写结果 |
 
-操作可同时读外部输入并维护游标，例如 ReadImage。只有明确声明 Pure 且无其他效果的实现可缓存。实例能否并发调用独立声明，默认串行。命中缓存与完整冷跑必须产生相同业务结果。
+操作可同时读外部输入并维护游标，例如 ReadImage。只有明确声明 Pure 且无其他效果的实现可缓存。将不可变准备状态与可变会话状态分离：`prepare(init_params, model_bytes)` 返回不可变 `PreparedState`，可在多核与多样本验证间零拷贝并发共享，避免重复反序列化模型；仅声明 `StatefulSequence` 或 `WriteExternal` 的操作额外持有按会话串行的 `SessionState`。命中缓存、并发执行与完整冷跑必须产生相同业务结果。
 
-[读回路径](../src/runtime/RuntimeEngine.cpp#L546)当前在启用读回且非循环时等待。目标将可靠完成、验证结果及模型提交与有界的最新预览分开。慢视口只替换待显示帧。固定现场按字节限额单独计费，超限时提示释放或保存。预览租约延长存储和模块寿命，不阻塞下一轮。流程跨度、区间合并后的活跃时间和请求至完成延迟分别计量，未测值留空。
+[读回路径](../src/runtime/RuntimeEngine.cpp#L546)当前在启用读回且非循环时等待。目标将可靠完成、验证结果及模型提交与有界的最新预览分开。慢视口只替换待显示帧。实时草稿重算采用 latest-wins 合并与 `stop_token` 抢占取消，连续拖动公差滑块时不堆积过期计算。固定现场按字节限额单独计费，超限时提示释放或保存。预览租约延长存储和模块寿命，不阻塞下一轮。流程跨度、区间合并后的活跃时间和请求至完成延迟分别计量，未测值留空。
 
 ### Contracts 的二进制边界
 
 当前 MODULE_ABI_MAJOR 为 18，PACKAGE_ABI_MAJOR 为 1，分别按不兼容变更推进。新接口先在独立候选构建中用 ReadImage 贯通，正式版只加载一种模块 ABI。
 
-- 入口用 C 兼容函数表，明确调用约定、结构尺寸、固定宽度字段、能力标志和不透明实例句柄。用 UTF-8 字节及长度传文本。异常在创建方转换为结构化错误，调用方不得释放对方分配的对象。
+- 入口用 C 兼容函数表，明确调用约定、结构尺寸、固定宽度字段、能力标志，以及分离的不透明 `PreparedState`（不可变、可并发共享）与 `SessionState`（仅显式有状态算子持有）句柄。用 UTF-8 字节及长度传文本。异常在创建方转换为结构化错误，调用方不得释放对方分配的对象。
 - C++ SDK 将借用的 ImageView、独占的 ImageBuilder 和已发布的 SharedImage 包装为不同类型。跨调用保留必须 retain，最后一次 release 由拥有方执行。保留切片偏移、步长与父 Owner，模块卸载晚于最后一次回收。
+- 标量与固定几何（`Affine2D`、`Point`、`Line`、`Circle`、`Rect`）用紧凑 C POD 值或只读 Span 传递；多目标批次与复合几何统一走不可变 `Table`，不再并行维护重叠的 C 内存协议。
+- `Table` 在 [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html) 外层封装引用计数的不可变 `vrt_table_handle`（以 `retain`/`release` 保护底层 `ArrowSchema + ArrowArray`），支持多分支、视口、公式与 SampleLab 零拷贝共享，避免裸 `ArrowArray` 单消费者移动语义阻塞扇出；锁定支持的 Arrow 类型子集为 `i32`、`f64`、`bool`、`utf8`、固定几何 struct 与 `list<point>`，强制 `offset == 0`。
+- 伴生 `IEasyTouch` 同步纳入 C ABI：`hover`/`click` 请求、语义叠加层与参数建议通过同套 C POD 句柄与只读视图交换，不跨 DLL 传递 STL 或 C++ 虚接口。
 - 首版验证 CPU 及非连续裁剪。没有同步、传输、设备所有权与实际后端测试前不声明 GPU 能力。Python 仍按用户选择延迟启用，解释器故障只影响依赖它的工具。
 
 ### 工具作者只写声明和算法
@@ -206,7 +209,7 @@ Result MeasureDiameter::execute(const Inputs& in) {
 
 ### 多目标结果与公式
 
-Table 是需要对象关联的正式端口类型。标量、图像、简单数组仍直接传递。表以 [Arrow C Data Interface](https://arrow.apache.org/docs/format/CDataInterface.html) 交换列、有效位和释放回调，列定义补充单位、几何角色及坐标系。整口 Missing、零行、单元格 null、数值零彼此独立。
+Table 是需要对象关联的正式端口类型。标量、图像、简单数组仍直接传递。表经上述引用计数的 `vrt_table_handle` 封装 Arrow C Data Interface 交换列、有效位和释放回调，列定义补充单位、几何角色及坐标系。整口 Missing、零行、单元格 null、数值零彼此独立。
 
 | 结果 | 关联键 | 约束 |
 |---|---|---|
@@ -216,7 +219,7 @@ Table 是需要对象关联的正式端口类型。标量、图像、简单数�
 
 图层、结果表、下游公式和判定取自同一结果。空搜索窗单独报告，不能退化成全图搜索。算法已经过滤掉的低分候选没有可报告的分数。旧工程若消费压缩数组，迁移器生成显式筛选与列投影，无法确认对应关系时给出端口级诊断。
 
-原生公式与条件共用类型检查及表达式树，编译一次后重复求值。变量、外部输入和表列绑定稳定身份。保留 int32、有限 double、bool、string、1 至 4 维数组及可缺失约束。校验索引、空集、非规则数组、短路、除零、溢出、资源预算与未选分支。用 VT python/builtin/logic/common/engine.py 和独立预期做差分测试，覆盖 v_gt、select 与 all_nonempty。
+原生公式与条件共用类型检查及表达式树，编译一次后重复求值。变量、外部输入和表列绑定稳定身份。开放受控的 `table.column` 列访问与 `where(...)` 筛选语法（仍禁止任意对象属性访问），并支持链式比较（如 `0.99 <= x <= 1.01`）。保留 int32、有限 double、bool、string、1 至 4 维数组及可缺失约束。表单元格 `null`（未测得）执行确定性传播：算术与比较遇 `null` 产出 `null`，绝不隐式当作 `0` 或 `false`；聚合函数（`min`、`max`、`mean`、`std`、`all`、`any`）默认拒绝或传播 `null`，统计有效子集须显式调用 `dropna(col)` 或 `where(accepted)`。校验索引、空集、非规则数组、短路、除零、溢出、资源预算与未选分支。用 VT python/builtin/logic/common/engine.py 和独立预期做差分测试，覆盖 v_gt、select 与 all_nonempty。
 
 - 引脚工程的常量 3.0 仅在无变量、唯一输出、类型一致且无其他引用时折叠。转换前展示删边和替换目标。
 - 两把标尺均访问 pitches[0][0]。验证 mean、std、sqrt、len、min、max，保留总体标准差转样本标准差以及毫米转微米的计算。样本不足时给出诊断。
@@ -258,7 +261,7 @@ vrt pack project.vrtapp --output inspection.vrtbundle
 vrt migrate old.vrtapp --output new.vrtapp
 ```
 
-标准输出为 JSON 报告，诊断包含工程、节点、阶段、端口和样本身份。退出码 0 表示完成且符合已声明预期，1 表示断言不符，2 表示无法执行。compare 要求输入集一致。独立 CLI 命名避开 Windows 上的 VisionRT.exe。训练模型以只读源和独立候选目的地传给原生和 Python 工具，禁止把正式文件作为可写 model_path。
+标准输出为 JSON 报告，诊断包含工程、节点、阶段、端口和样本身份。退出码 0 表示完成且符合已声明预期，1 表示断言不符，2 表示无法执行。compare 要求输入集一致。独立 CLI 命名避开 Windows 上的 VisionRT.exe。训练接口统一采用纯字节流协议：宿主传入只读训练图像与标注，原生和 Python 训练工具仅返回模型字节缓冲与训练观测表，禁止在工具内写磁盘或自行打包 ZIP；归档封装、内容摘要校验与候选暂存全部收归宿主 Assets，正式文件与磁盘路径对训练工具不可见。
 
 <a id="tests"></a>
 ## 4. 让测试能证明真实行为
@@ -293,16 +296,16 @@ vrt migrate old.vrtapp --output new.vrtapp
 
 | 步骤 | 责任与删除项 | 放行条件 |
 |---|---|---|
-| M0 发行候选 | VT 交付独立摘要，宿主测试与安装复用同一候选，移除历史目录默认值 | 错包、替换 DLL、同版改声明均失败，三个模块在隔离安装中真实执行 |
+| M0 发行候选 | VT 拆出不依赖 InferRT 的基础库并交付独立摘要，宿主测试与安装复用同一候选，移除历史目录默认值 | 错包、替换 DLL、同版改声明均失败，三个模块在隔离安装中真实执行，非消费者 PE 导入表不含 InferRT |
 | M1 测试与计时 | 拆聚合测试、统一等待和桌面锁，删除假耗时与无效基准 | 五工程可单独复现，故意失败能检出，记录硬件、预热、分位数和内存基线 |
-| M2 工程编译 | Document 复合命令、唯一图分析、撤销，删纵坐标限制 | 同排合法，混合等待环能定位，撤销恢复绑定，移动不重算 |
-| M3 应用会话 | Workspace、运行会话及 CLI，去掉 GUI 启动猜时、隐式提交和手动确认 | 排空期间改选不改运行目标，慢视口与关闭测试通过，GUI 与 CLI 结果一致 |
-| M4 契约试点 | Contracts、生成器、独立 SDK 与真实工具，先建立格式 10 导入测试集 | 新进程验证二进制拒绝、共享写隔离、最后一次释放和候选训练 |
-| M5 全工具迁移 | 三模块同步切换，结果表与原生公式替换平行输出和内置脚本求值，转换随包示例 | 无 Python 跑通五工程，外部 Python 作者包独立通过，旧 ABI 在注册前被拒 |
-| M6 资源发布 | 单一资源解析和候选模型，用户工具版本目录、工程迁移器，移除工具直接写正式文件 | 批次第二项失败、取消、旧任务返回均保留原版，迁移重开验证通过 |
-| M7 工作台 | 图像创建测量，拆 AppController，删除重复编辑与展示入口 | 一次撤销，Esc 无残留，焦点、缩放、ROI、点选和草稿隔离通过 |
-| M8 样本回放 | 固定现场、增量重算、同位对比、回归断言 | 换进程检出故意差异，冷跑与复用一致，不推进生产序列，不触发外部写入 |
-| M9 离线发布 | 完整包、安装切换、规则检查、手册、旧路径清除 | 干净安装与升级回退通过，用户数据保留，完整回归及独立 SDK 消费通过 |
+| M2 工程编译 | Document 复合命令、唯一图分析、撤销，删纵坐标限制，统一数据边与阻塞等待边判环 | 同排合法，混合等待环能定位，撤销恢复绑定，移动不重算 |
+| M3 契约与资产试点 | Contracts C ABI（含 PreparedState/SessionState、vrt_table_handle、纯字节流训练与 C 版 EasyTouch）、生成器、独立 SDK 与宿主 Assets 不可变候选暂存落地；以真实插件与可训练工具贯通单点试点，先建立格式 10 导入测试集 | 新进程验证二进制拒绝、共享写隔离、最后一次释放，以及纯字节流候选训练落入 CAS 而不触碰原归档 |
+| M4 全工具与原生公式 | 三模块同步切换至 C ABI 与 PreparedState，结果表与原生公式（含 `table.column` 与确定性 `null` 语义）替换平行输出和内置脚本求值，移除工具直接写正式归档与推断路径，转换随包示例 | 无 Python 跑通五工程，外部 Python 作者包独立通过，旧 ABI 在注册前被拒，多帧共享 PreparedState 并发一致 |
+| M5 会话与零 Qt 内核 | 在稳定的 C ABI、结果表与 Assets 之上交付 Workspace、无阻塞帧环运行时与零 Qt 依赖的 `vrt.exe`；存储与路径收敛至 RapidJSON、miniz 与标准库并移除 `Qt6::Core`，去掉 GUI 启动猜时、隐式提交和阻塞式读回确认 | 排空期间改选不改运行目标，慢视口与关闭测试通过，GUI 与 `vrt.exe` 结果一致，核心库与 CLI 导入表零 Qt 依赖 |
+| M6 用户工具与迁移器 | 内置包严格只读，用户工具改为候选目录原子切换；交付格式 10 离线无损迁移器（原件不动，另存重开校验） | 批次第二项失败、取消、旧任务返回均保留原版，格式 10 工程迁移重开验证通过 |
+| M7 工作台 | 图像创建测量，按工程、会话、视口、样本四组窄模型拆解 AppController，删除重复编辑与展示入口 | 一次撤销，Esc 无残留，焦点、缩放、ROI、点选和草稿隔离通过 |
+| M8 样本回放 | 基于 PreparedState 并行能力与 latest-wins 可取消草稿通道交付固定现场、脏子图增量重算、同位对比与回归断言 | 换进程检出故意差异，冷跑、缓存与多核并发一致，滑块连续拖动不堆积过期任务，不推进生产序列，不触发外部写入 |
+| M9 离线发布 | 完整包、安装切换、自动规则检查、手册、旧路径清除 | 干净安装与升级回退通过，用户数据保留，完整回归及独立 SDK 消费通过 |
 
 **首个可评审版本为 M0。** 入口见[宿主分组](../cmake/AddTest.cmake)、[测试注册](../tests/CMakeLists.txt)、[校验器](../tools/visionrt_validate_tool.cpp)及 VT tools/release_check.py。每阶段先使对应反例失败，再替换实现。旧格式解析最终只留在离线导入器。任何未验证的性能指标不得作为既有能力发布。
 
